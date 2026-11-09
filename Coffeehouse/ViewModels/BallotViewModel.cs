@@ -16,6 +16,8 @@ namespace Coffeehouse.ViewModels
     {
         private int _electionId;
         private Election? _currentElection;
+        private bool _hasReferendums;
+        private bool _hasContests = true;
 
         /// <summary>
         /// Gets or sets the ID of the current election.
@@ -36,9 +38,37 @@ namespace Coffeehouse.ViewModels
         }
 
         /// <summary>
+        /// Gets a value indicating whether this ballot has candidate contests.
+        /// </summary>
+        public bool HasContests
+        {
+            get => _hasContests;
+            set { if (_hasContests != value) { _hasContests = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsEmpty)); } }
+        }
+
+        /// <summary>
+        /// Gets a value indicating whether this ballot has referendums/ballot measures.
+        /// </summary>
+        public bool HasReferendums
+        {
+            get => _hasReferendums;
+            set { if (_hasReferendums != value) { _hasReferendums = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsEmpty)); } }
+        }
+
+        /// <summary>
+        /// Gets a value indicating whether the ballot has neither contests nor referendums.
+        /// </summary>
+        public bool IsEmpty => !HasContests && !HasReferendums;
+
+        /// <summary>
         /// Gets the collection of contests to display on the ballot.
         /// </summary>
         public ObservableCollection<ContestDisplay> Contests { get; } = new();
+
+        /// <summary>
+        /// Gets the collection of referendums to display on the ballot.
+        /// </summary>
+        public ObservableCollection<ReferendumDisplay> Referendums { get; } = new();
 
         /// <summary>
         /// Gets the command used to load the ballot data.
@@ -55,7 +85,15 @@ namespace Coffeehouse.ViewModels
         /// </summary>
         public ICommand ViewCandidateCommand { get; }
 
+        /// <summary>
+        /// Gets the command used to vote YES on a referendum.
+        /// </summary>
+        public ICommand VoteYesCommand { get; }
 
+        /// <summary>
+        /// Gets the command used to vote NO on a referendum.
+        /// </summary>
+        public ICommand VoteNoCommand { get; }
 
         private readonly IApiService _apiService;
         private readonly Microsoft.Extensions.Logging.ILogger<BallotViewModel> _logger;
@@ -70,6 +108,8 @@ namespace Coffeehouse.ViewModels
             LoadBallotCommand = new Command(async () => await LoadBallotAsync());
             ToggleFavoriteCommand = new Command<CandidateDisplay>(async (c) => await ToggleFavoriteAsync(c));
             ViewCandidateCommand = new Command<CandidateDisplay>(async (c) => await ViewCandidateAsync(c));
+            VoteYesCommand = new Command<ReferendumDisplay>((r) => VoteYes(r));
+            VoteNoCommand = new Command<ReferendumDisplay>((r) => VoteNo(r));
         }
 
         public async Task LoadBallotAsync()
@@ -79,8 +119,8 @@ namespace Coffeehouse.ViewModels
             {
                 // Fetch the election details, available contests, and the user's current favorites
                 CurrentElection = await _apiService.GetElectionAsync(ElectionId);
-                var apiContests = await _apiService.GetContestsAsync(ElectionId);
-                var favorites = await _apiService.GetFavoritesAsync(ElectionId);
+                var apiContests = await _apiService.GetContestsAsync(ElectionId) ?? new();
+                var favorites = await _apiService.GetFavoritesAsync(ElectionId) ?? new();
 
                 // Create a lookup dictionary mapping contest IDs to favorited candidate IDs
                 var favoriteDict = favorites.ToDictionary(f => f.ContestId, f => f.CandidateId);
@@ -88,28 +128,87 @@ namespace Coffeehouse.ViewModels
                 Contests.Clear();
                 foreach (var contest in apiContests)
                 {
+                    if (contest == null) continue;
                     var contestDisplay = new ContestDisplay
                     {
                         ContestId = contest.Id,
                         OfficeName = contest.OfficeName
                     };
 
-                    foreach (var candidate in contest.Candidates)
+                    if (contest.Candidates != null)
                     {
-                        var isFavorited = favoriteDict.TryGetValue(contest.Id, out int favId) && favId == candidate.Id;
-                        contestDisplay.Add(new CandidateDisplay
+                        foreach (var candidate in contest.Candidates)
                         {
-                            Candidate = candidate,
-                            IsFavorited = isFavorited
-                        });
+                            var isFavorited = favoriteDict.TryGetValue(contest.Id, out int favId) && favId == candidate.Id;
+                            contestDisplay.Add(new CandidateDisplay
+                            {
+                                Candidate = candidate,
+                                IsFavorited = isFavorited
+                            });
+                        }
                     }
                     Contests.Add(contestDisplay);
                 }
                 _logger.LogInformation("Loaded {Count} contests for election ID {ElectionId}.", Contests.Count, ElectionId);
+
+                // Load Referendums / Ballot Measures
+                Referendums.Clear();
+                var apiReferendums = CurrentElection?.Referendums;
+                if (apiReferendums == null || apiReferendums.Count == 0)
+                {
+                    apiReferendums = await _apiService.GetReferendumsAsync(ElectionId);
+                }
+
+                if (apiReferendums != null)
+                {
+                    foreach (var r in apiReferendums)
+                    {
+                        var key = $"ref_vote_{ElectionId}_{r.Id}";
+                        var savedStance = Preferences.Default.Get<string?>(key, null);
+                        Referendums.Add(new ReferendumDisplay
+                        {
+                            Referendum = r,
+                            SelectedStance = savedStance
+                        });
+                    }
+                }
+
+                HasReferendums = Referendums.Count > 0;
+                HasContests = Contests.Count > 0;
+                _logger.LogInformation("Loaded {Count} referendums for election ID {ElectionId}.", Referendums.Count, ElectionId);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading ballot for election ID {ElectionId}.", ElectionId);
+            }
+        }
+
+        private void VoteYes(ReferendumDisplay? r)
+        {
+            if (r == null) return;
+            r.SelectedStance = r.IsYesSelected ? null : "YES";
+            SaveReferendumStance(r);
+        }
+
+        private void VoteNo(ReferendumDisplay? r)
+        {
+            if (r == null) return;
+            r.SelectedStance = r.IsNoSelected ? null : "NO";
+            SaveReferendumStance(r);
+        }
+
+        private void SaveReferendumStance(ReferendumDisplay r)
+        {
+            var key = $"ref_vote_{ElectionId}_{r.Id}";
+            if (string.IsNullOrEmpty(r.SelectedStance))
+            {
+                Preferences.Default.Remove(key);
+                _logger.LogInformation("Cleared vote stance for referendum {Id} in election {ElectionId}.", r.Id, ElectionId);
+            }
+            else
+            {
+                Preferences.Default.Set(key, r.SelectedStance);
+                _logger.LogInformation("Saved stance '{Stance}' for referendum {Id} in election {ElectionId}.", r.SelectedStance, r.Id, ElectionId);
             }
         }
 
@@ -165,10 +264,11 @@ namespace Coffeehouse.ViewModels
         {
             if (candidateDisplay == null) return;
             
-            _logger.LogInformation("Navigating to candidate details for ID {CandidateId}.", candidateDisplay.Candidate.Id);
+            _logger.LogInformation("Navigating to candidate details for ID {CandidateId} ({Name}).", candidateDisplay.Candidate.Id, candidateDisplay.Candidate.Name);
             if (Shell.Current != null)
             {
-                await Shell.Current.GoToAsync($"{nameof(Views.CandidateDetailPage)}?candidateId={candidateDisplay.Candidate.Id}&contestId={candidateDisplay.Candidate.ContestId}");
+                var encodedName = Uri.EscapeDataString(candidateDisplay.Candidate.Name ?? string.Empty);
+                await Shell.Current.GoToAsync($"{nameof(Views.CandidateDetailPage)}?candidateId={candidateDisplay.Candidate.Id}&contestId={candidateDisplay.Candidate.ContestId}&name={encodedName}");
             }
         }
 

@@ -35,5 +35,10 @@ namespace Coffeehouse.Models
         /// The contests (races/offices) on this ballot.
         /// </summary>
         public List<Contest> Contests { get; set; } = new();
+
+        /// <summary>
+        /// The referendums/measures on this ballot.
+        /// </summary>
+        public List<Referendum> Referendums { get; set; } = new();
     }
 }

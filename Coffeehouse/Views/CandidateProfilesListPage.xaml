@@ -9,8 +9,8 @@
 
     <Grid RowDefinitions="Auto,Auto,*" Padding="16" RowSpacing="12">
         
-        <!-- Header Controls: Auth & Add Button -->
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+        <!-- Header Controls: Auth -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
             <Label Grid.Column="0"
                    Text="Candidate Profiles"
                    FontSize="24"
@@ -18,13 +18,6 @@
                    VerticalOptions="Center" />
 
             <Button Grid.Column="1"
-                    Text="+ Add"
-                    Command="{Binding AddProfileCommand}"
-                    FontSize="14"
-                    HeightRequest="40"
-                    Padding="14,0" />
-
-            <Button Grid.Column="2"
                     Text="{Binding AuthButtonText}"
                     Command="{Binding AuthActionCommand}"
                     FontSize="14"

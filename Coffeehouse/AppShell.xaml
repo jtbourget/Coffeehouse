@@ -8,12 +8,6 @@
     Title="Coffeehouse">
 
     <TabBar>
-        <Tab Title="Candidates">
-            <ShellContent
-                Title="Candidates"
-                ContentTemplate="{DataTemplate views:CandidateProfilesListPage}"
-                Route="CandidateProfilesListPage" />
-        </Tab>
         <Tab Title="Address" Icon="home.png">
             <ShellContent
                 Title="Address"

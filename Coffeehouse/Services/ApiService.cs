@@ -145,6 +145,28 @@ namespace Coffeehouse.Services
         }
 
         /// <summary>
+        /// Gets referendums for a given election.
+        /// </summary>
+        public async Task<List<Referendum>> GetReferendumsAsync(int electionId)
+        {
+            _logger.LogDebug("Calling GET /api/civic/elections/{ElectionId}/referendums", electionId);
+            try
+            {
+                var response = await _httpClient.GetAsync($"/api/civic/elections/{electionId}/referendums");
+                response.EnsureSuccessStatusCode();
+                var content = await response.Content.ReadAsStringAsync();
+                var referendums = JsonSerializer.Deserialize<List<Referendum>>(content, _jsonOptions) ?? new();
+                _logger.LogDebug("Retrieved {Count} referendums for election {ElectionId}.", referendums.Count, electionId);
+                return referendums;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to retrieve referendums for election {ElectionId}.", electionId);
+                return new List<Referendum>();
+            }
+        }
+
+        /// <summary>
         /// Gets candidates for a given contest.
         /// </summary>
         public async Task<List<Candidate>> GetCandidatesAsync(int contestId)
@@ -167,17 +189,21 @@ namespace Coffeehouse.Services
         }
 
         /// <summary>
-        /// Gets a specific candidate by ID.
+        /// Gets a specific candidate by ID or Name.
         /// </summary>
-        public async Task<Candidate?> GetCandidateAsync(int id)
+        public async Task<Candidate?> GetCandidateAsync(int id, string? name = null)
         {
-            _logger.LogDebug("Calling GET /api/civic/candidates/{Id}", id);
+            var url = !string.IsNullOrEmpty(name)
+                ? $"/api/civic/candidates/{id}?name={Uri.EscapeDataString(name)}"
+                : $"/api/civic/candidates/{id}";
+
+            _logger.LogDebug("Calling GET {Url}", url);
             try
             {
-                var response = await _httpClient.GetAsync($"/api/civic/candidates/{id}");
+                var response = await _httpClient.GetAsync(url);
                 if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
                 {
-                    _logger.LogDebug("GET /api/civic/candidates/{Id} returned 404 Not Found.", id);
+                    _logger.LogDebug("GET {Url} returned 404 Not Found.", url);
                     return null;
                 }
                 response.EnsureSuccessStatusCode();
@@ -186,7 +212,7 @@ namespace Coffeehouse.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to retrieve candidate {Id} from API.", id);
+                _logger.LogError(ex, "Failed to retrieve candidate {Id} ({Name}) from API.", id, name);
                 throw;
             }
         }

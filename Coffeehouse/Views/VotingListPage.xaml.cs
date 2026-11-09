@@ -16,6 +16,13 @@ public partial class VotingListPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await _viewModel.LoadElectionsAsync();
+        try
+        {
+            await _viewModel.LoadElectionsAsync();
+        }
+        catch
+        {
+            // Protect against unhandled exceptions on tab appearance
+        }
     }
 }

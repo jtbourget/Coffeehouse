@@ -59,20 +59,25 @@ namespace Coffeehouse.ViewModels
         public async Task InitializeAsync()
         {
             IsBusy = true;
-            _logger.LogInformation("Loading elections list.");
+            _logger.LogInformation("Loading upcoming elections list.");
             try
             {
                 var elections = await _apiService.GetElectionsAsync();
                 Elections.Clear();
-                foreach (var election in elections)
+                var today = DateTime.Today;
+                var upcoming = elections
+                    .Where(e => e.ElectionDate.Date >= today)
+                    .OrderBy(e => e.ElectionDate);
+
+                foreach (var election in upcoming)
                 {
                     Elections.Add(election);
                 }
-                _logger.LogInformation("Loaded {Count} elections.", Elections.Count);
+                _logger.LogInformation("Loaded {Count} upcoming elections.", Elections.Count);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading elections list.");
+                _logger.LogError(ex, "Error loading upcoming elections list.");
             }
             finally
             {

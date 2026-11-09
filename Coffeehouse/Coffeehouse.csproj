@@ -45,14 +45,21 @@
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">21.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+		<ApplicationIcon Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">Resources\AppIcon\appicon.ico</ApplicationIcon>
 	</PropertyGroup>
+
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+		<Content Include="Resources\AppIcon\appicon.ico">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
 
 	<ItemGroup>
 		<!-- App Icon -->
-		<MauiIcon Include="Resources\AppIcon\coffeehouse_final_icon.svg" ForegroundFile="Resources\AppIcon\coffeehouse_logo.jpeg" Color="#FFFFFF" ForegroundScale="0.65" />
+		<MauiIcon Include="Resources\AppIcon\coffeehouse_final_icon.svg" ForegroundFile="Resources\AppIcon\coffeehouse_logo.jpeg" Color="#261E1B" ForegroundScale="0.85" />
 
-		<!-- Splash Screen — shows the Coffeehouse logo on a white background during app launch -->
-		<MauiSplashScreen Include="Resources\Splash\coffeehouse_logo.jpeg" Color="#FFFFFF" BaseSize="200,200" />
+		<!-- Splash Screen — shows the Coffeehouse logo on a matching background during app launch -->
+		<MauiSplashScreen Include="Resources\Splash\coffeehouse_logo.jpeg" Color="#261E1B" BaseSize="200,200" />
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />

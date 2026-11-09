@@ -25,6 +25,13 @@ public partial class VotingListDetailsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await _viewModel.LoadVotingListAsync();
+        try
+        {
+            await _viewModel.LoadVotingListAsync();
+        }
+        catch
+        {
+            // Protect against unhandled exceptions on details appearance
+        }
     }
 }

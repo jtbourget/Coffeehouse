@@ -16,7 +16,7 @@ public partial class CandidateDetailPage : ContentPage
         
         if (BindingContext is CandidateDetailViewModel viewModel)
         {
-            await viewModel.LoadCandidateAsync(viewModel.CandidateId, viewModel.ContestId);
+            await viewModel.LoadCandidateAsync(viewModel.CandidateId, viewModel.ContestId, viewModel.CandidateName);
         }
     }
 }

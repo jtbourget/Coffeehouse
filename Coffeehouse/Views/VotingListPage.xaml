@@ -14,8 +14,43 @@
             <Label Text="Tap an election to view the candidates you've saved." FontSize="14" TextColor="Gray" />
         </VerticalStackLayout>
 
+        <!-- Address Missing Prompt -->
+        <VerticalStackLayout Grid.Row="1"
+                             IsVisible="{Binding IsAddressMissing}"
+                             Spacing="16"
+                             Padding="30"
+                             VerticalOptions="Center"
+                             HorizontalOptions="Center">
+            <Label Text="📍 Address Required"
+                   FontSize="22"
+                   FontAttributes="Bold"
+                   HorizontalTextAlignment="Center"
+                   TextColor="{StaticResource Primary}" />
+            <Label Text="You haven't entered an address yet. Enter your address first to load your localized ballot and view your voting list."
+                   FontSize="15"
+                   TextColor="Gray"
+                   HorizontalTextAlignment="Center" />
+            <Button Text="Go to Address Page"
+                    Command="{Binding GoToAddressCommand}"
+                    BackgroundColor="{StaticResource Primary}"
+                    TextColor="White"
+                    FontAttributes="Bold"
+                    CornerRadius="10"
+                    Padding="20,12"
+                    HorizontalOptions="Center" />
+        </VerticalStackLayout>
+
         <!-- Elections List -->
-        <CollectionView Grid.Row="1" ItemsSource="{Binding Elections}" SelectionMode="None" Margin="15,0,15,0">
+        <CollectionView Grid.Row="1"
+                        IsVisible="{Binding HasUserAddress}"
+                        ItemsSource="{Binding Elections}"
+                        SelectionMode="None"
+                        Margin="15,0,15,0">
+            <CollectionView.EmptyView>
+                <VerticalStackLayout Spacing="10" HorizontalOptions="Center" VerticalOptions="Center" Margin="0,50,0,0">
+                    <Label Text="No upcoming elections scheduled at this time." FontSize="16" TextColor="Gray" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:Election">
                     <Border Margin="5,5,5,15" Padding="20"

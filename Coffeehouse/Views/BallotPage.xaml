@@ -4,74 +4,181 @@
              xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
              xmlns:models="clr-namespace:Coffeehouse.Models"
              x:Class="Coffeehouse.Views.BallotPage"
+             x:Name="ThisBallotPage"
              Title="Your Ballot">
 
-    <Grid Padding="0">
-        
-        <!-- Contests and Candidates -->
-        <CollectionView ItemsSource="{Binding Contests}">
+    <ScrollView>
+        <VerticalStackLayout Spacing="15" Padding="0,0,0,30">
             
-            <CollectionView.Header>
-                <Border BackgroundColor="{StaticResource Primary}" StrokeThickness="0" Padding="15,20,15,15" Margin="0,0,0,10">
-                    <VerticalStackLayout Spacing="2">
-                        <Label Text="Your Official Ballot" FontSize="12" TextColor="{StaticResource Secondary}" FontAttributes="Bold" TextTransform="Uppercase" />
-                        <Label Text="{Binding CurrentElection.Name}" FontSize="20" FontAttributes="Bold" TextColor="White" />
-                        <Label Text="{Binding CurrentElection.ElectionDate, StringFormat='{0:MMMM dd, yyyy}'}" FontSize="14" TextColor="White" />
-                        <Label Text="{Binding CurrentElection.VotingLocationName}" FontSize="12" TextColor="{StaticResource Secondary}" />
-                    </VerticalStackLayout>
-                </Border>
-            </CollectionView.Header>
+            <!-- Official Ballot Header Banner -->
+            <Border BackgroundColor="{StaticResource Primary}" StrokeThickness="0" Padding="20,22,20,18">
+                <VerticalStackLayout Spacing="3">
+                    <Label Text="OFFICIAL BALLOT" FontSize="11" TextColor="{StaticResource Secondary}" FontAttributes="Bold" CharacterSpacing="1.2" />
+                    <Label Text="{Binding CurrentElection.Name}" FontSize="22" FontAttributes="Bold" TextColor="White" />
+                    <Label Text="{Binding CurrentElection.ElectionDate, StringFormat='{0:MMMM dd, yyyy}'}" FontSize="14" TextColor="{StaticResource Secondary}" />
+                    <Label Text="{Binding CurrentElection.VotingLocationName}" FontSize="12" TextColor="White" Opacity="0.85" />
+                </VerticalStackLayout>
+            </Border>
 
-            <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="models:ContestDisplay">
-                    <VerticalStackLayout Margin="0,10,0,20">
-                        
-                        <!-- Office Header -->
-                        <Grid ColumnDefinitions="4, *" Padding="20,0">
-                            <BoxView Grid.Column="0" Color="{StaticResource Primary}" CornerRadius="2" />
-                            <Label Grid.Column="1" Text="{Binding OfficeName}" FontSize="18" FontAttributes="Bold" Padding="10,0,0,0" VerticalOptions="Center" />
-                        </Grid>
-                        
-                        <!-- Candidates Carousel -->
-                        <CollectionView ItemsSource="{Binding}" ItemsLayout="HorizontalList" HeightRequest="215" Margin="0,10,0,0" HorizontalScrollBarVisibility="Never">
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate x:DataType="models:CandidateDisplay">
-                                    <Border StrokeShape="RoundRectangle 12" StrokeThickness="1" Stroke="{AppThemeBinding Light=#ddd, Dark=#444}" BackgroundColor="{AppThemeBinding Light=White, Dark=#1e1e1e}" Margin="20,0,0,15" WidthRequest="140" Padding="15">
-                                        <!-- Add a subtle shadow -->
-                                        <Border.Shadow>
-                                            <Shadow Brush="Black" Offset="0,2" Radius="5" Opacity="0.05" />
-                                        </Border.Shadow>
+            <!-- Empty State -->
+            <VerticalStackLayout IsVisible="{Binding IsEmpty}" Spacing="10" Padding="30" HorizontalOptions="Center" VerticalOptions="Center">
+                <Label Text="No ballot items found for this election." FontSize="16" TextColor="Gray" HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
 
-                                        <Border.GestureRecognizers>
-                                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BallotViewModel}}, Path=ViewCandidateCommand}" CommandParameter="{Binding .}" />
-                                        </Border.GestureRecognizers>
-                                        <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
-                                            
-                                            <Button Text="{Binding FavoriteIcon}" 
-                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BallotViewModel}}, Path=ToggleFavoriteCommand}"
-                                                    CommandParameter="{Binding .}"
-                                                    BackgroundColor="Transparent" 
-                                                    TextColor="{StaticResource Primary}" 
-                                                    FontSize="28"
-                                                    Padding="0" Margin="0,-15,0,0"
-                                                    HeightRequest="30" HorizontalOptions="Center" />
+            <!-- Section 1: Candidate Races -->
+            <VerticalStackLayout IsVisible="{Binding HasContests}" Spacing="12">
+                <Grid ColumnDefinitions="4, *" Padding="20,0" Margin="0,5,0,0">
+                    <BoxView Grid.Column="0" Color="{StaticResource Primary}" CornerRadius="2" WidthRequest="4" />
+                    <Label Grid.Column="1" Text="CANDIDATE RACES" FontSize="14" FontAttributes="Bold" CharacterSpacing="1" TextColor="{StaticResource Primary}" Padding="10,0,0,0" VerticalOptions="Center" />
+                </Grid>
 
-                                            <Border StrokeShape="RoundRectangle 35" WidthRequest="70" HeightRequest="70" HorizontalOptions="Center" Margin="0,-5,0,5">
-                                                <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Contests}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:ContestDisplay">
+                            <VerticalStackLayout Margin="0,5,0,15">
+                                
+                                <!-- Office Header -->
+                                <Label Text="{Binding OfficeName}" FontSize="17" FontAttributes="Bold" Padding="20,0" VerticalOptions="Center" />
+                                
+                                <!-- Candidates Carousel -->
+                                <CollectionView ItemsSource="{Binding}" ItemsLayout="HorizontalList" HeightRequest="215" Margin="0,10,0,0" HorizontalScrollBarVisibility="Never">
+                                    <CollectionView.ItemTemplate>
+                                        <DataTemplate x:DataType="models:CandidateDisplay">
+                                            <Border StrokeShape="RoundRectangle 12" StrokeThickness="1" Stroke="{AppThemeBinding Light=#ddd, Dark=#444}" BackgroundColor="{AppThemeBinding Light=White, Dark=#1e1e1e}" Margin="20,0,0,15" WidthRequest="140" Padding="15">
+                                                <Border.Shadow>
+                                                    <Shadow Brush="Black" Offset="0,2" Radius="5" Opacity="0.05" />
+                                                </Border.Shadow>
+
+                                                <Border.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BallotViewModel}}, Path=ViewCandidateCommand}" CommandParameter="{Binding .}" />
+                                                </Border.GestureRecognizers>
+                                                
+                                                <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
+                                                    
+                                                    <Button Text="{Binding FavoriteIcon}" 
+                                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BallotViewModel}}, Path=ToggleFavoriteCommand}"
+                                                            CommandParameter="{Binding .}"
+                                                            BackgroundColor="Transparent" 
+                                                            TextColor="{StaticResource Primary}" 
+                                                            FontSize="28"
+                                                            Padding="0" Margin="0,-15,0,0"
+                                                            HeightRequest="30" HorizontalOptions="Center" />
+
+                                                    <Border StrokeShape="RoundRectangle 35" WidthRequest="70" HeightRequest="70" HorizontalOptions="Center" Margin="0,-5,0,5">
+                                                        <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" />
+                                                    </Border>
+                                                    
+                                                    <Label Text="{Binding Candidate.Name}" FontSize="14" FontAttributes="Bold" LineBreakMode="TailTruncation" HorizontalTextAlignment="Center" />
+                                                    <Label Text="{Binding Candidate.Party}" FontSize="12" TextColor="Gray" LineBreakMode="TailTruncation" HorizontalTextAlignment="Center" />
+                                                    
+                                                </VerticalStackLayout>
                                             </Border>
-                                            
-                                            <Label Text="{Binding Candidate.Name}" FontSize="14" FontAttributes="Bold" LineBreakMode="TailTruncation" HorizontalTextAlignment="Center" />
-                                            <Label Text="{Binding Candidate.Party}" FontSize="12" TextColor="Gray" LineBreakMode="TailTruncation" HorizontalTextAlignment="Center" />
-                                            
-                                        </VerticalStackLayout>
-                                    </Border>
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
-                    </VerticalStackLayout>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
+                                        </DataTemplate>
+                                    </CollectionView.ItemTemplate>
+                                </CollectionView>
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
 
-    </Grid>
+            <!-- Section 2: Ballot Measures & Referendums -->
+            <VerticalStackLayout IsVisible="{Binding HasReferendums}" Spacing="12">
+                <Grid ColumnDefinitions="4, *" Padding="20,0" Margin="0,10,0,0">
+                    <BoxView Grid.Column="0" Color="{StaticResource Primary}" CornerRadius="2" WidthRequest="4" />
+                    <Label Grid.Column="1" Text="BALLOT MEASURES &amp; REFERENDUMS" FontSize="14" FontAttributes="Bold" CharacterSpacing="1" TextColor="{StaticResource Primary}" Padding="10,0,0,0" VerticalOptions="Center" />
+                </Grid>
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Referendums}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:ReferendumDisplay">
+                            <Border StrokeShape="RoundRectangle 14"
+                                    StrokeThickness="1.5"
+                                    Stroke="{Binding CardBorderColor}"
+                                    BackgroundColor="{AppThemeBinding Light=White, Dark=#1e1e1e}"
+                                    Margin="20,6,20,12"
+                                    Padding="18">
+                                <Border.Shadow>
+                                    <Shadow Brush="Black" Offset="0,3" Radius="8" Opacity="0.06" />
+                                </Border.Shadow>
+
+                                <VerticalStackLayout Spacing="12">
+                                    <!-- Badge and Stance Status -->
+                                    <Grid ColumnDefinitions="Auto, *">
+                                        <Border Grid.Column="0"
+                                                StrokeShape="RoundRectangle 6"
+                                                BackgroundColor="{AppThemeBinding Light=#F0EAE1, Dark=#332A20}"
+                                                StrokeThickness="0"
+                                                Padding="8,3">
+                                            <Label Text="BALLOT MEASURE"
+                                                   FontSize="10"
+                                                   FontAttributes="Bold"
+                                                   TextColor="{StaticResource Primary}"
+                                                   CharacterSpacing="0.8" />
+                                        </Border>
+
+                                        <Label Grid.Column="1"
+                                               Text="{Binding StatusText}"
+                                               FontSize="12"
+                                               FontAttributes="Bold"
+                                               TextColor="{Binding StatusTextColor}"
+                                               HorizontalOptions="End"
+                                               VerticalOptions="Center" />
+                                    </Grid>
+
+                                    <!-- Measure Title -->
+                                    <Label Text="{Binding Title}"
+                                           FontSize="17"
+                                           FontAttributes="Bold"
+                                           LineBreakMode="WordWrap"
+                                           TextColor="{AppThemeBinding Light=Black, Dark=White}" />
+
+                                    <!-- Measure Full Description -->
+                                    <Label Text="{Binding Description}"
+                                           FontSize="13.5"
+                                           LineBreakMode="WordWrap"
+                                           TextColor="{AppThemeBinding Light=#4A4A4A, Dark=#CCCCCC}"
+                                           LineHeight="1.25" />
+
+                                    <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#EBEBEB, Dark=#333333}" Margin="0,2,0,2" />
+
+                                    <!-- Vote Action Buttons -->
+                                    <Grid ColumnDefinitions="*, *" ColumnSpacing="12">
+                                        <Button Grid.Column="0"
+                                                Text="✓ VOTE YES / FOR"
+                                                FontSize="13"
+                                                FontAttributes="Bold"
+                                                BackgroundColor="{Binding YesButtonBackground}"
+                                                TextColor="{Binding YesButtonTextColor}"
+                                                BorderColor="{Binding YesBorderColor}"
+                                                BorderWidth="1.5"
+                                                CornerRadius="10"
+                                                HeightRequest="44"
+                                                Padding="0"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BallotViewModel}}, Path=VoteYesCommand}"
+                                                CommandParameter="{Binding .}" />
+
+                                        <Button Grid.Column="1"
+                                                Text="✕ VOTE NO / AGAINST"
+                                                FontSize="13"
+                                                FontAttributes="Bold"
+                                                BackgroundColor="{Binding NoButtonBackground}"
+                                                TextColor="{Binding NoButtonTextColor}"
+                                                BorderColor="{Binding NoBorderColor}"
+                                                BorderWidth="1.5"
+                                                CornerRadius="10"
+                                                HeightRequest="44"
+                                                Padding="0"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BallotViewModel}}, Path=VoteNoCommand}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

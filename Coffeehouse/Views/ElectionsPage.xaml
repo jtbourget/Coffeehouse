@@ -16,6 +16,11 @@
 
         <!-- Elections List -->
         <CollectionView Grid.Row="1" ItemsSource="{Binding Elections}" SelectionMode="None" Margin="15,0,15,0">
+            <CollectionView.EmptyView>
+                <VerticalStackLayout Spacing="10" HorizontalOptions="Center" VerticalOptions="Center" Margin="0,50,0,0">
+                    <Label Text="No upcoming elections scheduled at this time." FontSize="16" TextColor="Gray" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:Election">
                     <Border Margin="5,5,5,15" Padding="20"

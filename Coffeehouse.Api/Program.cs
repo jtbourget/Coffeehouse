@@ -148,8 +148,10 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddScoped<IFavoritesMapper, FavoritesMapper>();
 
     // HTTP client services
+    services.AddMemoryCache();
     services.AddHttpClient<Coffeehouse.Api.Services.GooglePlacesService>();
     services.AddHttpClient<Coffeehouse.Api.Services.GeocodioService>();
+    services.AddHttpClient<Coffeehouse.Api.Services.FecCandidateService>();
 
     // --- Authentication and Authorization ---
     if (authenticationOptions.Enabled)

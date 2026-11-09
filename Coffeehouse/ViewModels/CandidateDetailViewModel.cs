@@ -12,6 +12,7 @@ namespace Coffeehouse.ViewModels
     /// </summary>
     [QueryProperty(nameof(CandidateId), "candidateId")]
     [QueryProperty(nameof(ContestId), "contestId")]
+    [QueryProperty(nameof(CandidateName), "name")]
     public class CandidateDetailViewModel : INotifyPropertyChanged
     {
         private readonly IApiService _apiService;
@@ -20,6 +21,7 @@ namespace Coffeehouse.ViewModels
         private bool _isFavorited;
         private int _contestId;
         private int _candidateId;
+        private string _candidateName = string.Empty;
 
         public int CandidateId
         {
@@ -31,6 +33,12 @@ namespace Coffeehouse.ViewModels
         {
             get => _contestId;
             set { _contestId = value; }
+        }
+
+        public string CandidateName
+        {
+            get => _candidateName;
+            set { _candidateName = Uri.UnescapeDataString(value ?? string.Empty); }
         }
 
         /// <summary>
@@ -90,13 +98,15 @@ namespace Coffeehouse.ViewModels
         /// </summary>
         /// <param name="candidateId">The candidate's unique identifier.</param>
         /// <param name="contestId">The contest's unique identifier.</param>
-        public async Task LoadCandidateAsync(int candidateId, int contestId)
+        /// <param name="candidateName">Optional candidate name for lookup if ID is synthetic/zero.</param>
+        public async Task LoadCandidateAsync(int candidateId, int contestId, string? candidateName = null)
         {
             _contestId = contestId;
-            _logger.LogInformation("Loading candidate details for candidate ID {CandidateId}, contest ID {ContestId}.", candidateId, contestId);
+            var nameToSearch = !string.IsNullOrEmpty(candidateName) ? candidateName : _candidateName;
+            _logger.LogInformation("Loading candidate details for candidate ID {CandidateId}, name '{Name}', contest ID {ContestId}.", candidateId, nameToSearch, contestId);
             try
             {
-                CurrentCandidate = await _apiService.GetCandidateAsync(candidateId);
+                CurrentCandidate = await _apiService.GetCandidateAsync(candidateId, nameToSearch);
                 _logger.LogInformation("Successfully loaded details for candidate '{CandidateName}' (ID {CandidateId}).", CurrentCandidate?.Name, candidateId);
             }
             catch (Exception ex)

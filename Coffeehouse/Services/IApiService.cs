@@ -12,8 +12,9 @@ public interface IApiService
     Task<List<Election>> GetElectionsAsync();
     Task<Election?> GetElectionAsync(int id);
     Task<List<Contest>> GetContestsAsync(int electionId);
+    Task<List<Referendum>> GetReferendumsAsync(int electionId);
     Task<List<Candidate>> GetCandidatesAsync(int contestId);
-    Task<Candidate?> GetCandidateAsync(int id);
+    Task<Candidate?> GetCandidateAsync(int id, string? name = null);
     Task<List<FavoriteCandidate>> GetFavoritesAsync(int electionId);
     Task<bool> SetFavoriteAsync(int contestId, int candidateId);
     Task<bool> RemoveFavoriteAsync(int contestId);

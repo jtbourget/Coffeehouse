@@ -53,24 +53,7 @@
                     Margin="0,8,0,0"
                     IsVisible="{Binding Profile.WebsiteUrl, Converter={x:Null}}" />
 
-            <!-- Action Buttons: Edit and Delete -->
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,24,0,0">
-                <Button Grid.Column="0"
-                        Text="Edit Profile"
-                        Command="{Binding EditCommand}"
-                        BackgroundColor="#1967D2"
-                        TextColor="White"
-                        HeightRequest="48"
-                        FontAttributes="Bold" />
 
-                <Button Grid.Column="1"
-                        Text="Delete Profile"
-                        Command="{Binding DeleteCommand}"
-                        BackgroundColor="#D93025"
-                        TextColor="White"
-                        HeightRequest="48"
-                        FontAttributes="Bold" />
-            </Grid>
 
             <ActivityIndicator IsRunning="{Binding IsBusy}"
                                IsVisible="{Binding IsBusy}"

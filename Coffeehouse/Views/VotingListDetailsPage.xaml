@@ -4,44 +4,79 @@
              xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
              xmlns:models="clr-namespace:Coffeehouse.Models"
              x:Class="Coffeehouse.Views.VotingListDetailsPage"
-             Title="Your Saved Candidates">
+             Title="Your Voting List">
 
     <Grid RowDefinitions="Auto,*" Padding="0" BackgroundColor="{AppThemeBinding Light=#f9f9f9, Dark=#1a1a1a}">
         
         <!-- Header -->
-        <VerticalStackLayout Grid.Row="0" Padding="25,30,25,20" Spacing="5">
-            <Label Text="{Binding CurrentElection.Name}" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
-            <Label Text="Take this with you to the polls." FontSize="14" TextColor="Gray" />
+        <VerticalStackLayout Grid.Row="0" Padding="25,25,25,15" Spacing="4">
+            <Label Text="{Binding CurrentElection.Name}" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
+            <Label Text="Take this summary with you to the polls." FontSize="14" TextColor="Gray" />
         </VerticalStackLayout>
 
         <CollectionView Grid.Row="1" ItemsSource="{Binding VotingList}" Margin="15,0,15,0">
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:VotingListItem">
-                    <Border Margin="5,5,5,15" Padding="20"
+                    <Border Margin="5,5,5,12" Padding="16"
                             StrokeShape="RoundRectangle 12"
                             StrokeThickness="0"
                             BackgroundColor="{AppThemeBinding Light=White, Dark=#2c2c2c}">
                         
                         <Border.Shadow>
-                            <Shadow Brush="Black" Offset="0,4" Radius="10" Opacity="0.08" />
+                            <Shadow Brush="Black" Offset="0,3" Radius="8" Opacity="0.06" />
                         </Border.Shadow>
 
-                        <Grid ColumnDefinitions="40, *">
-                            <Border StrokeShape="RoundRectangle 20" WidthRequest="40" HeightRequest="40" Grid.Column="0" VerticalOptions="Center">
+                        <Grid ColumnDefinitions="44, *">
+                            <!-- Candidate Avatar -->
+                            <Border Grid.Column="0"
+                                    IsVisible="{Binding IsCandidate}"
+                                    StrokeShape="RoundRectangle 22"
+                                    WidthRequest="44"
+                                    HeightRequest="44"
+                                    VerticalOptions="Center"
+                                    BackgroundColor="{AppThemeBinding Light=#EEEEEE, Dark=#3a3a3a}">
                                 <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" />
                             </Border>
+
+                            <!-- Referendum Icon Badge -->
+                            <Border Grid.Column="0"
+                                    IsVisible="{Binding IsReferendum}"
+                                    StrokeShape="RoundRectangle 10"
+                                    WidthRequest="44"
+                                    HeightRequest="44"
+                                    VerticalOptions="Center"
+                                    BackgroundColor="{AppThemeBinding Light=#F0EAE1, Dark=#332A20}"
+                                    StrokeThickness="0">
+                                <Label Text="📜" FontSize="20" HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
                             
-                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Margin="15,0,0,0">
-                                <Label Text="{Binding OfficeName}" FontSize="13" TextColor="Gray" />
-                                <Label Text="{Binding CandidateName}" FontSize="18" FontAttributes="Bold" TextColor="{AppThemeBinding Light=Black, Dark=White}">
+                            <!-- Candidate Details -->
+                            <VerticalStackLayout Grid.Column="1"
+                                                 IsVisible="{Binding IsCandidate}"
+                                                 VerticalOptions="Center"
+                                                 Margin="14,0,0,0"
+                                                 Spacing="2">
+                                <Label Text="{Binding OfficeName}" FontSize="12" TextColor="Gray" FontAttributes="Bold" />
+                                <Label Text="{Binding CandidateName}" FontSize="17" FontAttributes="Bold" TextColor="{AppThemeBinding Light=Black, Dark=White}">
                                     <Label.Triggers>
                                         <DataTrigger TargetType="Label" Binding="{Binding HasSelection}" Value="False">
                                             <Setter Property="TextColor" Value="Gray" />
-                                            <Setter Property="Text" Value="No selection made" />
+                                            <Setter Property="Text" Value="No candidate selected" />
                                         </DataTrigger>
                                     </Label.Triggers>
                                 </Label>
                                 <Label Text="{Binding Party}" FontSize="13" TextColor="{StaticResource Primary}" />
+                            </VerticalStackLayout>
+
+                            <!-- Referendum Details -->
+                            <VerticalStackLayout Grid.Column="1"
+                                                 IsVisible="{Binding IsReferendum}"
+                                                 VerticalOptions="Center"
+                                                 Margin="14,0,0,0"
+                                                 Spacing="3">
+                                <Label Text="BALLOT MEASURE" FontSize="11" TextColor="{StaticResource Primary}" FontAttributes="Bold" CharacterSpacing="0.8" />
+                                <Label Text="{Binding CandidateName}" FontSize="15" FontAttributes="Bold" TextColor="{AppThemeBinding Light=Black, Dark=White}" LineBreakMode="WordWrap" />
+                                <Label Text="{Binding Party}" FontSize="13" TextColor="{Binding StanceColor}" FontAttributes="Bold" />
                             </VerticalStackLayout>
                         </Grid>
                     </Border>

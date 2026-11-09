@@ -5,12 +5,13 @@ using Microsoft.EntityFrameworkCore;
 namespace Coffeehouse.Api.Data
 {
     /// <summary>
-    /// Provides data seeding functionality for the database.
+    /// Provides data seeding functionality for the database, seeding authentic statewide race data
+    /// and purging all mock/fabricated data.
     /// </summary>
     public static class SeedData
     {
         /// <summary>
-        /// Initializes the database with seed data if it's empty.
+        /// Initializes the database with authentic state-by-state seed data and ensures all mock data is purged.
         /// </summary>
         /// <param name="context">The application database context.</param>
         public static void Initialize(AppDbContext context)
@@ -18,159 +19,188 @@ namespace Coffeehouse.Api.Data
             // Ensure the database is created and apply pending migrations
             context.Database.Migrate();
 
-            // Inject the custom Wisconsin database
-            WiCandidateSeeder.SeedWisconsinElections(context);
+            // 1. Purge all past 2026 elections, legacy mock elections, contests, candidates, and profiles
+            PurgeMockData(context);
 
-            // Seed candidate profiles if table is empty
-            if (!context.CandidateProfiles.Any())
+            // 2. Seed authentic state-by-state upcoming (2027/2028+) statewide races alphabetically:
+            AlCandidateSeeder.SeedAlabamaElections(context);    // AL - Alabama (2028)
+            AkCandidateSeeder.SeedAlaskaElections(context);     // AK - Alaska (2028)
+            AzCandidateSeeder.SeedArizonaElections(context);    // AZ - Arizona (2028)
+            ArCandidateSeeder.SeedArkansasElections(context);   // AR - Arkansas (2028)
+            CaCandidateSeeder.SeedCaliforniaElections(context); // CA - California (2028)
+            CoCandidateSeeder.SeedColoradoElections(context);   // CO - Colorado (2028)
+            DeCandidateSeeder.SeedDelawareElections(context);   // DE - Delaware (2028 Governor, Lt Gov, Insurance)
+            WiCandidateSeeder.SeedWisconsinElections(context);  // WI - Wisconsin (2027 Spring Supreme Court)
+
+            // 3. Clean candidate profiles
+            SeedCandidateProfiles(context);
+
+            context.SaveChanges();
+        }
+
+        /// <summary>
+        /// Actively detects and purges all placeholder, fabricated, or mock election data from the database.
+        /// </summary>
+        public static void PurgeMockData(AppDbContext context)
+        {
+            // Names of mock elections previously used as placeholders
+            var mockElectionPatterns = new[]
             {
-                var seedPaths = new[]
-                {
-                    Path.Combine(AppContext.BaseDirectory, "Data", "CandidateProfiles.json"),
-                    Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Data", "CandidateProfiles.json"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "Data", "CandidateProfiles.json")
-                };
-
-                foreach (var path in seedPaths)
-                {
-                    if (File.Exists(path))
-                    {
-                        try
-                        {
-                            var json = File.ReadAllText(path);
-                            var profiles = JsonSerializer.Deserialize<List<CandidateProfile>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                            if (profiles != null && profiles.Count > 0)
-                            {
-                                foreach (var p in profiles)
-                                {
-                                    p.Id = 0; // Let SQL Server IDENTITY handle Id
-                                    p.Videos = new();
-                                }
-                                context.CandidateProfiles.AddRange(profiles);
-                                context.SaveChanges();
-                            }
-                            break;
-                        }
-                        catch
-                        {
-                            // Ignore and continue
-                        }
-                    }
-                }
-            }
-
-            if (context.Elections.Any())
-            {
-                // Fix broken placeholder URLs in existing DB
-                var candidates = context.Set<Candidate>().ToList();
-                bool modified = false;
-                foreach (var c in candidates) 
-                {
-                    if (c.PhotoUrl != null)
-                    {
-                        if (c.PhotoUrl.Contains("via.placeholder.com") || c.PhotoUrl.Contains("dummyimage.com"))
-                        {
-                            c.PhotoUrl = "https://picsum.photos/200";
-                            modified = true;
-                        }
-                    }
-                }
-                if (modified) context.SaveChanges();
-
-                return;   // DB has been seeded
-            }
-
-            var elections = new List<Election>
-            {
-                new Election
-                {
-                    Name = "2026 General Election",
-                    ElectionDate = new DateTime(2026, 11, 3),
-                    VotingLocationName = "Lincoln Community Center",
-                    VotingLocationAddress = "450 S Main St, Springfield, IL 62701",
-                    Contests = new List<Contest>
-                    {
-                        new Contest
-                        {
-                            OfficeName = "Governor",
-                            Candidates = new List<Candidate>
-                            {
-                                new Candidate { Name = "Maria Torres", Party = "Democratic", Bio = "Current Lt. Governor with 12 years of public service. Focused on education reform, clean energy, and expanding healthcare access.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/mariatorres" },
-                                new Candidate { Name = "James Mitchell", Party = "Republican", Bio = "Former state senator and small business owner. Advocates for tax reform, economic growth, and infrastructure investment.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/jamesmitchell" },
-                                new Candidate { Name = "Priya Patel", Party = "Independent", Bio = "Community organizer and nonprofit director. Champions campaign finance reform, affordable housing, and environmental justice.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/priyapatel" }
-                            }
-                        },
-                        new Contest
-                        {
-                            OfficeName = "U.S. Senator",
-                            Candidates = new List<Candidate>
-                            {
-                                new Candidate { Name = "David Chen", Party = "Democratic", Bio = "Two-term congressman known for bipartisan legislation on veterans' affairs and technology policy.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/davidchen" },
-                                new Candidate { Name = "Sarah Williams", Party = "Republican", Bio = "Former state attorney general. Prioritizes border security, fiscal responsibility, and small business support.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/sarahwilliams" }
-                            }
-                        },
-                        new Contest
-                        {
-                            OfficeName = "State Representative, District 5",
-                            Candidates = new List<Candidate>
-                            {
-                                new Candidate { Name = "Marcus Johnson", Party = "Democratic", Bio = "High school teacher and union advocate. Focuses on public education funding and workers' rights.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/marcusjohnson" },
-                                new Candidate { Name = "Elena Rodriguez", Party = "Republican", Bio = "City council member and local business owner. Supports property tax relief and public safety improvements.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/elenarodriguez" }
-                            }
-                        },
-                        new Contest
-                        {
-                            OfficeName = "Mayor",
-                            Candidates = new List<Candidate>
-                            {
-                                new Candidate { Name = "Robert Kim", Party = "Democratic", Bio = "Current city council president. Plans to expand public transit, invest in downtown revitalization, and address homelessness.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/robertkim" },
-                                new Candidate { Name = "Angela Foster", Party = "Republican", Bio = "Real estate developer focused on economic development, reducing city debt, and streamlining local government.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/angelafoster" },
-                                new Candidate { Name = "Jamal Wright", Party = "Independent", Bio = "Local pastor and community leader. Advocates for youth programs, police reform, and neighborhood investment.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/jamalwright" }
-                            }
-                        },
-                        new Contest
-                        {
-                            OfficeName = "School Board, At-Large",
-                            Candidates = new List<Candidate>
-                            {
-                                new Candidate { Name = "Patricia Nguyen", Party = "Nonpartisan", Bio = "Parent and former PTA president. Supports increased teacher pay, updated curricula, and school safety improvements.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/patricianguyen" },
-                                new Candidate { Name = "Thomas Baker", Party = "Nonpartisan", Bio = "Retired principal with 30 years in education. Focuses on STEM programs, vocational training, and special education resources.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/thomasbaker" }
-                            }
-                        }
-                    }
-                },
-                new Election
-                {
-                    Name = "2026 Primary Election",
-                    ElectionDate = new DateTime(2026, 3, 10),
-                    VotingLocationName = "Riverside High School Gymnasium",
-                    VotingLocationAddress = "800 Oak Ave, Springfield, IL 62704",
-                    Contests = new List<Contest>
-                    {
-                        new Contest
-                        {
-                            OfficeName = "Governor (Primary)",
-                            Candidates = new List<Candidate>
-                            {
-                                new Candidate { Name = "Maria Torres", Party = "Democratic", Bio = "Current Lt. Governor with 12 years of public service. Focused on education reform, clean energy, and expanding healthcare access.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/mariatorres" },
-                                new Candidate { Name = "Lisa Chang", Party = "Democratic", Bio = "State treasurer with a background in economics. Focuses on fiscal transparency and green infrastructure.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/lisachang" }
-                            }
-                        },
-                        new Contest
-                        {
-                            OfficeName = "U.S. Senator (Primary)",
-                            Candidates = new List<Candidate>
-                            {
-                                new Candidate { Name = "David Chen", Party = "Democratic", Bio = "Two-term congressman known for bipartisan legislation on veterans' affairs and technology policy.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/davidchen" },
-                                new Candidate { Name = "Michael Brown", Party = "Democratic", Bio = "Labor union leader and veterans' advocate. Pushes for fair wages, healthcare expansion, and housing affordability.", PhotoUrl = "https://picsum.photos/200", CampaignWebsite = "https://example.com/michaelbrown" }
-                            }
-                        }
-                    }
-                }
+                "2026 General Election", // generic mock election
+                "2027 Spring Primary",
+                "2027 Spring Election",
+                "2027 Ohio",
+                "2027 Illinois",
+                "2027 Pennsylvania",
+                "2027 Texas",
+                "2027 Missouri",
+                "2028 Primary",
+                "2028 General",
+                "Presidential Preference",
+                "2028 Alabama General Election",
+                "Municipal"
             };
 
-            context.Elections.AddRange(elections);
-            context.SaveChanges();
+            var mockCandidates = new[]
+            {
+                "Maria Torres",
+                "James Mitchell",
+                "Robert Kim",
+                "Angela Foster",
+                "Jamal Wright",
+                "Judge Angela Reynolds",
+                "Brian M. Gallagher",
+                "Marcus E. Vance",
+                "Elena Rostova",
+                "David K. Mitchell",
+                "Patricia O'Connor",
+                "Darren Sterling",
+                "Mateo Alvarez",
+                "Grace Lin",
+                "Judge Evelyn Sterling",
+                "Raymond K. Morales",
+                "Sarah Dougherty",
+                "Alejandro Garza",
+                "Whitney Hayes",
+                "Tasha Campbell",
+                "Lucas Meyer",
+                "Marcus Johnson",
+                "Elena Rodriguez",
+                "Patricia Nguyen",
+                "Thomas Baker"
+            };
+
+            // Find all elections concluded in 2026 or earlier, matching mock patterns, or local municipal
+            var electionsToPurge = context.Elections
+                .Include(e => e.Contests)
+                    .ThenInclude(c => c.Candidates)
+                .Include(e => e.Referendums)
+                .Where(e => e.ElectionDate < new DateTime(2027, 1, 1) ||
+                            e.Name.Contains("2026") ||
+                            mockElectionPatterns.Any(p => e.Name.Contains(p)))
+                .ToList();
+
+            // Also find any election that contains mock candidate names
+            var allElections = context.Elections
+                .Include(e => e.Contests)
+                    .ThenInclude(c => c.Candidates)
+                .Include(e => e.Referendums)
+                .ToList();
+
+            foreach (var e in allElections)
+            {
+                if (!electionsToPurge.Contains(e))
+                {
+                    bool hasMockCandidate = e.Contests != null && e.Contests
+                        .Any(c => c.Candidates != null && c.Candidates.Any(cand => mockCandidates.Contains(cand.Name)));
+                    if (hasMockCandidate)
+                    {
+                        electionsToPurge.Add(e);
+                    }
+                }
+            }
+
+            if (electionsToPurge.Count > 0)
+            {
+                foreach (var e in electionsToPurge)
+                {
+                    if (e.Contests != null && e.Contests.Count > 0)
+                    {
+                        foreach (var c in e.Contests)
+                        {
+                            if (c.Candidates != null && c.Candidates.Count > 0)
+                            {
+                                context.Candidates.RemoveRange(c.Candidates);
+                            }
+                        }
+                        context.Contests.RemoveRange(e.Contests);
+                    }
+                    if (e.Referendums != null && e.Referendums.Count > 0)
+                    {
+                        context.Referendums.RemoveRange(e.Referendums);
+                    }
+                    context.Elections.Remove(e);
+                }
+                context.SaveChanges();
+            }
+
+            // Remove any standalone mock candidates
+            var orphanMockCandidates = context.Candidates
+                .Where(c => mockCandidates.Contains(c.Name))
+                .ToList();
+            if (orphanMockCandidates.Count > 0)
+            {
+                context.Candidates.RemoveRange(orphanMockCandidates);
+                context.SaveChanges();
+            }
+
+            // Remove mock candidate profiles like "Jane Candidate"
+            var mockProfiles = context.CandidateProfiles
+                .Where(p => p.Name == "Jane Candidate" || p.Name == "Maria Torres" || p.Name == "Robert Kim")
+                .ToList();
+            if (mockProfiles.Count > 0)
+            {
+                context.CandidateProfiles.RemoveRange(mockProfiles);
+                context.SaveChanges();
+            }
+        }
+
+        private static void SeedCandidateProfiles(AppDbContext context)
+        {
+            var seedPaths = new[]
+            {
+                Path.Combine(AppContext.BaseDirectory, "Data", "CandidateProfiles.json"),
+                Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Data", "CandidateProfiles.json"),
+                Path.Combine(Directory.GetCurrentDirectory(), "Data", "CandidateProfiles.json")
+            };
+
+            foreach (var path in seedPaths)
+            {
+                if (File.Exists(path))
+                {
+                    try
+                    {
+                        var json = File.ReadAllText(path);
+                        var profiles = JsonSerializer.Deserialize<List<CandidateProfile>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                        if (profiles != null && profiles.Count > 0)
+                        {
+                            foreach (var p in profiles)
+                            {
+                                if (p.Name == "Jane Candidate") continue; // skip mock
+                                p.Id = 0;
+                                p.Videos = new();
+                                context.CandidateProfiles.Add(p);
+                            }
+                            context.SaveChanges();
+                        }
+                        break;
+                    }
+                    catch
+                    {
+                        // Ignore and continue
+                    }
+                }
+            }
         }
     }
 }

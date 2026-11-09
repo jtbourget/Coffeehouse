@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Serialization;
 
 namespace Coffeehouse.Api.Models;
 
@@ -16,5 +17,7 @@ public class Video
     public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
     
     public int CandidateProfileId { get; set; }
+    
+    [JsonIgnore]
     public CandidateProfile? CandidateProfile { get; set; }
 }
