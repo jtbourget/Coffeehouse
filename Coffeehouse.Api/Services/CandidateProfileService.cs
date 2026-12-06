@@ -50,7 +50,7 @@ public class CandidateProfileService : ICandidateProfileService
         return _mapper.ToDto(profile);
     }
 
-    public async Task<ServiceOutcome<CandidateProfileResponseDto>> CreateProfileAsync(SaveCandidateProfileRequestDto request)
+    public async Task<ServiceOutcome<CandidateProfileResponseDto>> CreateProfileAsync(SaveCandidateProfileRequestDto request, string? actorUsername = null)
     {
         if (string.IsNullOrWhiteSpace(request.Name))
         {
@@ -77,19 +77,40 @@ public class CandidateProfileService : ICandidateProfileService
         // Server-controlled fields: client cannot set these
         entity.CreatedAt = DateTime.UtcNow;
         entity.IsVerified = false;
+        entity.OwnerUsername = string.IsNullOrWhiteSpace(actorUsername) ? null : actorUsername.Trim();
 
         var createdProfile = await _repository.CreateProfileAsync(entity);
         _logger.LogInformation("Created candidate profile with ID {Id} for '{Name}'.", createdProfile.Id, createdProfile.Name);
         return ServiceOutcome<CandidateProfileResponseDto>.Success(_mapper.ToDto(createdProfile));
     }
 
-    public async Task<ServiceOutcome<CandidateProfileResponseDto>> UpdateProfileAsync(int id, SaveCandidateProfileRequestDto request)
+    public async Task<ServiceOutcome<CandidateProfileResponseDto>> UpdateProfileAsync(
+        int id,
+        SaveCandidateProfileRequestDto request,
+        string? actorUsername = null,
+        bool isReviewer = false)
     {
         var existing = await _repository.GetProfileAsync(id);
         if (existing == null)
         {
             _logger.LogWarning("UpdateProfile failed: Candidate profile with ID {Id} was not found.", id);
             return ServiceOutcome<CandidateProfileResponseDto>.NotFound($"Candidate profile with ID {id} was not found.");
+        }
+
+        if (!isReviewer)
+        {
+            if (!existing.IsVerified)
+            {
+                _logger.LogWarning("UpdateProfile denied: Candidate profile ID {Id} is not verified.", id);
+                return ServiceOutcome<CandidateProfileResponseDto>.Forbidden("Candidates cannot edit their profile until verification is approved.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(actorUsername) &&
+                !string.Equals(existing.OwnerUsername, actorUsername.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogWarning("UpdateProfile denied: User '{User}' does not own verified profile ID {Id}.", actorUsername, id);
+                return ServiceOutcome<CandidateProfileResponseDto>.Forbidden("You can only edit the candidate profile you have verified as.");
+            }
         }
 
         // Business rule depending on existing data: Duplicate check against other profiles
@@ -109,7 +130,7 @@ public class CandidateProfileService : ICandidateProfileService
         return ServiceOutcome<CandidateProfileResponseDto>.Success(_mapper.ToDto(updated!));
     }
 
-    public async Task<ServiceOutcome<bool>> DeleteProfileAsync(int id)
+    public async Task<ServiceOutcome<bool>> DeleteProfileAsync(int id, string? actorUsername = null, bool isReviewer = false)
     {
         var existing = await _repository.GetProfileAsync(id);
         if (existing == null)
@@ -118,12 +139,26 @@ public class CandidateProfileService : ICandidateProfileService
             return ServiceOutcome<bool>.NotFound($"Candidate profile with ID {id} was not found.");
         }
 
+        if (!isReviewer && !string.IsNullOrWhiteSpace(actorUsername))
+        {
+            if (string.IsNullOrWhiteSpace(existing.OwnerUsername) ||
+                !string.Equals(existing.OwnerUsername, actorUsername.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogWarning("DeleteProfile denied: User '{User}' does not own profile ID {Id}.", actorUsername, id);
+                return ServiceOutcome<bool>.Forbidden("You can only delete your own candidate profile.");
+            }
+        }
+
         var deleted = await _repository.DeleteProfileAsync(id);
         _logger.LogInformation("Deleted candidate profile with ID {Id}.", id);
         return ServiceOutcome<bool>.Success(deleted);
     }
 
-    public async Task<ServiceOutcome<CandidateProfileResponseDto>> RequestVerificationAsync(int id, RequestVerificationDto request)
+    public async Task<ServiceOutcome<CandidateProfileResponseDto>> RequestVerificationAsync(
+        int id,
+        RequestVerificationDto request,
+        string? actorUsername = null,
+        bool isReviewer = false)
     {
         var existing = await _repository.GetProfileAsync(id);
         if (existing == null)
@@ -135,6 +170,27 @@ public class CandidateProfileService : ICandidateProfileService
         if (existing.IsVerified)
         {
             return ServiceOutcome<CandidateProfileResponseDto>.InvalidInput("This candidate profile is already verified.");
+        }
+
+        var trimmedActor = string.IsNullOrWhiteSpace(actorUsername) ? null : actorUsername.Trim();
+        if (!isReviewer && trimmedActor != null)
+        {
+            if (!string.IsNullOrWhiteSpace(existing.OwnerUsername) &&
+                !string.Equals(existing.OwnerUsername, trimmedActor, StringComparison.OrdinalIgnoreCase))
+            {
+                return ServiceOutcome<CandidateProfileResponseDto>.Forbidden("This candidate profile has already been claimed by another account.");
+            }
+
+            var allProfiles = await _repository.GetAllProfilesAsync();
+            var alreadyVerifiedElsewhere = allProfiles.Any(p =>
+                p.Id != id &&
+                p.IsVerified &&
+                string.Equals(p.OwnerUsername, trimmedActor, StringComparison.OrdinalIgnoreCase));
+
+            if (alreadyVerifiedElsewhere)
+            {
+                return ServiceOutcome<CandidateProfileResponseDto>.Forbidden("Your account is already verified for another candidate profile.");
+            }
         }
 
         if (string.IsNullOrWhiteSpace(request.VerificationEmail))
@@ -151,7 +207,8 @@ public class CandidateProfileService : ICandidateProfileService
             id,
             request.VerificationEmail.Trim(),
             request.VerificationFilingId.Trim(),
-            string.IsNullOrWhiteSpace(request.VerificationNotes) ? null : request.VerificationNotes.Trim());
+            string.IsNullOrWhiteSpace(request.VerificationNotes) ? null : request.VerificationNotes.Trim(),
+            trimmedActor);
 
         if (updated == null)
         {
@@ -189,7 +246,11 @@ public class CandidateProfileService : ICandidateProfileService
         return ServiceOutcome<CandidateProfileResponseDto>.Success(_mapper.ToDto(updated));
     }
 
-    public async Task<ServiceOutcome<VideoResponseDto>> AddVideoAsync(int id, SaveVideoRequestDto request)
+    public async Task<ServiceOutcome<VideoResponseDto>> AddVideoAsync(
+        int id,
+        SaveVideoRequestDto request,
+        string? actorUsername = null,
+        bool isReviewer = false)
     {
         var profile = await _repository.GetProfileAsync(id);
         if (profile == null)
@@ -202,6 +263,13 @@ public class CandidateProfileService : ICandidateProfileService
         {
             _logger.LogWarning("AddVideo denied: Candidate profile ID {Id} is not verified.", id);
             return ServiceOutcome<VideoResponseDto>.Forbidden("Only verified candidates can add or upload videos. Complete verification first.");
+        }
+
+        if (!isReviewer && !string.IsNullOrWhiteSpace(actorUsername) &&
+            !string.Equals(profile.OwnerUsername, actorUsername.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            _logger.LogWarning("AddVideo denied: User '{User}' does not own verified profile ID {Id}.", actorUsername, id);
+            return ServiceOutcome<VideoResponseDto>.Forbidden("You can only add videos to the candidate profile you have verified as.");
         }
 
         if (string.IsNullOrWhiteSpace(request.Title))

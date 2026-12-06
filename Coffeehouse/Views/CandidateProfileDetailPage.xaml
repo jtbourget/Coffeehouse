@@ -83,21 +83,45 @@
                     Command="{Binding OpenWebsiteCommand}"
                     IsVisible="{Binding HasWebsite}" />
 
-            <!-- Profile Edit/Delete Actions -->
+            <!-- Profile Edit/Delete Actions (only after verification & owned by user) -->
             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                 <Button Grid.Column="0"
                         Text="Edit Profile"
                         Command="{Binding EditCommand}"
+                        IsVisible="{Binding CanEditProfile}"
                         BackgroundColor="{StaticResource Secondary}"
                         TextColor="{StaticResource Primary}"
                         FontAttributes="Bold" />
                 <Button Grid.Column="1"
                         Text="Delete Profile"
                         Command="{Binding DeleteCommand}"
+                        IsVisible="{Binding CanDeleteProfile}"
                         BackgroundColor="#FCE8E6"
                         TextColor="#D93025"
                         FontAttributes="Bold" />
             </Grid>
+
+            <Border BackgroundColor="{AppThemeBinding Light=#FFF8E1, Dark=#332B14}"
+                    Stroke="#F9AB00"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 8"
+                    Padding="12"
+                    IsVisible="{Binding ShowEditLockedNotice}">
+                <Label Text="Profile editing is locked until your verification request is approved."
+                       FontSize="13"
+                       TextColor="{AppThemeBinding Light=#8D5D00, Dark=#FDD663}" />
+            </Border>
+
+            <Border BackgroundColor="#FCE8E6"
+                    Stroke="#D93025"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 8"
+                    Padding="12"
+                    IsVisible="{Binding IsClaimedByOther}">
+                <Label Text="This candidate profile is managed by another verified candidate account."
+                       FontSize="13"
+                       TextColor="#D93025" />
+            </Border>
 
             <!-- Verification Section -->
             <Border StrokeShape="RoundRectangle 12"
@@ -116,7 +140,7 @@
 
                     <Button Text="Apply for Verification"
                             Command="{Binding ApplyVerificationCommand}"
-                            IsVisible="{Binding ShowApplyVerification}"
+                            IsVisible="{Binding CanApplyVerification}"
                             BackgroundColor="{StaticResource Primary}"
                             TextColor="White"
                             FontAttributes="Bold" />
@@ -156,20 +180,20 @@
                 <VerticalStackLayout Spacing="12">
                     <Label Text="Campaign Videos" FontSize="18" FontAttributes="Bold" />
 
-                    <!-- Locked state when unverified -->
+                    <!-- Locked state when unverified or not owner -->
                     <Border BackgroundColor="{AppThemeBinding Light=#FFF8E1, Dark=#332B14}"
                             Stroke="#F9AB00"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 8"
                             Padding="12"
-                            IsVisible="{Binding IsNotVerified}">
-                        <Label Text="Complete candidate verification above to unlock video recording and uploads."
+                            IsVisible="{Binding ShowVideosLockedNotice}">
+                        <Label Text="{Binding VideosLockedMessage}"
                                FontSize="13"
                                TextColor="{AppThemeBinding Light=#8D5D00, Dark=#FDD663}" />
                     </Border>
 
-                    <!-- Record / Upload Controls (unlocked when verified) -->
-                    <VerticalStackLayout Spacing="10" IsVisible="{Binding IsVerified}">
+                    <!-- Record / Upload Controls (unlocked when verified & owned) -->
+                    <VerticalStackLayout Spacing="10" IsVisible="{Binding CanManageVideos}">
                         <Entry Text="{Binding VideoTitle}"
                                Placeholder="Video title (e.g. Why I'm Running)" />
 
@@ -208,35 +232,64 @@
                            TextColor="Gray"
                            IsVisible="{Binding HasNoVideos}" />
 
-                    <!-- Existing Videos -->
-                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Profile.Videos}"
-                                         IsVisible="{Binding HasVideos}"
-                                         Spacing="10">
+                    <!-- Existing Videos (TikTok 9:16 Portrait Grid) -->
+                    <FlexLayout BindableLayout.ItemsSource="{Binding Profile.Videos}"
+                                IsVisible="{Binding HasVideos}"
+                                Direction="Row"
+                                Wrap="Wrap"
+                                JustifyContent="Start"
+                                AlignItems="Start">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="models:Video">
-                                <Border StrokeShape="RoundRectangle 10"
-                                        Stroke="#E0E0E0"
-                                        StrokeThickness="1"
-                                        Padding="12"
-                                        BackgroundColor="{AppThemeBinding Light=#FAFAFA, Dark=#2E2E2E}">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                                            <Label Text="{Binding Title}" FontSize="15" FontAttributes="Bold" />
-                                            <Label Text="{Binding UploadedAt, StringFormat='{0:MMM dd, yyyy}'}" FontSize="12" TextColor="Gray" />
+                                <Border WidthRequest="106"
+                                        HeightRequest="172"
+                                        Margin="3"
+                                        StrokeShape="RoundRectangle 8"
+                                        StrokeThickness="0"
+                                        BackgroundColor="#181818">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            x:DataType="{x:Null}"
+                                            Command="{Binding BindingContext.PlayVideoCommand, Source={x:Reference ProfileDetailView}}"
+                                            CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+
+                                    <Grid>
+                                        <Border WidthRequest="38"
+                                                HeightRequest="38"
+                                                StrokeShape="RoundRectangle 19"
+                                                StrokeThickness="1.5"
+                                                Stroke="#AAFFFFFF"
+                                                BackgroundColor="#66000000"
+                                                HorizontalOptions="Center"
+                                                VerticalOptions="Center">
+                                            <Label Text="▶"
+                                                   FontSize="15"
+                                                   TextColor="White"
+                                                   HorizontalOptions="Center"
+                                                   VerticalOptions="Center"
+                                                   Margin="2,0,0,0" />
+                                        </Border>
+
+                                        <VerticalStackLayout VerticalOptions="End"
+                                                             Padding="8,10,8,8"
+                                                             BackgroundColor="#99000000"
+                                                             Spacing="2">
+                                            <Label Text="{Binding Title}"
+                                                   FontSize="12"
+                                                   FontAttributes="Bold"
+                                                   TextColor="White"
+                                                   MaxLines="2"
+                                                   LineBreakMode="TailTruncation" />
+                                            <Label Text="{Binding UploadedAt, StringFormat='{0:MMM dd}'}"
+                                                   FontSize="10"
+                                                   TextColor="#DDDDDD" />
                                         </VerticalStackLayout>
-                                        <Button Grid.Column="1"
-                                                x:DataType="{x:Null}"
-                                                Text="▶ Watch"
-                                                Command="{Binding BindingContext.PlayVideoCommand, Source={x:Reference ProfileDetailView}}"
-                                                CommandParameter="{Binding .}"
-                                                BackgroundColor="{StaticResource Primary}"
-                                                TextColor="White"
-                                                Padding="12,6" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
-                    </VerticalStackLayout>
+                    </FlexLayout>
                 </VerticalStackLayout>
             </Border>
 

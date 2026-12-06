@@ -12,6 +12,7 @@ public class CandidateProfileDisplay
     public string? Bio { get; set; }
     public string? WebsiteUrl { get; set; }
     public DateTime CreatedAt { get; set; }
+    public string? OwnerUsername { get; set; }
     public bool IsVerified { get; set; }
     public string VerificationStatus { get; set; } = "Unverified";
     public string? VerificationEmail { get; set; }

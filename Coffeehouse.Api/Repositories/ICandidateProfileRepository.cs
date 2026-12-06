@@ -15,7 +15,7 @@ public interface ICandidateProfileRepository
     Task<CandidateProfile> CreateProfileAsync(CandidateProfile profile);
     Task<bool> UpdateProfileAsync(int id, CandidateProfile profile);
     Task<bool> DeleteProfileAsync(int id);
-    Task<CandidateProfile?> SubmitVerificationRequestAsync(int id, string email, string filingId, string? notes);
+    Task<CandidateProfile?> SubmitVerificationRequestAsync(int id, string email, string filingId, string? notes, string? ownerUsername = null);
     Task<CandidateProfile?> ReviewVerificationAsync(int id, bool approve, string? notes, string reviewedBy);
     Task<Video?> AddVideoAsync(int candidateProfileId, Video video);
     Task<bool> ProfileExistsAsync(int id);

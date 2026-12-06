@@ -130,7 +130,7 @@ public sealed class JsonStoreState : IDisposable
         }
     }
 
-    public CandidateProfile? SubmitVerificationRequest(int id, string email, string filingId, string? notes)
+    public CandidateProfile? SubmitVerificationRequest(int id, string email, string filingId, string? notes, string? ownerUsername = null)
     {
         lock (_lockStream)
         {
@@ -138,6 +138,10 @@ public sealed class JsonStoreState : IDisposable
             var profile = _profiles.FirstOrDefault(p => p.Id == id);
             if (profile == null) return null;
 
+            if (string.IsNullOrWhiteSpace(profile.OwnerUsername) && !string.IsNullOrWhiteSpace(ownerUsername))
+            {
+                profile.OwnerUsername = ownerUsername.Trim();
+            }
             profile.IsVerified = false;
             profile.VerificationStatus = VerificationStatuses.Pending;
             profile.VerificationEmail = email;

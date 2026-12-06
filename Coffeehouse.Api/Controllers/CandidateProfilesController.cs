@@ -84,75 +84,38 @@ public class CandidateProfilesController : ControllerBase
     [Authorize("CandidateProfileWrite")]
     public async Task<ActionResult<CandidateProfileResponseDto>> Create([FromBody] SaveCandidateProfileRequestDto request)
     {
-        _logger.LogInformation("Handling Create candidate profile request for '{Name}'", request.Name);
-        var outcome = await _service.CreateProfileAsync(request);
+        var (actorUsername, _) = GetActorInfo();
+        _logger.LogInformation("Handling Create candidate profile request for '{Name}' by '{User}'", request.Name, actorUsername ?? "anonymous");
+        var outcome = await _service.CreateProfileAsync(request, actorUsername);
 
         switch (outcome.Status)
         {
             case ServiceOutcomeStatus.Success:
                 _logger.LogInformation("Created candidate profile with ID {Id} for '{Name}'.", outcome.Data!.Id, outcome.Data.Name);
                 return CreatedAtAction(nameof(GetById), new { id = outcome.Data!.Id }, outcome.Data);
-            case ServiceOutcomeStatus.Duplicate:
-                return Conflict(new ProblemDetails
-                {
-                    Title = "Duplicate Candidate Profile",
-                    Detail = outcome.ErrorMessage,
-                    Status = StatusCodes.Status409Conflict
-                });
-            case ServiceOutcomeStatus.InvalidInput:
-                return BadRequest(new ProblemDetails
-                {
-                    Title = "Validation Error",
-                    Detail = outcome.ErrorMessage,
-                    Status = StatusCodes.Status400BadRequest
-                });
             default:
-                return BadRequest(new ProblemDetails
-                {
-                    Title = "Bad Request",
-                    Detail = outcome.ErrorMessage,
-                    Status = StatusCodes.Status400BadRequest
-                });
+                return ToErrorResult(outcome);
         }
     }
 
     /// <summary>
-    /// Updates an existing candidate profile by integer ID. Protected by CandidateProfileWrite policy.
+    /// Updates an existing candidate profile by integer ID. Restricted to the verified owner (or Reviewer).
     /// </summary>
     [HttpPut("{id:int}")]
     [Authorize("CandidateProfileWrite")]
     public async Task<IActionResult> Update(int id, [FromBody] SaveCandidateProfileRequestDto request)
     {
-        _logger.LogInformation("Handling Update candidate profile request for ID {Id}", id);
-        var outcome = await _service.UpdateProfileAsync(id, request);
+        var (actorUsername, isReviewer) = GetActorInfo();
+        _logger.LogInformation("Handling Update candidate profile request for ID {Id} by '{User}'", id, actorUsername ?? "anonymous");
+        var outcome = await _service.UpdateProfileAsync(id, request, actorUsername, isReviewer);
 
-        switch (outcome.Status)
+        if (outcome.Status == ServiceOutcomeStatus.Success)
         {
-            case ServiceOutcomeStatus.Success:
-                _logger.LogInformation("Updated candidate profile with ID {Id}.", id);
-                return NoContent();
-            case ServiceOutcomeStatus.NotFound:
-                return NotFound(new ProblemDetails
-                {
-                    Title = "Candidate Profile Not Found",
-                    Detail = outcome.ErrorMessage,
-                    Status = StatusCodes.Status404NotFound
-                });
-            case ServiceOutcomeStatus.Duplicate:
-                return Conflict(new ProblemDetails
-                {
-                    Title = "Duplicate Candidate Profile",
-                    Detail = outcome.ErrorMessage,
-                    Status = StatusCodes.Status409Conflict
-                });
-            default:
-                return BadRequest(new ProblemDetails
-                {
-                    Title = "Bad Request",
-                    Detail = outcome.ErrorMessage,
-                    Status = StatusCodes.Status400BadRequest
-                });
+            _logger.LogInformation("Updated candidate profile with ID {Id}.", id);
+            return NoContent();
         }
+
+        return ToErrorResult(outcome);
     }
 
     /// <summary>
@@ -162,29 +125,17 @@ public class CandidateProfilesController : ControllerBase
     [Authorize("CandidateProfileWrite")]
     public async Task<IActionResult> Delete(int id)
     {
-        _logger.LogInformation("Handling Delete candidate profile request for ID {Id}", id);
-        var outcome = await _service.DeleteProfileAsync(id);
+        var (actorUsername, isReviewer) = GetActorInfo();
+        _logger.LogInformation("Handling Delete candidate profile request for ID {Id} by '{User}'", id, actorUsername ?? "anonymous");
+        var outcome = await _service.DeleteProfileAsync(id, actorUsername, isReviewer);
 
-        switch (outcome.Status)
+        if (outcome.Status == ServiceOutcomeStatus.Success)
         {
-            case ServiceOutcomeStatus.Success:
-                _logger.LogInformation("Deleted candidate profile with ID {Id}.", id);
-                return NoContent();
-            case ServiceOutcomeStatus.NotFound:
-                return NotFound(new ProblemDetails
-                {
-                    Title = "Candidate Profile Not Found",
-                    Detail = outcome.ErrorMessage,
-                    Status = StatusCodes.Status404NotFound
-                });
-            default:
-                return BadRequest(new ProblemDetails
-                {
-                    Title = "Bad Request",
-                    Detail = outcome.ErrorMessage,
-                    Status = StatusCodes.Status400BadRequest
-                });
+            _logger.LogInformation("Deleted candidate profile with ID {Id}.", id);
+            return NoContent();
         }
+
+        return ToErrorResult(outcome);
     }
 
     /// <summary>
@@ -194,8 +145,9 @@ public class CandidateProfilesController : ControllerBase
     [Authorize("CandidateProfileWrite")]
     public async Task<ActionResult<CandidateProfileResponseDto>> RequestVerification(int id, [FromBody] RequestVerificationDto request)
     {
-        _logger.LogInformation("Handling RequestVerification for candidate profile ID {Id}", id);
-        var outcome = await _service.RequestVerificationAsync(id, request);
+        var (actorUsername, isReviewer) = GetActorInfo();
+        _logger.LogInformation("Handling RequestVerification for candidate profile ID {Id} by '{User}'", id, actorUsername ?? "anonymous");
+        var outcome = await _service.RequestVerificationAsync(id, request, actorUsername, isReviewer);
         return outcome.Status == ServiceOutcomeStatus.Success
             ? Ok(outcome.Data)
             : ToErrorResult(outcome);
@@ -224,8 +176,9 @@ public class CandidateProfilesController : ControllerBase
     [Authorize("CandidateProfileWrite")]
     public async Task<ActionResult<VideoResponseDto>> AddVideo(int id, [FromBody] SaveVideoRequestDto request)
     {
+        var (actorUsername, isReviewer) = GetActorInfo();
         _logger.LogInformation("Handling AddVideo request for candidate profile ID {Id}", id);
-        var outcome = await _service.AddVideoAsync(id, request);
+        var outcome = await _service.AddVideoAsync(id, request, actorUsername, isReviewer);
 
         if (outcome.Status == ServiceOutcomeStatus.Success)
         {
@@ -244,6 +197,7 @@ public class CandidateProfilesController : ControllerBase
     [RequestSizeLimit(100_000_000)]
     public async Task<ActionResult<VideoResponseDto>> UploadVideo(int id, [FromForm] string title, IFormFile? file)
     {
+        var (actorUsername, isReviewer) = GetActorInfo();
         _logger.LogInformation("Handling UploadVideo request for candidate profile ID {Id}", id);
 
         var profile = await _service.GetProfileAsync(id);
@@ -263,6 +217,17 @@ public class CandidateProfilesController : ControllerBase
             {
                 Title = "Verification Required",
                 Detail = "Only verified candidates can upload videos. Complete verification first.",
+                Status = StatusCodes.Status403Forbidden
+            });
+        }
+
+        if (!isReviewer && !string.IsNullOrWhiteSpace(actorUsername) &&
+            !string.Equals(profile.OwnerUsername, actorUsername.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+            {
+                Title = "Verification Required",
+                Detail = "You can only upload videos to the candidate profile you have verified as.",
                 Status = StatusCodes.Status403Forbidden
             });
         }
@@ -309,7 +274,7 @@ public class CandidateProfilesController : ControllerBase
         {
             Title = title.Trim(),
             VideoUrl = $"/videos/{fileName}"
-        });
+        }, actorUsername, isReviewer);
 
         if (outcome.Status == ServiceOutcomeStatus.Success)
         {
@@ -318,6 +283,18 @@ public class CandidateProfilesController : ControllerBase
         }
 
         return ToErrorResult(outcome);
+    }
+
+    private (string? Username, bool IsReviewer) GetActorInfo()
+    {
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return (null, false);
+        }
+
+        var username = User.FindFirst(ClaimTypes.Name)?.Value;
+        var role = User.FindFirst(ClaimTypes.Role)?.Value;
+        return (username, string.Equals(role, "Reviewer", StringComparison.OrdinalIgnoreCase));
     }
 
     private ActionResult ToErrorResult<T>(ServiceOutcome<T> outcome)

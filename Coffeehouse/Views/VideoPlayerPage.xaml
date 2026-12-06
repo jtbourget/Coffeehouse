@@ -4,17 +4,198 @@
              xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
              x:Class="Coffeehouse.Views.VideoPlayerPage"
              x:DataType="vm:VideoPlayerViewModel"
-             Title="{Binding VideoTitle}">
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="Black">
 
-    <Grid RowDefinitions="*,Auto" BackgroundColor="#111111">
-        <WebView Grid.Row="0" Source="{Binding PlayerSource}" />
+    <Grid BackgroundColor="Black">
+        <!-- Fullscreen Video Stage -->
+        <WebView x:Name="VideoWebView"
+                 Source="{Binding PlayerSource}"
+                 VerticalOptions="Fill"
+                 HorizontalOptions="Fill" />
 
-        <VerticalStackLayout Grid.Row="1" Padding="16" Spacing="8" BackgroundColor="{AppThemeBinding Light=White, Dark=#1e1e1e}">
-            <Label Text="{Binding VideoTitle}" FontSize="16" FontAttributes="Bold" />
-            <Button Text="Open in External Player / Browser"
-                    Command="{Binding OpenInBrowserCommand}"
-                    BackgroundColor="{StaticResource Primary}"
-                    TextColor="White" />
-        </VerticalStackLayout>
+        <!-- Top Floating Header -->
+        <Grid ColumnDefinitions="Auto,*,Auto"
+              Padding="16,24,16,12"
+              VerticalOptions="Start"
+              InputTransparent="True"
+              CascadeInputTransparent="False">
+            <Border Grid.Column="0"
+                    WidthRequest="40"
+                    HeightRequest="40"
+                    StrokeShape="RoundRectangle 20"
+                    StrokeThickness="0"
+                    BackgroundColor="#66000000">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding CloseCommand}" />
+                </Border.GestureRecognizers>
+                <Label Text="✕"
+                       FontSize="16"
+                       FontAttributes="Bold"
+                       TextColor="White"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center" />
+            </Border>
+
+            <Label Grid.Column="1"
+                   Text="Campaign Reels"
+                   FontSize="16"
+                   FontAttributes="Bold"
+                   TextColor="White"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center"
+                   InputTransparent="True" />
+
+            <Label Grid.Column="2"
+                   Text="{Binding CounterText}"
+                   FontSize="13"
+                   FontAttributes="Bold"
+                   TextColor="#E0E0E0"
+                   VerticalOptions="Center"
+                   InputTransparent="True" />
+        </Grid>
+
+        <!-- Bottom Overlay: Caption (Left) + Action Rail (Right) -->
+        <Grid ColumnDefinitions="*,Auto"
+              Padding="16,12,14,58"
+              VerticalOptions="End"
+              InputTransparent="True"
+              CascadeInputTransparent="False">
+
+            <!-- Bottom-Left Candidate & Caption Info -->
+            <VerticalStackLayout Grid.Column="0"
+                                 Spacing="6"
+                                 VerticalOptions="End"
+                                 Margin="0,0,16,0"
+                                 InputTransparent="True">
+                <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                    <Label Text="{Binding CandidateHandle}"
+                           FontSize="16"
+                           FontAttributes="Bold"
+                           TextColor="White" />
+                    <Border IsVisible="{Binding IsVerified}"
+                            WidthRequest="18"
+                            HeightRequest="18"
+                            StrokeShape="RoundRectangle 9"
+                            StrokeThickness="0"
+                            BackgroundColor="#20D5EC"
+                            VerticalOptions="Center">
+                        <Label Text="✓"
+                               FontSize="11"
+                               FontAttributes="Bold"
+                               TextColor="White"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Border>
+                </HorizontalStackLayout>
+
+                <Label Text="{Binding VideoTitle}"
+                       FontSize="15"
+                       TextColor="White"
+                       LineBreakMode="WordWrap"
+                       MaxLines="3" />
+
+                <Label Text="{Binding UploadedDateText}"
+                       FontSize="12"
+                       TextColor="#E0E0E0"
+                       LineBreakMode="TailTruncation" />
+            </VerticalStackLayout>
+
+            <!-- Right-Side TikTok Action Rail -->
+            <VerticalStackLayout Grid.Column="1"
+                                 Spacing="18"
+                                 VerticalOptions="End"
+                                 HorizontalOptions="Center">
+
+                <!-- Candidate Avatar -->
+                <Border WidthRequest="48"
+                        HeightRequest="48"
+                        StrokeShape="RoundRectangle 24"
+                        Stroke="White"
+                        StrokeThickness="2"
+                        BackgroundColor="#222222"
+                        IsVisible="{Binding HasPhoto}">
+                    <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" />
+                </Border>
+
+                <!-- Prev / Next Reel Controls -->
+                <VerticalStackLayout Spacing="8" IsVisible="{Binding HasMultipleVideos}" HorizontalOptions="Center">
+                    <Border WidthRequest="42"
+                            HeightRequest="42"
+                            StrokeShape="RoundRectangle 21"
+                            StrokeThickness="0"
+                            BackgroundColor="#66000000"
+                            IsVisible="{Binding CanGoPrevious}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding PreviousVideoCommand}" />
+                        </Border.GestureRecognizers>
+                        <Label Text="▲" FontSize="15" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <Border WidthRequest="42"
+                            HeightRequest="42"
+                            StrokeShape="RoundRectangle 21"
+                            StrokeThickness="0"
+                            BackgroundColor="#66000000"
+                            IsVisible="{Binding CanGoNext}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding NextVideoCommand}" />
+                        </Border.GestureRecognizers>
+                        <Label Text="▼" FontSize="15" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- Like / Heart Button -->
+                <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
+                    <Border WidthRequest="46"
+                            HeightRequest="46"
+                            StrokeShape="RoundRectangle 23"
+                            StrokeThickness="0"
+                            BackgroundColor="#66000000">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ToggleLikeCommand}" />
+                        </Border.GestureRecognizers>
+                        <Label Text="{Binding HeartIcon}"
+                               FontSize="22"
+                               TextColor="White"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label" Binding="{Binding IsLiked}" Value="True">
+                                    <Setter Property="TextColor" Value="#FE2C55" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                    </Border>
+                    <Label Text="{Binding LikeCount}"
+                           FontSize="12"
+                           FontAttributes="Bold"
+                           TextColor="White"
+                           HorizontalOptions="Center" />
+                </VerticalStackLayout>
+
+                <!-- Open / Share External Button -->
+                <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
+                    <Border WidthRequest="46"
+                            HeightRequest="46"
+                            StrokeShape="RoundRectangle 23"
+                            StrokeThickness="0"
+                            BackgroundColor="#66000000">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenInBrowserCommand}" />
+                        </Border.GestureRecognizers>
+                        <Label Text="↗"
+                               FontSize="20"
+                               FontAttributes="Bold"
+                               TextColor="White"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Border>
+                    <Label Text="Open"
+                           FontSize="11"
+                           TextColor="White"
+                           HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </Grid>
     </Grid>
 </ContentPage>

@@ -63,9 +63,9 @@ public class JsonCandidateProfileRepository : ICandidateProfileRepository
         return Task.FromResult(success);
     }
 
-    public Task<CandidateProfile?> SubmitVerificationRequestAsync(int id, string email, string filingId, string? notes)
+    public Task<CandidateProfile?> SubmitVerificationRequestAsync(int id, string email, string filingId, string? notes, string? ownerUsername = null)
     {
-        var updated = _state.SubmitVerificationRequest(id, email, filingId, notes);
+        var updated = _state.SubmitVerificationRequest(id, email, filingId, notes, ownerUsername);
         if (updated != null)
         {
             _logger.LogInformation("JSON Store: Submitted verification request for candidate profile {Id}", id);

@@ -35,6 +35,7 @@ public class CandidateProfileMapper : ICandidateProfileMapper
             Bio = entity.Bio,
             WebsiteUrl = entity.WebsiteUrl,
             CreatedAt = entity.CreatedAt,
+            OwnerUsername = entity.OwnerUsername,
             IsVerified = entity.IsVerified,
             VerificationStatus = status,
             VerificationEmail = entity.VerificationEmail,

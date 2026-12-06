@@ -89,6 +89,9 @@ namespace Coffeehouse.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("OwnerUsername")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("VerificationEmail")
                         .HasColumnType("nvarchar(max)");
 

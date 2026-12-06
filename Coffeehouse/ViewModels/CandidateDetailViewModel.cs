@@ -59,6 +59,10 @@ namespace Coffeehouse.ViewModels
                     OnPropertyChanged(nameof(IsVerified));
                     OnPropertyChanged(nameof(HasVideos));
                     OnPropertyChanged(nameof(HasNoVideos));
+                    OnPropertyChanged(nameof(HasWebsite));
+                    OnPropertyChanged(nameof(CandidateHandle));
+                    OnPropertyChanged(nameof(VideoCount));
+                    OnPropertyChanged(nameof(StatusLabel));
                 }
             }
         }
@@ -66,6 +70,21 @@ namespace Coffeehouse.ViewModels
         public bool IsVerified => CurrentCandidate?.IsVerified ?? false;
         public bool HasVideos => CurrentCandidate?.Videos != null && CurrentCandidate.Videos.Count > 0;
         public bool HasNoVideos => !HasVideos;
+        public bool HasWebsite => !string.IsNullOrWhiteSpace(CurrentCandidate?.CampaignWebsite);
+        public int VideoCount => CurrentCandidate?.Videos?.Count ?? 0;
+        public string StatusLabel => IsVerified ? "Verified" : "Candidate";
+
+        public string CandidateHandle
+        {
+            get
+            {
+                var compact = new string((CurrentCandidate?.Name ?? "candidate")
+                    .Where(char.IsLetterOrDigit)
+                    .ToArray())
+                    .ToLowerInvariant();
+                return string.IsNullOrEmpty(compact) ? "@candidate" : $"@{compact}";
+            }
+        }
 
         public bool IsBusy
         {
@@ -207,9 +226,19 @@ namespace Coffeehouse.ViewModels
         private async Task PlayVideoAsync(Video? video)
         {
             if (video == null || string.IsNullOrWhiteSpace(video.VideoUrl) || Shell.Current == null) return;
-            var encodedTitle = Uri.EscapeDataString(string.IsNullOrWhiteSpace(video.Title) ? "Campaign Video" : video.Title);
-            var encodedUrl = Uri.EscapeDataString(video.VideoUrl);
-            await Shell.Current.GoToAsync($"VideoPlayerPage?title={encodedTitle}&url={encodedUrl}");
+
+            var playlist = CurrentCandidate?.Videos ?? new List<Video> { video };
+            var index = playlist.IndexOf(video);
+            if (index < 0) index = 0;
+
+            await Shell.Current.GoToAsync(nameof(Views.VideoPlayerPage), new Dictionary<string, object>
+            {
+                ["playlist"] = playlist,
+                ["index"] = index,
+                ["candidateName"] = CurrentCandidate?.Name ?? "Candidate",
+                ["isVerified"] = IsVerified,
+                ["photoUrl"] = CurrentCandidate?.PhotoUrl ?? string.Empty
+            });
         }
 
         private async Task ClaimOrVerifyProfileAsync()

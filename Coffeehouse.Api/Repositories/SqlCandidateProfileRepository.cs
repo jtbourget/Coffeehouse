@@ -107,7 +107,7 @@ public class SqlCandidateProfileRepository : ICandidateProfileRepository
         return true;
     }
 
-    public async Task<CandidateProfile?> SubmitVerificationRequestAsync(int id, string email, string filingId, string? notes)
+    public async Task<CandidateProfile?> SubmitVerificationRequestAsync(int id, string email, string filingId, string? notes, string? ownerUsername = null)
     {
         using var scope = _scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -119,6 +119,10 @@ public class SqlCandidateProfileRepository : ICandidateProfileRepository
             return null;
         }
 
+        if (string.IsNullOrWhiteSpace(existing.OwnerUsername) && !string.IsNullOrWhiteSpace(ownerUsername))
+        {
+            existing.OwnerUsername = ownerUsername.Trim();
+        }
         existing.IsVerified = false;
         existing.VerificationStatus = VerificationStatuses.Pending;
         existing.VerificationEmail = email;

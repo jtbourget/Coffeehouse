@@ -33,6 +33,11 @@ public class CandidateProfile
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     /// <summary>
+    /// Username of the candidate account that claimed/owns this profile.
+    /// </summary>
+    public string? OwnerUsername { get; set; }
+
+    /// <summary>
     /// Server-controlled verification flag (client cannot set).
     /// </summary>
     public bool IsVerified { get; set; } = false;

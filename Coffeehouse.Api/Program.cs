@@ -9,7 +9,9 @@ using Coffeehouse.Api.Setup;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -252,7 +254,21 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     var webRootPath = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
     Directory.CreateDirectory(Path.Combine(webRootPath, "videos"));
     app.Environment.WebRootPath = webRootPath;
-    app.UseStaticFiles();
+    var physicalWebRoot = new PhysicalFileProvider(webRootPath);
+    app.Environment.WebRootFileProvider = physicalWebRoot;
+
+    var contentTypeProvider = new FileExtensionContentTypeProvider();
+    contentTypeProvider.Mappings[".mp4"] = "video/mp4";
+    contentTypeProvider.Mappings[".m4v"] = "video/x-m4v";
+    contentTypeProvider.Mappings[".mov"] = "video/quicktime";
+    contentTypeProvider.Mappings[".webm"] = "video/webm";
+
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = physicalWebRoot,
+        ContentTypeProvider = contentTypeProvider,
+        ServeUnknownFileTypes = true
+    });
 
     if (app.Environment.IsDevelopment())
     {

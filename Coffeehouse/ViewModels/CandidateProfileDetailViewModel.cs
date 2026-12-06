@@ -13,6 +13,7 @@ public class CandidateProfileDetailViewModel : ViewModelBase
     private CandidateProfileDisplay? _profile;
     private bool _isLoggedIn;
     private bool _isReviewer;
+    private string? _currentUsername;
     private string? _reviewNotes;
     private string _videoTitle = string.Empty;
     private string _videoUrl = string.Empty;
@@ -80,8 +81,23 @@ public class CandidateProfileDetailViewModel : ViewModelBase
 
     public bool HasStatusMessage => !string.IsNullOrWhiteSpace(_statusMessage);
     public bool IsVerified => Profile?.IsVerified ?? false;
-    public bool IsNotVerified => Profile != null && !Profile.IsVerified;
-    public bool ShowApplyVerification => Profile != null && !Profile.IsVerified;
+    public bool IsOwner => !string.IsNullOrWhiteSpace(_currentUsername)
+        && string.Equals(Profile?.OwnerUsername, _currentUsername, StringComparison.OrdinalIgnoreCase);
+    public bool IsClaimedByOther => Profile != null
+        && !IsReviewer
+        && !string.IsNullOrWhiteSpace(Profile.OwnerUsername)
+        && !IsOwner;
+    public bool CanEditProfile => Profile != null && (IsReviewer || (Profile.IsVerified && IsOwner));
+    public bool CanDeleteProfile => Profile != null && (IsReviewer || IsOwner);
+    public bool CanManageVideos => Profile != null && Profile.IsVerified && (IsReviewer || IsOwner);
+    public bool CanApplyVerification => Profile != null
+        && !Profile.IsVerified
+        && (IsReviewer || string.IsNullOrWhiteSpace(Profile.OwnerUsername) || IsOwner);
+    public bool ShowEditLockedNotice => Profile != null && !IsReviewer && !Profile.IsVerified && !IsClaimedByOther;
+    public bool ShowVideosLockedNotice => Profile != null && !CanManageVideos;
+    public string VideosLockedMessage => IsClaimedByOther
+        ? "Only the verified candidate who owns this profile can edit or upload videos."
+        : "Complete candidate verification above to unlock editing, video recording, and uploads.";
     public bool ShowReviewerPanel => IsReviewer && Profile != null && !Profile.IsVerified;
     public bool HasWebsite => !string.IsNullOrWhiteSpace(Profile?.WebsiteUrl);
     public bool HasVideos => Profile?.Videos != null && Profile.Videos.Count > 0;
@@ -123,9 +139,14 @@ public class CandidateProfileDetailViewModel : ViewModelBase
     {
         IsLoggedIn = await _authService.IsLoggedInAsync();
         IsReviewer = await _authService.IsReviewerAsync();
+        _currentUsername = IsLoggedIn ? await _authService.GetUsernameAsync() : null;
         if (ProfileId > 0)
         {
             await LoadProfileAsync(ProfileId);
+        }
+        else
+        {
+            NotifyProfileChanged();
         }
     }
 
@@ -163,8 +184,15 @@ public class CandidateProfileDetailViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(Profile));
         OnPropertyChanged(nameof(IsVerified));
-        OnPropertyChanged(nameof(IsNotVerified));
-        OnPropertyChanged(nameof(ShowApplyVerification));
+        OnPropertyChanged(nameof(IsOwner));
+        OnPropertyChanged(nameof(IsClaimedByOther));
+        OnPropertyChanged(nameof(CanEditProfile));
+        OnPropertyChanged(nameof(CanDeleteProfile));
+        OnPropertyChanged(nameof(CanManageVideos));
+        OnPropertyChanged(nameof(CanApplyVerification));
+        OnPropertyChanged(nameof(ShowEditLockedNotice));
+        OnPropertyChanged(nameof(ShowVideosLockedNotice));
+        OnPropertyChanged(nameof(VideosLockedMessage));
         OnPropertyChanged(nameof(ShowReviewerPanel));
         OnPropertyChanged(nameof(HasWebsite));
         OnPropertyChanged(nameof(HasVideos));
@@ -175,6 +203,13 @@ public class CandidateProfileDetailViewModel : ViewModelBase
     private async Task NavigateToEditAsync()
     {
         if (Profile == null || Shell.Current == null) return;
+        if (!CanEditProfile)
+        {
+            ErrorMessage = IsClaimedByOther
+                ? "You can only edit the candidate profile you have verified as."
+                : "Candidates cannot edit their profile until verification is approved.";
+            return;
+        }
         await Shell.Current.GoToAsync($"CandidateProfileEditPage?id={Profile.Id}");
     }
 
@@ -448,15 +483,31 @@ public class CandidateProfileDetailViewModel : ViewModelBase
             return false;
         }
 
+        if (!IsReviewer && !IsOwner)
+        {
+            ErrorMessage = "You can only record or add videos to the candidate profile you have verified as.";
+            return false;
+        }
+
         return true;
     }
 
     private async Task PlayVideoAsync(Video? video)
     {
         if (video == null || string.IsNullOrWhiteSpace(video.VideoUrl) || Shell.Current == null) return;
-        var encodedTitle = Uri.EscapeDataString(string.IsNullOrWhiteSpace(video.Title) ? "Campaign Video" : video.Title);
-        var encodedUrl = Uri.EscapeDataString(video.VideoUrl);
-        await Shell.Current.GoToAsync($"VideoPlayerPage?title={encodedTitle}&url={encodedUrl}");
+
+        var playlist = Profile?.Videos ?? new List<Video> { video };
+        var index = playlist.IndexOf(video);
+        if (index < 0) index = 0;
+
+        await Shell.Current.GoToAsync(nameof(Views.VideoPlayerPage), new Dictionary<string, object>
+        {
+            ["playlist"] = playlist,
+            ["index"] = index,
+            ["candidateName"] = Profile?.Name ?? "Candidate",
+            ["isVerified"] = Profile?.IsVerified ?? false,
+            ["photoUrl"] = string.Empty
+        });
     }
 
     private async Task DeleteAsync()
