@@ -36,7 +36,53 @@ public class CandidateProfile
     /// Server-controlled verification flag (client cannot set).
     /// </summary>
     public bool IsVerified { get; set; } = false;
+
+    /// <summary>
+    /// Server-controlled verification workflow status: Unverified, Pending, Verified, or Rejected.
+    /// </summary>
+    public string VerificationStatus { get; set; } = VerificationStatuses.Unverified;
+
+    /// <summary>
+    /// Campaign or official email submitted with a verification request.
+    /// </summary>
+    public string? VerificationEmail { get; set; }
+
+    /// <summary>
+    /// FEC or state filing identifier submitted with a verification request.
+    /// </summary>
+    public string? VerificationFilingId { get; set; }
+
+    /// <summary>
+    /// Candidate supporting notes or reviewer decision notes.
+    /// </summary>
+    public string? VerificationNotes { get; set; }
+
+    /// <summary>
+    /// Timestamp when verification was last requested.
+    /// </summary>
+    public DateTime? VerificationRequestedAt { get; set; }
+
+    /// <summary>
+    /// Timestamp when the verification request was approved or rejected.
+    /// </summary>
+    public DateTime? VerifiedAt { get; set; }
+
+    /// <summary>
+    /// Username of the reviewer who approved or rejected verification.
+    /// </summary>
+    public string? VerifiedBy { get; set; }
     
     // Navigation property for user-uploaded videos
     public List<Video> Videos { get; set; } = new();
+}
+
+/// <summary>
+/// Canonical verification status strings for <see cref="CandidateProfile"/>.
+/// </summary>
+public static class VerificationStatuses
+{
+    public const string Unverified = "Unverified";
+    public const string Pending = "Pending";
+    public const string Verified = "Verified";
+    public const string Rejected = "Rejected";
 }

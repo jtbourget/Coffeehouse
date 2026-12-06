@@ -39,12 +39,37 @@ public class PlacesController : ControllerBase
         {
             if (s.TryGetProperty("placePrediction", out var p))
             {
+                var placeId = p.TryGetProperty("placeId", out var pidElem) ? pidElem.GetString() ?? string.Empty : string.Empty;
+                var description = p.TryGetProperty("text", out var tElem) && tElem.TryGetProperty("text", out var tTextElem)
+                    ? tTextElem.GetString() ?? string.Empty
+                    : string.Empty;
+
+                var mainText = string.Empty;
+                var secondaryText = string.Empty;
+
+                if (p.TryGetProperty("structuredFormat", out var sfElem))
+                {
+                    if (sfElem.TryGetProperty("mainText", out var mtElem) && mtElem.TryGetProperty("text", out var mtTextElem))
+                    {
+                        mainText = mtTextElem.GetString() ?? string.Empty;
+                    }
+                    if (sfElem.TryGetProperty("secondaryText", out var stElem) && stElem.TryGetProperty("text", out var stTextElem))
+                    {
+                        secondaryText = stTextElem.GetString() ?? string.Empty;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(mainText))
+                {
+                    mainText = description;
+                }
+
                 results.Add(new
                 {
-                    PlaceId = p.GetProperty("placeId").GetString(),
-                    Description = p.GetProperty("text").GetProperty("text").GetString(),
-                    MainText = p.GetProperty("structuredFormat").GetProperty("mainText").GetProperty("text").GetString(),
-                    SecondaryText = p.GetProperty("structuredFormat").GetProperty("secondaryText").GetProperty("text").GetString()
+                    PlaceId = placeId,
+                    Description = description,
+                    MainText = mainText,
+                    SecondaryText = secondaryText
                 });
             }
         }
@@ -52,10 +77,14 @@ public class PlacesController : ControllerBase
         return Ok(results);
     }
 
-    [HttpGet("details/{placeId}")]
+    [HttpGet("details/{*placeId}")]
     public async Task<IActionResult> GetDetails(string placeId)
     {
         _logger.LogInformation("Handling GET /api/places/details/{PlaceId} request.", placeId);
+        if (string.IsNullOrWhiteSpace(placeId))
+            return BadRequest("PlaceId is required.");
+
+        placeId = Uri.UnescapeDataString(placeId);
         var rawJson = await _placesService.GetPlaceDetailsAsync(placeId);
         
         using var document = JsonDocument.Parse(rawJson);
@@ -70,13 +99,16 @@ public class PlacesController : ControllerBase
 
         foreach (var component in components.EnumerateArray())
         {
-            var types = component.GetProperty("types").EnumerateArray().Select(t => t.GetString()).ToList();
-            var shortName = component.GetProperty("shortText").GetString();
-            var longName = component.GetProperty("longText").GetString();
+            var types = component.TryGetProperty("types", out var typesElem)
+                ? typesElem.EnumerateArray().Select(t => t.GetString()).ToList()
+                : new List<string?>();
+            var shortName = component.TryGetProperty("shortText", out var st) ? st.GetString() ?? "" : "";
+            var longName = component.TryGetProperty("longText", out var lt) ? lt.GetString() ?? "" : "";
 
             if (types.Contains("street_number")) streetNumber = shortName;
             if (types.Contains("route")) route = shortName;
-            if (types.Contains("locality")) city = longName;
+            if (types.Contains("locality") || (string.IsNullOrEmpty(city) && (types.Contains("sublocality") || types.Contains("postal_town"))))
+                city = longName;
             if (types.Contains("administrative_area_level_1")) state = shortName;
             if (types.Contains("postal_code")) zip = shortName;
         }

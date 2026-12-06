@@ -63,5 +63,12 @@ namespace Coffeehouse.Api.Models
         /// User-uploaded videos.
         /// </summary>
         public List<Video> Videos { get; set; } = new();
+
+        /// <summary>
+        /// Indicates whether the matched candidate profile has been verified.
+        /// Populated dynamically from CandidateProfiles.
+        /// </summary>
+        [NotMapped]
+        public bool IsVerified { get; set; }
     }
 }

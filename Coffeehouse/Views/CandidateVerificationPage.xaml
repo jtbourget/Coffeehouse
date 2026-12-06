@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
+             x:Class="Coffeehouse.Views.CandidateVerificationPage"
+             x:DataType="vm:CandidateVerificationViewModel"
+             Title="Candidate Verification">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="16">
+
+            <Border BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark=#2C241B}"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="16">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="{Binding Profile.Name}"
+                           FontSize="20"
+                           FontAttributes="Bold"
+                           TextColor="{StaticResource Primary}" />
+                    <Label Text="{Binding Profile.OcdId}"
+                           FontSize="13"
+                           TextColor="Gray" />
+                    <Label Text="{Binding Profile.FormattedStatus}"
+                           FontSize="13"
+                           FontAttributes="Bold"
+                           Margin="0,4,0,0" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="#FCE8E6"
+                    Stroke="#D93025"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 8"
+                    Padding="12"
+                    IsVisible="{Binding HasGeneralError}">
+                <Label Text="{Binding GeneralError}"
+                       TextColor="#D93025"
+                       FontSize="14"
+                       HorizontalOptions="Center" />
+            </Border>
+
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Official / Campaign Email *" FontAttributes="Bold" FontSize="14" />
+                <Entry Text="{Binding VerificationEmail}"
+                       Placeholder="e.g. campaign@candidateforoffice.org"
+                       Keyboard="Email"
+                       ReturnType="Next" />
+                <Label Text="{Binding EmailError}"
+                       TextColor="#D93025"
+                       FontSize="12"
+                       IsVisible="{Binding HasEmailError}" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="4">
+                <Label Text="FEC or State Filing ID *" FontAttributes="Bold" FontSize="14" />
+                <Entry Text="{Binding VerificationFilingId}"
+                       Placeholder="e.g. H8WI01234 or WI-2027-441"
+                       ReturnType="Next" />
+                <Label Text="{Binding FilingIdError}"
+                       TextColor="#D93025"
+                       FontSize="12"
+                       IsVisible="{Binding HasFilingIdError}" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Supporting Statement / Proof Notes" FontAttributes="Bold" FontSize="14" />
+                <Editor Text="{Binding VerificationNotes}"
+                        Placeholder="Optional notes for the reviewer (office sought, campaign contact, etc.)..."
+                        HeightRequest="100"
+                        AutoSize="Disabled" />
+            </VerticalStackLayout>
+
+            <Button Text="Submit Verification Request"
+                    Command="{Binding SubmitCommand}"
+                    HeightRequest="50"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    IsEnabled="{Binding IsNotBusy}"
+                    Margin="0,8,0,0" />
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               HorizontalOptions="Center" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

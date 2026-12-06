@@ -14,6 +14,29 @@ namespace Coffeehouse.Api.Data
         public static void SeedWisconsinElections(AppDbContext context)
         {
             Seed2027SpringElection(context);
+            Seed2028GeneralElection(context);
+        }
+
+        private static void Seed2028GeneralElection(AppDbContext context)
+        {
+            const string electionName = "2028 Wisconsin General Election";
+            var election = context.Elections
+                .Include(e => e.Contests)
+                    .ThenInclude(c => c.Candidates)
+                .FirstOrDefault(e => e.Name == electionName);
+
+            if (election == null)
+            {
+                election = new Election
+                {
+                    Name = electionName,
+                    ElectionDate = new DateTime(2028, 11, 7),
+                    VotingLocationName = "Assigned Municipal Polling Location",
+                    VotingLocationAddress = "Assigned to registered voter municipal address",
+                    Contests = new List<Contest>()
+                };
+                context.Elections.Add(election);
+            }
         }
 
         private static void Seed2027SpringElection(AppDbContext context)

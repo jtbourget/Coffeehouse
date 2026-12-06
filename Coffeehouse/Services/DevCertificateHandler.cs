@@ -8,10 +8,7 @@ public class DevCertificateHandler : HttpClientHandler
 {
     public DevCertificateHandler()
     {
-        if (DeviceInfo.Platform == DevicePlatform.Android)
-        {
-            ServerCertificateCustomValidationCallback = ValidateLocalhostCertificate;
-        }
+        ServerCertificateCustomValidationCallback = ValidateLocalhostCertificate;
     }
 
     private static bool ValidateLocalhostCertificate(

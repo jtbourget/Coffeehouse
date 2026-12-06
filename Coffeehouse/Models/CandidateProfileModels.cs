@@ -13,10 +13,50 @@ public class CandidateProfileDisplay
     public string? WebsiteUrl { get; set; }
     public DateTime CreatedAt { get; set; }
     public bool IsVerified { get; set; }
+    public string VerificationStatus { get; set; } = "Unverified";
+    public string? VerificationEmail { get; set; }
+    public string? VerificationFilingId { get; set; }
+    public string? VerificationNotes { get; set; }
+    public DateTime? VerificationRequestedAt { get; set; }
+    public DateTime? VerifiedAt { get; set; }
+    public string? VerifiedBy { get; set; }
     public List<Video> Videos { get; set; } = new();
 
-    public string FormattedStatus => IsVerified ? "Verified" : "Pending Verification";
+    public string FormattedStatus => VerificationStatus switch
+    {
+        "Verified" => "✓ Verified Candidate",
+        "Pending" => "Pending Review",
+        "Rejected" => "Verification Rejected",
+        _ => IsVerified ? "✓ Verified Candidate" : "Unverified"
+    };
+
+    public bool IsPendingVerification =>
+        string.Equals(VerificationStatus, "Pending", StringComparison.OrdinalIgnoreCase);
+
+    public bool CanSubmitVerification => !IsVerified;
+
+    public bool HasVideos => Videos != null && Videos.Count > 0;
+
     public string Subtitle => string.IsNullOrWhiteSpace(Bio) ? OcdId : Bio;
+}
+
+public class RequestVerificationDto
+{
+    public string VerificationEmail { get; set; } = string.Empty;
+    public string VerificationFilingId { get; set; } = string.Empty;
+    public string? VerificationNotes { get; set; }
+}
+
+public class ReviewVerificationDto
+{
+    public bool Approve { get; set; }
+    public string? Notes { get; set; }
+}
+
+public class SaveVideoDto
+{
+    public string Title { get; set; } = string.Empty;
+    public string VideoUrl { get; set; } = string.Empty;
 }
 
 public class SaveCandidateProfileDto
@@ -41,6 +81,8 @@ public class LoginResponseDto
     public string AccessToken { get; set; } = string.Empty;
     public string TokenType { get; set; } = string.Empty;
     public int ExpiresIn { get; set; }
+    public string Username { get; set; } = string.Empty;
+    public string Role { get; set; } = "Candidate";
 }
 
 public class AuthResult
@@ -60,6 +102,7 @@ public class ApiResult
     public string? NetworkErrorMessage { get; init; }
 
     public bool IsUnauthorized => StatusCode == HttpStatusCode.Unauthorized;
+    public bool IsForbidden => StatusCode == HttpStatusCode.Forbidden;
     public bool IsNotFound => StatusCode == HttpStatusCode.NotFound;
     public bool IsValidationError => StatusCode == HttpStatusCode.BadRequest;
     public bool IsConflict => StatusCode == HttpStatusCode.Conflict;

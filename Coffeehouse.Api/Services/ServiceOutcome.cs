@@ -9,7 +9,8 @@ public enum ServiceOutcomeStatus
     Success,
     Duplicate,
     NotFound,
-    InvalidInput
+    InvalidInput,
+    Forbidden
 }
 
 /// <summary>
@@ -46,6 +47,12 @@ public class ServiceOutcome<T>
     public static ServiceOutcome<T> InvalidInput(string message) => new()
     {
         Status = ServiceOutcomeStatus.InvalidInput,
+        ErrorMessage = message
+    };
+
+    public static ServiceOutcome<T> Forbidden(string message) => new()
+    {
+        Status = ServiceOutcomeStatus.Forbidden,
         ErrorMessage = message
     };
 }

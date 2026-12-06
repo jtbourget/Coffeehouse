@@ -14,6 +14,9 @@ namespace Coffeehouse
             Routing.RegisterRoute(nameof(Views.CandidateProfilesListPage), typeof(Views.CandidateProfilesListPage));
             Routing.RegisterRoute(nameof(Views.CandidateProfileDetailPage), typeof(Views.CandidateProfileDetailPage));
             Routing.RegisterRoute(nameof(Views.CandidateProfileEditPage), typeof(Views.CandidateProfileEditPage));
+            Routing.RegisterRoute(nameof(Views.CandidateVerificationPage), typeof(Views.CandidateVerificationPage));
+            Routing.RegisterRoute(nameof(Views.VideoPlayerPage), typeof(Views.VideoPlayerPage));
+            Routing.RegisterRoute(nameof(Views.VoterProfilePage), typeof(Views.VoterProfilePage));
             Routing.RegisterRoute(nameof(Views.LoginPage), typeof(Views.LoginPage));
         }
     }

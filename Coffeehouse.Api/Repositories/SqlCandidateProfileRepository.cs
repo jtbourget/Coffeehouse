@@ -107,6 +107,59 @@ public class SqlCandidateProfileRepository : ICandidateProfileRepository
         return true;
     }
 
+    public async Task<CandidateProfile?> SubmitVerificationRequestAsync(int id, string email, string filingId, string? notes)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var existing = await context.CandidateProfiles
+            .Include(p => p.Videos)
+            .FirstOrDefaultAsync(p => p.Id == id);
+        if (existing == null)
+        {
+            return null;
+        }
+
+        existing.IsVerified = false;
+        existing.VerificationStatus = VerificationStatuses.Pending;
+        existing.VerificationEmail = email;
+        existing.VerificationFilingId = filingId;
+        existing.VerificationNotes = notes;
+        existing.VerificationRequestedAt = DateTime.UtcNow;
+        existing.VerifiedAt = null;
+        existing.VerifiedBy = null;
+
+        await context.SaveChangesAsync();
+        _logger.LogInformation("SQL Store: Submitted verification request for candidate profile {Id}", id);
+        return existing;
+    }
+
+    public async Task<CandidateProfile?> ReviewVerificationAsync(int id, bool approve, string? notes, string reviewedBy)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var existing = await context.CandidateProfiles
+            .Include(p => p.Videos)
+            .FirstOrDefaultAsync(p => p.Id == id);
+        if (existing == null)
+        {
+            return null;
+        }
+
+        existing.IsVerified = approve;
+        existing.VerificationStatus = approve ? VerificationStatuses.Verified : VerificationStatuses.Rejected;
+        if (!string.IsNullOrWhiteSpace(notes))
+        {
+            existing.VerificationNotes = notes;
+        }
+        existing.VerifiedAt = DateTime.UtcNow;
+        existing.VerifiedBy = reviewedBy;
+
+        await context.SaveChangesAsync();
+        _logger.LogInformation("SQL Store: {Decision} verification for candidate profile {Id} by {Reviewer}",
+            approve ? "Approved" : "Rejected", id, reviewedBy);
+        return existing;
+    }
+
     public async Task<Video?> AddVideoAsync(int candidateProfileId, Video video)
     {
         using var scope = _scopeFactory.CreateScope();

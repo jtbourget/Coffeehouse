@@ -70,8 +70,14 @@ namespace Coffeehouse.ViewModels
         public ICommand FindBallotCommand { get; }
 
         private readonly IApiService _apiService;
+        private readonly IAuthService _authService;
         private readonly Microsoft.Extensions.Logging.ILogger<AddressViewModel> _logger;
         private string _searchText = string.Empty;
+        private CancellationTokenSource? _searchCts;
+        private AddressSuggestion? _selectedSuggestion;
+        private bool _isLoggedIn;
+        private string? _currentUsername;
+        private string? _currentRole;
         
         public string SearchText
         {
@@ -89,45 +95,224 @@ namespace Coffeehouse.ViewModels
 
         public System.Collections.ObjectModel.ObservableCollection<AddressSuggestion> Suggestions { get; } = new();
 
+        public bool HasSuggestions => Suggestions.Count > 0;
+
+        public AddressSuggestion? SelectedSuggestion
+        {
+            get => _selectedSuggestion;
+            set
+            {
+                if (_selectedSuggestion != value)
+                {
+                    _selectedSuggestion = value;
+                    OnPropertyChanged();
+                    if (value != null)
+                    {
+                        _ = SelectSuggestionAsync(value);
+                        _selectedSuggestion = null;
+                        OnPropertyChanged(nameof(SelectedSuggestion));
+                    }
+                }
+            }
+        }
+
         public ICommand SelectSuggestionCommand { get; }
+        public ICommand PerformSearchCommand { get; }
+        public ICommand OpenProfileCommand { get; }
+        public ICommand SaveAddressCommand { get; }
+
+        public bool IsLoggedIn
+        {
+            get => _isLoggedIn;
+            set
+            {
+                if (_isLoggedIn != value)
+                {
+                    _isLoggedIn = value;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(ProfileChipText));
+                }
+            }
+        }
+
+        public string? CurrentUsername
+        {
+            get => _currentUsername;
+            set
+            {
+                if (_currentUsername != value)
+                {
+                    _currentUsername = value;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(ProfileChipText));
+                }
+            }
+        }
+
+        public string? CurrentRole
+        {
+            get => _currentRole;
+            set
+            {
+                if (_currentRole != value)
+                {
+                    _currentRole = value;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(ProfileChipText));
+                }
+            }
+        }
+
+        public string ProfileChipText => IsLoggedIn && !string.IsNullOrWhiteSpace(CurrentUsername)
+            ? $"{CurrentUsername} ({CurrentRole ?? "User"})"
+            : "Sign In";
 
         /// <summary>
         /// Initializes a new instance of the <see cref="AddressViewModel"/> class.
         /// </summary>
-        public AddressViewModel(IApiService apiService, Microsoft.Extensions.Logging.ILogger<AddressViewModel> logger)
+        public AddressViewModel(
+            IApiService apiService,
+            IAuthService authService,
+            Microsoft.Extensions.Logging.ILogger<AddressViewModel> logger)
         {
             _apiService = apiService;
+            _authService = authService;
             _logger = logger;
             FindBallotCommand = new Command(async () => await FindBallotAsync());
             SelectSuggestionCommand = new Command<AddressSuggestion>(async (s) => await SelectSuggestionAsync(s));
+            PerformSearchCommand = new Command<string>(async (q) => await PerformSearchAsync(q ?? SearchText));
+            OpenProfileCommand = new Command(async () => await OpenProfileAsync());
+            SaveAddressCommand = new Command(async () => await SaveAddressOnlyAsync());
         }
 
         public async Task InitializeAsync()
         {
-            _logger.LogDebug("Initializing AddressViewModel: loading saved address.");
-            var address = await _apiService.GetAddressAsync();
-            if (address != null)
+            await RefreshAuthStateAsync();
+            try
             {
-                _logger.LogInformation("Saved address loaded: {City}, {State}", address.City, address.State);
-                Street = address.Street;
-                City = address.City;
-                State = address.State;
-                ZipCode = address.ZipCode;
+                _logger.LogDebug("Initializing AddressViewModel: loading saved address.");
+                var address = await _apiService.GetAddressAsync();
+                if (address != null)
+                {
+                    _logger.LogInformation("Saved address loaded: {City}, {State}", address.City, address.State);
+                    Street = address.Street;
+                    City = address.City;
+                    State = address.State;
+                    ZipCode = address.ZipCode;
+                }
+                else
+                {
+                    Street = string.Empty;
+                    City = string.Empty;
+                    State = string.Empty;
+                    ZipCode = string.Empty;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not load saved address on initialization.");
+            }
+        }
+
+        private async Task RefreshAuthStateAsync()
+        {
+            var loggedIn = await _authService.IsLoggedInAsync();
+            IsLoggedIn = loggedIn;
+            if (loggedIn)
+            {
+                CurrentUsername = await _authService.GetUsernameAsync();
+                CurrentRole = await _authService.GetRoleAsync();
+            }
+            else
+            {
+                CurrentUsername = null;
+                CurrentRole = null;
+            }
+        }
+
+        private async Task OpenProfileAsync()
+        {
+            if (Shell.Current == null) return;
+
+            if (!await _authService.IsLoggedInAsync())
+            {
+                await Shell.Current.GoToAsync("LoginPage");
+                return;
+            }
+
+            await Shell.Current.GoToAsync(nameof(VoterProfilePage));
+        }
+
+        private async Task SaveAddressOnlyAsync()
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(Street) || string.IsNullOrWhiteSpace(City) ||
+                    string.IsNullOrWhiteSpace(State) || string.IsNullOrWhiteSpace(ZipCode))
+                {
+                    if (Shell.Current != null)
+                        await Shell.Current.DisplayAlertAsync("Validation", "Please select or enter a complete address first.", "OK");
+                    return;
+                }
+
+                var address = new UserAddress
+                {
+                    Street = Street.Trim(),
+                    City = City.Trim(),
+                    State = State.Trim(),
+                    ZipCode = ZipCode.Trim()
+                };
+
+                bool success = await _apiService.SaveAddressAsync(address);
+                if (Shell.Current != null)
+                {
+                    if (success)
+                    {
+                        var target = IsLoggedIn && !string.IsNullOrWhiteSpace(CurrentUsername)
+                            ? $"{CurrentUsername}'s voter profile"
+                            : "your session";
+                        await Shell.Current.DisplayAlertAsync("Address Saved", $"Address saved to {target}.", "OK");
+                    }
+                    else
+                    {
+                        await Shell.Current.DisplayAlertAsync("Error", "Failed to save address.", "OK");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error saving address.");
+                if (Shell.Current != null)
+                    await Shell.Current.DisplayAlertAsync("Error", ex.Message, "OK");
             }
         }
 
         private async Task PerformSearchAsync(string query)
         {
-            if (string.IsNullOrWhiteSpace(query) || query.Length < 3)
+            _searchCts?.Cancel();
+            _searchCts?.Dispose();
+            _searchCts = new CancellationTokenSource();
+            var token = _searchCts.Token;
+
+            if (string.IsNullOrWhiteSpace(query) || query.Trim().Length < 3)
             {
-                MainThread.BeginInvokeOnMainThread(() => Suggestions.Clear());
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    Suggestions.Clear();
+                    OnPropertyChanged(nameof(HasSuggestions));
+                });
                 return;
             }
 
             try
             {
+                await Task.Delay(300, token);
+                if (token.IsCancellationRequested) return;
+
                 _logger.LogDebug("Searching address suggestions for query: {Query}", query);
                 var results = await _apiService.GetAddressSuggestionsAsync(query);
+                if (token.IsCancellationRequested) return;
+
                 MainThread.BeginInvokeOnMainThread(() => 
                 {
                     Suggestions.Clear();
@@ -135,16 +320,16 @@ namespace Coffeehouse.ViewModels
                     {
                         foreach (var r in results) Suggestions.Add(r);
                     }
+                    OnPropertyChanged(nameof(HasSuggestions));
                 });
+            }
+            catch (OperationCanceledException)
+            {
+                // Ignored - superseded by newer input
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error performing address search for query: {Query}", query);
-                MainThread.BeginInvokeOnMainThread(async () => 
-                {
-                    if (Shell.Current != null)
-                        await Shell.Current.DisplayAlert("Search Error", ex.Message, "OK");
-                });
             }
         }
 
@@ -152,19 +337,30 @@ namespace Coffeehouse.ViewModels
         {
             if (suggestion == null) return;
 
-            _logger.LogInformation("Selected address suggestion: {Description}", suggestion.Description);
-            var details = await _apiService.GetPlaceDetailsAsync(suggestion.PlaceId);
-            if (details != null)
+            try
             {
-                MainThread.BeginInvokeOnMainThread(() => 
+                _logger.LogInformation("Selected address suggestion: {Description}", suggestion.Description);
+                var details = await _apiService.GetPlaceDetailsAsync(suggestion.PlaceId);
+                if (details != null)
                 {
-                    Street = details.Street;
-                    City = details.City;
-                    State = details.State;
-                    ZipCode = details.ZipCode;
-                    SearchText = string.Empty;
-                    Suggestions.Clear();
-                });
+                    MainThread.BeginInvokeOnMainThread(() => 
+                    {
+                        Street = details.Street;
+                        City = details.City;
+                        State = details.State;
+                        ZipCode = details.ZipCode;
+                        _searchText = string.Empty;
+                        OnPropertyChanged(nameof(SearchText));
+                        Suggestions.Clear();
+                        OnPropertyChanged(nameof(HasSuggestions));
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting place details for {PlaceId}", suggestion.PlaceId);
+                if (Shell.Current != null)
+                    await Shell.Current.DisplayAlert("Address Lookup Error", "Failed to retrieve full address details.", "OK");
             }
         }
 

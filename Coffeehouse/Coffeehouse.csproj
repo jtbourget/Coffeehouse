@@ -56,10 +56,10 @@
 
 	<ItemGroup>
 		<!-- App Icon -->
-		<MauiIcon Include="Resources\AppIcon\coffeehouse_final_icon.svg" ForegroundFile="Resources\AppIcon\coffeehouse_logo.jpeg" Color="#261E1B" ForegroundScale="0.85" />
+		<MauiIcon Include="Resources\AppIcon\coffeehouse_final_icon.svg" ForegroundFile="Resources\AppIcon\coffeehouse_logo.jpeg" Color="#FFFFFF" ForegroundScale="0.65" />
 
-		<!-- Splash Screen — shows the Coffeehouse logo on a matching background during app launch -->
-		<MauiSplashScreen Include="Resources\Splash\coffeehouse_logo.jpeg" Color="#261E1B" BaseSize="200,200" />
+		<!-- Splash Screen — shows the Coffeehouse logo on a white background during app launch -->
+		<MauiSplashScreen Include="Resources\Splash\coffeehouse_logo.jpeg" Color="#FFFFFF" BaseSize="200,200" />
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />

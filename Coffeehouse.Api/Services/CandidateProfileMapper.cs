@@ -23,6 +23,10 @@ public class CandidateProfileMapper : ICandidateProfileMapper
 
     public CandidateProfileResponseDto ToDto(CandidateProfile entity)
     {
+        var status = string.IsNullOrWhiteSpace(entity.VerificationStatus)
+            ? (entity.IsVerified ? VerificationStatuses.Verified : VerificationStatuses.Unverified)
+            : entity.VerificationStatus;
+
         return new CandidateProfileResponseDto
         {
             Id = entity.Id,
@@ -32,6 +36,13 @@ public class CandidateProfileMapper : ICandidateProfileMapper
             WebsiteUrl = entity.WebsiteUrl,
             CreatedAt = entity.CreatedAt,
             IsVerified = entity.IsVerified,
+            VerificationStatus = status,
+            VerificationEmail = entity.VerificationEmail,
+            VerificationFilingId = entity.VerificationFilingId,
+            VerificationNotes = entity.VerificationNotes,
+            VerificationRequestedAt = entity.VerificationRequestedAt,
+            VerifiedAt = entity.VerifiedAt,
+            VerifiedBy = entity.VerifiedBy,
             Videos = entity.Videos?.Select(ToDto).ToList() ?? new()
         };
     }

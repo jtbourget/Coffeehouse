@@ -22,6 +22,11 @@ namespace Coffeehouse.Models
         public string PhotoUrl => Candidate?.PhotoUrl ?? string.Empty;
 
         /// <summary>
+        /// Indicates whether the candidate's profile is verified.
+        /// </summary>
+        public bool IsVerified => Candidate?.IsVerified ?? false;
+
+        /// <summary>
         /// Whether this candidate is the user's favorite for their contest.
         /// Supports property change notification for real-time UI updates.
         /// </summary>

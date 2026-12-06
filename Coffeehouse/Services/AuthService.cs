@@ -22,15 +22,24 @@ public class AuthService : IAuthService
 
     public async Task<AuthResult> LoginAsync(string username, string password)
     {
-        _logger.LogInformation("Attempting login for user: {Username}", username);
+        return await AuthenticateAsync("api/auth/login", new { username, password }, username, "login");
+    }
+
+    public async Task<AuthResult> RegisterAsync(string username, string password, string role)
+    {
+        return await AuthenticateAsync("api/auth/register", new { username, password, role }, username, "registration");
+    }
+
+    private async Task<AuthResult> AuthenticateAsync(string endpoint, object payload, string username, string operation)
+    {
+        _logger.LogInformation("Attempting {Operation} for user: {Username}", operation, username);
 
         try
         {
-            var payload = new { username, password };
             var json = JsonSerializer.Serialize(payload, _jsonOptions);
             var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-            var response = await _httpClient.PostAsync("api/auth/login", content);
+            var response = await _httpClient.PostAsync(endpoint, content);
 
             if (response.IsSuccessStatusCode)
             {
@@ -39,8 +48,10 @@ public class AuthService : IAuthService
 
                 if (loginResponse != null && !string.IsNullOrEmpty(loginResponse.AccessToken))
                 {
-                    await _tokenStore.SaveTokenAsync(loginResponse.AccessToken, loginResponse.ExpiresIn);
-                    _logger.LogInformation("Login successful for user: {Username}", username);
+                    var resolvedUsername = string.IsNullOrWhiteSpace(loginResponse.Username) ? username : loginResponse.Username;
+                    var resolvedRole = string.IsNullOrWhiteSpace(loginResponse.Role) ? "Candidate" : loginResponse.Role;
+                    await _tokenStore.SaveTokenAsync(loginResponse.AccessToken, loginResponse.ExpiresIn, resolvedUsername, resolvedRole);
+                    _logger.LogInformation("{Operation} successful for user: {Username} (role: {Role})", operation, resolvedUsername, resolvedRole);
                     return AuthResult.Success();
                 }
 
@@ -53,27 +64,48 @@ public class AuthService : IAuthService
                 return AuthResult.Failed("Wrong user name or password.");
             }
 
+            if (response.StatusCode == HttpStatusCode.BadRequest)
+            {
+                var body = await response.Content.ReadAsStringAsync();
+                try
+                {
+                    var problem = JsonSerializer.Deserialize<ProblemDetailsDto>(body, _jsonOptions);
+                    if (!string.IsNullOrWhiteSpace(problem?.Detail))
+                    {
+                        return AuthResult.Failed(problem.Detail);
+                    }
+                    if (problem?.Errors != null && problem.Errors.Count > 0)
+                    {
+                        return AuthResult.Failed(string.Join(" ", problem.Errors.SelectMany(e => e.Value)));
+                    }
+                }
+                catch
+                {
+                    // Fall through to generic status message
+                }
+            }
+
             if (response.StatusCode == (HttpStatusCode)429)
             {
-                _logger.LogWarning("Login rate limited for user: {Username}", username);
+                _logger.LogWarning("Auth rate limited for user: {Username}", username);
                 return AuthResult.Failed("Too many attempts. Wait a minute and try again.");
             }
 
-            return AuthResult.Failed($"Login failed (status {(int)response.StatusCode}).");
+            return AuthResult.Failed($"Request failed (status {(int)response.StatusCode}).");
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "Network failure reaching login API.");
+            _logger.LogError(ex, "Network failure reaching auth API.");
             return AuthResult.Failed("Can't reach the API. Is it running?");
         }
         catch (OperationCanceledException ex)
         {
-            _logger.LogError(ex, "Timeout reaching login API.");
+            _logger.LogError(ex, "Timeout reaching auth API.");
             return AuthResult.Failed("Can't reach the API. Is it running?");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Unexpected error during login.");
+            _logger.LogError(ex, "Unexpected error during {Operation}.", operation);
             return AuthResult.Failed("An unexpected error occurred. Please try again.");
         }
     }
@@ -87,5 +119,28 @@ public class AuthService : IAuthService
     public async Task<bool> IsLoggedInAsync()
     {
         return await _tokenStore.HasValidTokenAsync();
+    }
+
+    public async Task<string?> GetUsernameAsync()
+    {
+        return await _tokenStore.GetUsernameAsync();
+    }
+
+    public async Task<string?> GetRoleAsync()
+    {
+        return await _tokenStore.GetRoleAsync();
+    }
+
+    public async Task<bool> IsReviewerAsync()
+    {
+        var role = await GetRoleAsync();
+        return string.Equals(role, "Reviewer", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public async Task<bool> IsCandidateOrReviewerAsync()
+    {
+        var role = await GetRoleAsync();
+        return string.Equals(role, "Candidate", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(role, "Reviewer", StringComparison.OrdinalIgnoreCase);
     }
 }

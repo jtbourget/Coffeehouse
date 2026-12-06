@@ -45,6 +45,40 @@ public class AuthController : ControllerBase
             AccessToken = result.Token,
             TokenType = "Bearer",
             ExpiresIn = result.ExpiresInSeconds,
+            Username = user.Username,
+            Role = result.Role,
+        });
+    }
+
+    [HttpPost("register")]
+    [AllowAnonymous]
+    public IActionResult Register([FromBody] RegisterRequest request)
+    {
+        if (!_rateLimiter.IsAllowed(HttpContext.Features))
+        {
+            Response.Headers.Append("Retry-After", "60");
+            return StatusCode(StatusCodes.Status429TooManyRequests);
+        }
+
+        if (!_userStore.TryRegisterUser(request.Username, request.Password, request.Role, out var user, out var error) || user == null)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Registration Failed",
+                Detail = error ?? "Could not register account.",
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
+
+        var result = _tokenService.GenerateToken(user);
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new LoginResponse
+        {
+            AccessToken = result.Token,
+            TokenType = "Bearer",
+            ExpiresIn = result.ExpiresInSeconds,
+            Username = user.Username,
+            Role = result.Role,
         });
     }
 
@@ -58,6 +92,7 @@ public class AuthController : ControllerBase
             return Unauthorized();
         }
 
-        return Ok(new { username });
+        var role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Candidate";
+        return Ok(new { username, role });
     }
 }

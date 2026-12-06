@@ -130,6 +130,48 @@ public sealed class JsonStoreState : IDisposable
         }
     }
 
+    public CandidateProfile? SubmitVerificationRequest(int id, string email, string filingId, string? notes)
+    {
+        lock (_lockStream)
+        {
+            Load();
+            var profile = _profiles.FirstOrDefault(p => p.Id == id);
+            if (profile == null) return null;
+
+            profile.IsVerified = false;
+            profile.VerificationStatus = VerificationStatuses.Pending;
+            profile.VerificationEmail = email;
+            profile.VerificationFilingId = filingId;
+            profile.VerificationNotes = notes;
+            profile.VerificationRequestedAt = DateTime.UtcNow;
+            profile.VerifiedAt = null;
+            profile.VerifiedBy = null;
+            Save();
+            return Clone(profile);
+        }
+    }
+
+    public CandidateProfile? ReviewVerification(int id, bool approve, string? notes, string reviewedBy)
+    {
+        lock (_lockStream)
+        {
+            Load();
+            var profile = _profiles.FirstOrDefault(p => p.Id == id);
+            if (profile == null) return null;
+
+            profile.IsVerified = approve;
+            profile.VerificationStatus = approve ? VerificationStatuses.Verified : VerificationStatuses.Rejected;
+            if (!string.IsNullOrWhiteSpace(notes))
+            {
+                profile.VerificationNotes = notes;
+            }
+            profile.VerifiedAt = DateTime.UtcNow;
+            profile.VerifiedBy = reviewedBy;
+            Save();
+            return Clone(profile);
+        }
+    }
+
     public Video? AddVideo(int candidateProfileId, Video video)
     {
         lock (_lockStream)

@@ -45,5 +45,10 @@ namespace Coffeehouse.Models
         /// User-uploaded videos.
         /// </summary>
         public List<Video> Videos { get; set; } = new();
+
+        /// <summary>
+        /// Indicates whether the candidate has completed profile verification.
+        /// </summary>
+        public bool IsVerified { get; set; }
     }
 }

@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using Coffeehouse.Api.DTOs;
 using Coffeehouse.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -32,10 +34,12 @@ namespace Coffeehouse.Api.Controllers
         /// </summary>
         /// <returns>The address DTO if found; otherwise, 404 Not Found.</returns>
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<AddressResponseDto>> GetAddress()
         {
-            _logger.LogInformation("Handling GET /api/address request.");
-            var address = await _service.GetAddressAsync();
+            var username = GetAuthenticatedUsername();
+            _logger.LogInformation("Handling GET /api/address request for {User}.", username ?? "anonymous");
+            var address = await _service.GetAddressAsync(username);
 
             if (address == null)
             {
@@ -46,16 +50,25 @@ namespace Coffeehouse.Api.Controllers
         }
 
         /// <summary>
-        /// Saves a new address or updates the existing one.
+        /// Saves a new address or updates the existing one for the signed-in voter (or anonymous session).
         /// </summary>
         /// <param name="request">The address request DTO to save.</param>
         /// <returns>The saved address response DTO.</returns>
         [HttpPost]
+        [HttpPut]
+        [AllowAnonymous]
         public async Task<ActionResult<AddressResponseDto>> SaveAddress(SaveAddressRequestDto request)
         {
-            _logger.LogInformation("Handling POST /api/address request for {City}, {State}.", request.City, request.State);
-            var savedAddress = await _service.SaveAddressAsync(request);
+            var username = GetAuthenticatedUsername();
+            _logger.LogInformation("Handling {Method} /api/address request for {City}, {State} ({User}).",
+                Request.Method, request.City, request.State, username ?? "anonymous");
+            var savedAddress = await _service.SaveAddressAsync(request, username);
             return Ok(savedAddress);
         }
+
+        private string? GetAuthenticatedUsername() =>
+            User.Identity?.IsAuthenticated == true
+                ? User.FindFirst(ClaimTypes.Name)?.Value
+                : null;
     }
 }

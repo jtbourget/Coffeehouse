@@ -63,6 +63,27 @@ public class JsonCandidateProfileRepository : ICandidateProfileRepository
         return Task.FromResult(success);
     }
 
+    public Task<CandidateProfile?> SubmitVerificationRequestAsync(int id, string email, string filingId, string? notes)
+    {
+        var updated = _state.SubmitVerificationRequest(id, email, filingId, notes);
+        if (updated != null)
+        {
+            _logger.LogInformation("JSON Store: Submitted verification request for candidate profile {Id}", id);
+        }
+        return Task.FromResult(updated);
+    }
+
+    public Task<CandidateProfile?> ReviewVerificationAsync(int id, bool approve, string? notes, string reviewedBy)
+    {
+        var updated = _state.ReviewVerification(id, approve, notes, reviewedBy);
+        if (updated != null)
+        {
+            _logger.LogInformation("JSON Store: {Decision} verification for candidate profile {Id} by {Reviewer}",
+                approve ? "Approved" : "Rejected", id, reviewedBy);
+        }
+        return Task.FromResult(updated);
+    }
+
     public Task<Video?> AddVideoAsync(int candidateProfileId, Video video)
     {
         return Task.FromResult(_state.AddVideo(candidateProfileId, video));

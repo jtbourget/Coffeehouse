@@ -61,7 +61,7 @@ namespace Coffeehouse.Api.Migrations
 
                     b.HasIndex("ContestId");
 
-                    b.ToTable("Candidates", (string)null);
+                    b.ToTable("Candidates");
                 });
 
             modelBuilder.Entity("Coffeehouse.Api.Models.CandidateProfile", b =>
@@ -89,12 +89,34 @@ namespace Coffeehouse.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("VerificationEmail")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VerificationFilingId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VerificationNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("VerificationRequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VerifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("WebsiteUrl")
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("CandidateProfiles", (string)null);
+                    b.ToTable("CandidateProfiles");
                 });
 
             modelBuilder.Entity("Coffeehouse.Api.Models.Contest", b =>
@@ -122,7 +144,7 @@ namespace Coffeehouse.Api.Migrations
 
                     b.HasIndex("ElectionId");
 
-                    b.ToTable("Contests", (string)null);
+                    b.ToTable("Contests");
                 });
 
             modelBuilder.Entity("Coffeehouse.Api.Models.Election", b =>
@@ -153,7 +175,7 @@ namespace Coffeehouse.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Elections", (string)null);
+                    b.ToTable("Elections");
                 });
 
             modelBuilder.Entity("Coffeehouse.Api.Models.FavoriteCandidate", b =>
@@ -177,7 +199,7 @@ namespace Coffeehouse.Api.Migrations
                     b.HasIndex("ContestId")
                         .IsUnique();
 
-                    b.ToTable("FavoriteCandidates", (string)null);
+                    b.ToTable("FavoriteCandidates");
                 });
 
             modelBuilder.Entity("Coffeehouse.Api.Models.Referendum", b =>
@@ -210,7 +232,7 @@ namespace Coffeehouse.Api.Migrations
 
                     b.HasIndex("ElectionId");
 
-                    b.ToTable("Referendums", (string)null);
+                    b.ToTable("Referendums");
                 });
 
             modelBuilder.Entity("Coffeehouse.Api.Models.UserAddress", b =>
@@ -236,6 +258,10 @@ namespace Coffeehouse.Api.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("Username")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("ZipCode")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -243,7 +269,7 @@ namespace Coffeehouse.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("UserAddresses", (string)null);
+                    b.ToTable("UserAddresses");
                 });
 
             modelBuilder.Entity("Coffeehouse.Api.Models.Video", b =>
@@ -277,7 +303,7 @@ namespace Coffeehouse.Api.Migrations
 
                     b.HasIndex("CandidateProfileId");
 
-                    b.ToTable("Videos", (string)null);
+                    b.ToTable("Videos");
                 });
 
             modelBuilder.Entity("Coffeehouse.Api.Models.Candidate", b =>

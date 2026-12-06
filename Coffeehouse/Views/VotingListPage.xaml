@@ -4,7 +4,8 @@
              xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
              xmlns:models="clr-namespace:Coffeehouse.Models"
              x:Class="Coffeehouse.Views.VotingListPage"
-             Title="My Voting List">
+             x:Name="VotingListView"
+             Shell.NavBarIsVisible="False">
 
     <Grid RowDefinitions="Auto,*" Padding="0" BackgroundColor="{AppThemeBinding Light=#f9f9f9, Dark=#1a1a1a}">
         
@@ -40,17 +41,30 @@
                     HorizontalOptions="Center" />
         </VerticalStackLayout>
 
+        <!-- Loading Indicator -->
+        <ActivityIndicator Grid.Row="1"
+                           IsRunning="{Binding IsLoading}"
+                           IsVisible="{Binding IsLoading}"
+                           Color="{StaticResource Primary}"
+                           VerticalOptions="Center"
+                           HorizontalOptions="Center" />
+
+        <!-- Empty Elections Prompt -->
+        <VerticalStackLayout Grid.Row="1"
+                             IsVisible="{Binding ShowNoElections}"
+                             Spacing="10"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Center"
+                             Padding="30">
+            <Label Text="No upcoming elections scheduled at this time." FontSize="16" TextColor="Gray" HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
+
         <!-- Elections List -->
         <CollectionView Grid.Row="1"
-                        IsVisible="{Binding HasUserAddress}"
+                        IsVisible="{Binding HasElections}"
                         ItemsSource="{Binding Elections}"
                         SelectionMode="None"
                         Margin="15,0,15,0">
-            <CollectionView.EmptyView>
-                <VerticalStackLayout Spacing="10" HorizontalOptions="Center" VerticalOptions="Center" Margin="0,50,0,0">
-                    <Label Text="No upcoming elections scheduled at this time." FontSize="16" TextColor="Gray" HorizontalTextAlignment="Center" />
-                </VerticalStackLayout>
-            </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:Election">
                     <Border Margin="5,5,5,15" Padding="20"
@@ -63,8 +77,9 @@
                         </Border.Shadow>
 
                         <Border.GestureRecognizers>
-                            <TapGestureRecognizer 
-                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:VotingListViewModel}}, Path=SelectElectionCommand}" 
+                            <TapGestureRecognizer
+                                x:DataType="{x:Null}"
+                                Command="{Binding BindingContext.SelectElectionCommand, Source={x:Reference VotingListView}}"
                                 CommandParameter="{Binding .}" />
                         </Border.GestureRecognizers>
                         

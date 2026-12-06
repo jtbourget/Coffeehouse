@@ -372,3 +372,6 @@ Data/*.tmp
 .env
 .env.*
 *.lock
+
+# Uploaded candidate videos
+Coffeehouse.Api/wwwroot/videos/

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
+             x:Class="Coffeehouse.Views.VideoPlayerPage"
+             x:DataType="vm:VideoPlayerViewModel"
+             Title="{Binding VideoTitle}">
+
+    <Grid RowDefinitions="*,Auto" BackgroundColor="#111111">
+        <WebView Grid.Row="0" Source="{Binding PlayerSource}" />
+
+        <VerticalStackLayout Grid.Row="1" Padding="16" Spacing="8" BackgroundColor="{AppThemeBinding Light=White, Dark=#1e1e1e}">
+            <Label Text="{Binding VideoTitle}" FontSize="16" FontAttributes="Bold" />
+            <Button Text="Open in External Player / Browser"
+                    Command="{Binding OpenInBrowserCommand}"
+                    BackgroundColor="{StaticResource Primary}"
+                    TextColor="White" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

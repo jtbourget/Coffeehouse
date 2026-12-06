@@ -7,6 +7,6 @@ using Coffeehouse.Api.Models;
 /// </summary>
 public interface IAddressRepository
 {
-    Task<UserAddress?> GetAddressAsync();
-    Task<UserAddress> SaveAddressAsync(UserAddress address);
+    Task<UserAddress?> GetAddressAsync(string? username = null);
+    Task<UserAddress> SaveAddressAsync(UserAddress address, string? username = null);
 }

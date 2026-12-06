@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Coffeehouse.Models;
@@ -191,6 +192,139 @@ public class CandidateProfileApiClient : ICandidateProfileApiClient
         {
             _logger.LogError(ex, "Timeout deleting candidate profile {Id}.", id);
             return ApiResult.Failure(HttpStatusCode.RequestTimeout, networkError: "Can't reach the API. Is it running?");
+        }
+    }
+
+    public async Task<ApiResult<CandidateProfileDisplay>> RequestVerificationAsync(int id, RequestVerificationDto dto)
+    {
+        _logger.LogInformation("Calling POST api/candidateprofiles/{Id}/verification-request", id);
+        return await PostJsonAsync<RequestVerificationDto, CandidateProfileDisplay>(
+            $"api/candidateprofiles/{id}/verification-request", dto, "requesting verification");
+    }
+
+    public async Task<ApiResult<CandidateProfileDisplay>> ReviewVerificationAsync(int id, ReviewVerificationDto dto)
+    {
+        _logger.LogInformation("Calling POST api/candidateprofiles/{Id}/verify (Approve: {Approve})", id, dto.Approve);
+        return await PostJsonAsync<ReviewVerificationDto, CandidateProfileDisplay>(
+            $"api/candidateprofiles/{id}/verify", dto, "reviewing verification");
+    }
+
+    public async Task<ApiResult<Video>> AddVideoUrlAsync(int id, SaveVideoDto dto)
+    {
+        _logger.LogInformation("Calling POST api/candidateprofiles/{Id}/videos", id);
+        return await PostJsonAsync<SaveVideoDto, Video>(
+            $"api/candidateprofiles/{id}/videos", dto, "adding video URL");
+    }
+
+    public async Task<ApiResult<Video>> UploadVideoAsync(int id, string title, string filePath)
+    {
+        _logger.LogInformation("Uploading video file '{FilePath}' to api/candidateprofiles/{Id}/videos/upload", filePath, id);
+
+        try
+        {
+            using var form = new MultipartFormDataContent();
+            form.Add(new StringContent(title), "title");
+
+            await using var fileStream = File.OpenRead(filePath);
+            using var streamContent = new StreamContent(fileStream);
+            var ext = Path.GetExtension(filePath).ToLowerInvariant();
+            var contentType = ext switch
+            {
+                ".mov" => "video/quicktime",
+                ".webm" => "video/webm",
+                _ => "video/mp4"
+            };
+            streamContent.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+            form.Add(streamContent, "file", Path.GetFileName(filePath));
+
+            var response = await _httpClient.PostAsync($"api/candidateprofiles/{id}/videos/upload", form);
+            if (response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync();
+                var video = JsonSerializer.Deserialize<Video>(body, _jsonOptions);
+                return video != null
+                    ? ApiResult<Video>.Success(video, response.StatusCode)
+                    : ApiResult<Video>.Failure(HttpStatusCode.InternalServerError, networkError: "Empty response from server.");
+            }
+
+            var problem = await TryReadProblemDetailsAsync(response);
+            return ApiResult<Video>.Failure(response.StatusCode, problem);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Network failure uploading video for profile {Id}.", id);
+            return ApiResult<Video>.Failure(HttpStatusCode.ServiceUnavailable, networkError: "Can't reach the API. Is it running?");
+        }
+        catch (OperationCanceledException ex)
+        {
+            _logger.LogError(ex, "Timeout uploading video for profile {Id}.", id);
+            return ApiResult<Video>.Failure(HttpStatusCode.RequestTimeout, networkError: "Video upload timed out.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error uploading video for profile {Id}.", id);
+            return ApiResult<Video>.Failure(HttpStatusCode.InternalServerError, networkError: ex.Message);
+        }
+    }
+
+    public async Task<ApiResult<CandidateProfileDisplay>> FindOrCreateProfileAsync(
+        string name,
+        string ocdId,
+        string? bio = null,
+        string? websiteUrl = null)
+    {
+        var listResult = await GetProfilesAsync();
+        if (!listResult.IsSuccess)
+        {
+            return ApiResult<CandidateProfileDisplay>.Failure(listResult.StatusCode, listResult.Problem, listResult.NetworkErrorMessage);
+        }
+
+        var existing = listResult.Value?.FirstOrDefault(p =>
+            string.Equals(p.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (existing != null)
+        {
+            return ApiResult<CandidateProfileDisplay>.Success(existing);
+        }
+
+        var safeOcdId = string.IsNullOrWhiteSpace(ocdId) ? "ocd-division/country:us" : ocdId.Trim();
+        return await CreateProfileAsync(new SaveCandidateProfileDto
+        {
+            Name = name.Trim(),
+            OcdId = safeOcdId,
+            Bio = string.IsNullOrWhiteSpace(bio) ? null : bio.Trim(),
+            WebsiteUrl = string.IsNullOrWhiteSpace(websiteUrl) ? null : websiteUrl.Trim()
+        });
+    }
+
+    private async Task<ApiResult<TResponse>> PostJsonAsync<TRequest, TResponse>(string url, TRequest payload, string actionDescription)
+    {
+        try
+        {
+            var json = JsonSerializer.Serialize(payload, _jsonOptions);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+            var response = await _httpClient.PostAsync(url, content);
+            if (response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync();
+                var value = JsonSerializer.Deserialize<TResponse>(body, _jsonOptions);
+                return value != null
+                    ? ApiResult<TResponse>.Success(value, response.StatusCode)
+                    : ApiResult<TResponse>.Failure(HttpStatusCode.InternalServerError, networkError: "Empty response from server.");
+            }
+
+            var problem = await TryReadProblemDetailsAsync(response);
+            return ApiResult<TResponse>.Failure(response.StatusCode, problem);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Network failure while {Action}.", actionDescription);
+            return ApiResult<TResponse>.Failure(HttpStatusCode.ServiceUnavailable, networkError: "Can't reach the API. Is it running?");
+        }
+        catch (OperationCanceledException ex)
+        {
+            _logger.LogError(ex, "Timeout while {Action}.", actionDescription);
+            return ApiResult<TResponse>.Failure(HttpStatusCode.RequestTimeout, networkError: "Can't reach the API. Is it running?");
         }
     }
 

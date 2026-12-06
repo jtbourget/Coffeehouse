@@ -57,10 +57,12 @@ public class GooglePlacesService
         }
 
         _logger.LogDebug("Querying Google Places details for placeId: {PlaceId}", placeId);
-        var url = $"https://places.googleapis.com/v1/places/{placeId}?fields=addressComponents";
+        var formattedPlaceId = placeId.StartsWith("places/", StringComparison.OrdinalIgnoreCase) ? placeId : $"places/{placeId}";
+        var url = $"https://places.googleapis.com/v1/{formattedPlaceId}";
         
         var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add("X-Goog-Api-Key", _apiKey);
+        request.Headers.Add("X-Goog-FieldMask", "addressComponents");
         
         var response = await _httpClient.SendAsync(request);
         response.EnsureSuccessStatusCode();

@@ -8,6 +8,6 @@ using Coffeehouse.Api.DTOs;
 /// </summary>
 public interface IAddressService
 {
-    Task<AddressResponseDto?> GetAddressAsync();
-    Task<AddressResponseDto> SaveAddressAsync(SaveAddressRequestDto request);
+    Task<AddressResponseDto?> GetAddressAsync(string? username = null);
+    Task<AddressResponseDto> SaveAddressAsync(SaveAddressRequestDto request, string? username = null);
 }

@@ -189,6 +189,20 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
             if (authenticationOptions.Enabled)
             {
                 policy.RequireAuthenticatedUser();
+                policy.RequireRole("Candidate", "Reviewer");
+            }
+            else
+            {
+                policy.RequireAssertion(_ => true);
+            }
+        });
+
+        options.AddPolicy("CandidateProfileReview", policy =>
+        {
+            if (authenticationOptions.Enabled)
+            {
+                policy.RequireAuthenticatedUser();
+                policy.RequireRole("Reviewer");
             }
             else
             {
@@ -235,13 +249,21 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     // --- HTTP Pipeline Configuration ---
     app.UseHttpLogging();
 
+    var webRootPath = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+    Directory.CreateDirectory(Path.Combine(webRootPath, "videos"));
+    app.Environment.WebRootPath = webRootPath;
+    app.UseStaticFiles();
+
     if (app.Environment.IsDevelopment())
     {
         app.MapOpenApi();
     }
 
     app.UseExceptionHandler();
-    app.UseHttpsRedirection();
+    if (!app.Environment.IsDevelopment())
+    {
+        app.UseHttpsRedirection();
+    }
 
     if (authenticationOptions.Enabled)
     {

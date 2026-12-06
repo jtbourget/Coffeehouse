@@ -13,13 +13,20 @@ public partial class AddressPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (BindingContext is AddressViewModel viewModel)
+        try
         {
-            await viewModel.InitializeAsync();
+            if (BindingContext is AddressViewModel viewModel)
+            {
+                await viewModel.InitializeAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error initializing AddressPage: {ex.Message}");
         }
     }
 
-    private void OnSearchTextChanged(object sender, TextChangedEventArgs e)
+    private void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
     {
         if (BindingContext is AddressViewModel viewModel)
         {

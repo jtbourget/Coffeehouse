@@ -28,6 +28,8 @@ public class JwtTokenService
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString("D")),
             new Claim(JwtRegisteredClaimNames.Name, user.Username),
+            new Claim(ClaimTypes.Name, user.Username),
+            new Claim(ClaimTypes.Role, user.Role),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("D")),
             new Claim(JwtRegisteredClaimNames.Iat, EpochSeconds(issuedAt).ToString(), ClaimValueTypes.Integer64),
         };
@@ -41,7 +43,7 @@ public class JwtTokenService
             signingCredentials: credentials);
 
         var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
-        return new LoginResult(tokenString, _options.AccessTokenMinutes * 60);
+        return new LoginResult(tokenString, _options.AccessTokenMinutes * 60, user.Role);
     }
 
     public static string GenerateRandomSigningKey()
@@ -52,5 +54,5 @@ public class JwtTokenService
 
     private static long EpochSeconds(DateTime time) => new DateTimeOffset(time).ToUnixTimeSeconds();
 
-    public record LoginResult(string Token, int ExpiresInSeconds);
+    public record LoginResult(string Token, int ExpiresInSeconds, string Role);
 }

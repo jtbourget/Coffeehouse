@@ -13,5 +13,12 @@ public class CandidateProfileResponseDto
     public string? WebsiteUrl { get; set; }
     public DateTime CreatedAt { get; set; }
     public bool IsVerified { get; set; }
+    public string VerificationStatus { get; set; } = "Unverified";
+    public string? VerificationEmail { get; set; }
+    public string? VerificationFilingId { get; set; }
+    public string? VerificationNotes { get; set; }
+    public DateTime? VerificationRequestedAt { get; set; }
+    public DateTime? VerifiedAt { get; set; }
+    public string? VerifiedBy { get; set; }
     public List<VideoResponseDto> Videos { get; set; } = new();
 }

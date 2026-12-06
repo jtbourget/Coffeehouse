@@ -16,7 +16,8 @@ public class AddressMapper : IAddressMapper
             Street = address.Street ?? string.Empty,
             City = address.City ?? string.Empty,
             State = address.State ?? string.Empty,
-            ZipCode = address.ZipCode ?? string.Empty
+            ZipCode = address.ZipCode ?? string.Empty,
+            Username = address.Username
         };
     }
 

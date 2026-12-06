@@ -28,5 +28,11 @@
 	</array>
 	<key>XSAppIconAssets</key>
 	<string>Assets.xcassets/appicon.appiconset</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Camera access is required to record candidate campaign videos.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Microphone access is required to record audio with campaign videos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Photo library access lets candidates choose existing campaign videos to upload.</string>
 </dict>
 </plist>

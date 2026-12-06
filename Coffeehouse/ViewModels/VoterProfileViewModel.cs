@@ -1,0 +1,343 @@
+using System.Collections.ObjectModel;
+using System.Windows.Input;
+using Coffeehouse.Models;
+using Coffeehouse.Services;
+using Coffeehouse.Views;
+
+namespace Coffeehouse.ViewModels;
+
+public class VoterProfileViewModel : ViewModelBase
+{
+    private readonly IApiService _apiService;
+    private readonly IAuthService _authService;
+    private string _username = string.Empty;
+    private string _role = "Voter";
+    private string _street = string.Empty;
+    private string _city = string.Empty;
+    private string _state = string.Empty;
+    private string _zipCode = string.Empty;
+    private string _searchText = string.Empty;
+    private string? _statusMessage;
+    private bool _isEditingAddress;
+    private bool _isCandidateOrReviewer;
+    private CancellationTokenSource? _searchCts;
+
+    public string Username
+    {
+        get => _username;
+        set { if (_username != value) { _username = value; OnPropertyChanged(); } }
+    }
+
+    public string Role
+    {
+        get => _role;
+        set { if (_role != value) { _role = value; OnPropertyChanged(); } }
+    }
+
+    public bool IsCandidateOrReviewer
+    {
+        get => _isCandidateOrReviewer;
+        set { if (_isCandidateOrReviewer != value) { _isCandidateOrReviewer = value; OnPropertyChanged(); } }
+    }
+
+    public string Street
+    {
+        get => _street;
+        set
+        {
+            if (_street != value)
+            {
+                _street = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasAddress));
+                OnPropertyChanged(nameof(HasNoAddress));
+                OnPropertyChanged(nameof(FormattedAddress));
+            }
+        }
+    }
+
+    public string City
+    {
+        get => _city;
+        set { if (_city != value) { _city = value; OnPropertyChanged(); OnPropertyChanged(nameof(FormattedAddress)); } }
+    }
+
+    public string State
+    {
+        get => _state;
+        set { if (_state != value) { _state = value; OnPropertyChanged(); OnPropertyChanged(nameof(FormattedAddress)); } }
+    }
+
+    public string ZipCode
+    {
+        get => _zipCode;
+        set { if (_zipCode != value) { _zipCode = value; OnPropertyChanged(); OnPropertyChanged(nameof(FormattedAddress)); } }
+    }
+
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (_searchText != value)
+            {
+                _searchText = value;
+                OnPropertyChanged();
+                _ = PerformSearchAsync(value);
+            }
+        }
+    }
+
+    public bool IsEditingAddress
+    {
+        get => _isEditingAddress;
+        set
+        {
+            if (_isEditingAddress != value)
+            {
+                _isEditingAddress = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsViewingAddress));
+                OnPropertyChanged(nameof(ToggleEditText));
+            }
+        }
+    }
+
+    public bool IsViewingAddress => !IsEditingAddress;
+    public string ToggleEditText => IsEditingAddress ? "Cancel Change" : (HasAddress ? "Change Address" : "Add Address");
+
+    public bool HasAddress => !string.IsNullOrWhiteSpace(Street);
+    public bool HasNoAddress => !HasAddress;
+    public string FormattedAddress => HasAddress
+        ? $"{Street}\n{City}, {State} {ZipCode}"
+        : "No address saved to your voter profile yet.";
+
+    public string? StatusMessage
+    {
+        get => _statusMessage;
+        set { if (_statusMessage != value) { _statusMessage = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasStatusMessage)); } }
+    }
+    public bool HasStatusMessage => !string.IsNullOrWhiteSpace(_statusMessage);
+
+    public ObservableCollection<AddressSuggestion> Suggestions { get; } = new();
+    public bool HasSuggestions => Suggestions.Count > 0;
+
+    public ICommand ToggleEditAddressCommand { get; }
+    public ICommand SaveAddressCommand { get; }
+    public ICommand SelectSuggestionCommand { get; }
+    public ICommand ViewBallotCommand { get; }
+    public ICommand OpenCandidatePortalCommand { get; }
+    public ICommand SwitchAccountCommand { get; }
+    public ICommand LogoutCommand { get; }
+
+    public VoterProfileViewModel(IApiService apiService, IAuthService authService)
+    {
+        _apiService = apiService;
+        _authService = authService;
+
+        ToggleEditAddressCommand = new Command(() =>
+        {
+            StatusMessage = null;
+            ErrorMessage = null;
+            IsEditingAddress = !IsEditingAddress;
+        });
+        SaveAddressCommand = new Command(async () => await SaveAddressAsync(), () => IsNotBusy);
+        SelectSuggestionCommand = new Command<AddressSuggestion>(async (s) => await SelectSuggestionAsync(s));
+        ViewBallotCommand = new Command(async () => await ViewBallotAsync());
+        OpenCandidatePortalCommand = new Command(async () => await OpenCandidatePortalAsync());
+        SwitchAccountCommand = new Command(async () => await SwitchAccountAsync());
+        LogoutCommand = new Command(async () => await LogoutAsync());
+    }
+
+    public async Task InitializeAsync()
+    {
+        if (!await _authService.IsLoggedInAsync())
+        {
+            if (Shell.Current != null)
+            {
+                await Shell.Current.GoToAsync("LoginPage");
+            }
+            return;
+        }
+
+        IsBusy = true;
+        ErrorMessage = null;
+
+        try
+        {
+            Username = await _authService.GetUsernameAsync() ?? "Voter";
+            Role = await _authService.GetRoleAsync() ?? "Voter";
+            IsCandidateOrReviewer = await _authService.IsCandidateOrReviewerAsync();
+
+            var address = await _apiService.GetAddressAsync();
+            if (address != null)
+            {
+                Street = address.Street;
+                City = address.City;
+                State = address.State;
+                ZipCode = address.ZipCode;
+            }
+            else
+            {
+                Street = string.Empty;
+                City = string.Empty;
+                State = string.Empty;
+                ZipCode = string.Empty;
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Could not load voter profile: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task PerformSearchAsync(string query)
+    {
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+
+        if (string.IsNullOrWhiteSpace(query) || query.Trim().Length < 3)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                Suggestions.Clear();
+                OnPropertyChanged(nameof(HasSuggestions));
+            });
+            return;
+        }
+
+        try
+        {
+            await Task.Delay(300, token);
+            if (token.IsCancellationRequested) return;
+
+            var results = await _apiService.GetAddressSuggestionsAsync(query);
+            if (token.IsCancellationRequested) return;
+
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                Suggestions.Clear();
+                if (results != null)
+                {
+                    foreach (var r in results) Suggestions.Add(r);
+                }
+                OnPropertyChanged(nameof(HasSuggestions));
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch
+        {
+        }
+    }
+
+    private async Task SelectSuggestionAsync(AddressSuggestion? suggestion)
+    {
+        if (suggestion == null) return;
+
+        try
+        {
+            var details = await _apiService.GetPlaceDetailsAsync(suggestion.PlaceId);
+            if (details != null)
+            {
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    Street = details.Street;
+                    City = details.City;
+                    State = details.State;
+                    ZipCode = details.ZipCode;
+                    _searchText = string.Empty;
+                    OnPropertyChanged(nameof(SearchText));
+                    Suggestions.Clear();
+                    OnPropertyChanged(nameof(HasSuggestions));
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Could not retrieve address details: {ex.Message}";
+        }
+    }
+
+    private async Task SaveAddressAsync()
+    {
+        if (IsBusy) return;
+
+        ErrorMessage = null;
+        StatusMessage = null;
+
+        if (string.IsNullOrWhiteSpace(Street) || string.IsNullOrWhiteSpace(City) ||
+            string.IsNullOrWhiteSpace(State) || string.IsNullOrWhiteSpace(ZipCode))
+        {
+            ErrorMessage = "Street, city, state, and ZIP code are all required.";
+            return;
+        }
+
+        IsBusy = true;
+        ((Command)SaveAddressCommand).ChangeCanExecute();
+
+        try
+        {
+            var saved = await _apiService.SaveAddressAsync(new UserAddress
+            {
+                Street = Street.Trim(),
+                City = City.Trim(),
+                State = State.Trim(),
+                ZipCode = ZipCode.Trim()
+            });
+
+            if (saved)
+            {
+                IsEditingAddress = false;
+                StatusMessage = $"Saved address to {Username}'s profile.";
+            }
+            else
+            {
+                ErrorMessage = "Failed to save address.";
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Failed to save address: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+            ((Command)SaveAddressCommand).ChangeCanExecute();
+        }
+    }
+
+    private async Task ViewBallotAsync()
+    {
+        if (!HasAddress || Shell.Current == null) return;
+        await Shell.Current.GoToAsync(nameof(ElectionsPage));
+    }
+
+    private async Task OpenCandidatePortalAsync()
+    {
+        if (Shell.Current == null) return;
+        await Shell.Current.GoToAsync(nameof(CandidateProfilesListPage));
+    }
+
+    private async Task SwitchAccountAsync()
+    {
+        if (Shell.Current == null) return;
+        await Shell.Current.GoToAsync(nameof(LoginPage));
+    }
+
+    private async Task LogoutAsync()
+    {
+        await _authService.LogoutAsync();
+        if (Shell.Current != null)
+        {
+            await Shell.Current.GoToAsync("..");
+        }
+    }
+}

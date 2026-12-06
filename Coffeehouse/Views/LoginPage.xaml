@@ -4,21 +4,51 @@
              xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
              x:Class="Coffeehouse.Views.LoginPage"
              x:DataType="vm:LoginViewModel"
-             Title="Log In">
+             Title="Account">
 
     <ScrollView>
-        <VerticalStackLayout Padding="30" Spacing="20" VerticalOptions="Center">
-            
-            <Label Text="Sign In"
+        <VerticalStackLayout Padding="28" Spacing="18" VerticalOptions="Center">
+
+            <Label Text="{Binding HeadingText}"
                    FontSize="28"
                    FontAttributes="Bold"
                    HorizontalOptions="Center" />
 
-            <Label Text="Sign in to create, update, or remove candidate profiles."
+            <Label Text="{Binding SubtitleText}"
                    FontSize="14"
                    TextColor="Gray"
                    HorizontalOptions="Center"
                    HorizontalTextAlignment="Center" />
+
+            <!-- Sign In / Create Account Mode Switch -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Text="Sign In"
+                        Command="{Binding SwitchToLoginCommand}"
+                        BackgroundColor="{StaticResource Secondary}"
+                        TextColor="{StaticResource Primary}"
+                        FontAttributes="Bold">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsLoginMode}" Value="True">
+                            <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                            <Setter Property="TextColor" Value="White" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button Grid.Column="1"
+                        Text="Create Account"
+                        Command="{Binding SwitchToRegisterCommand}"
+                        BackgroundColor="{StaticResource Secondary}"
+                        TextColor="{StaticResource Primary}"
+                        FontAttributes="Bold">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsRegisterMode}" Value="True">
+                            <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                            <Setter Property="TextColor" Value="White" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+            </Grid>
 
             <!-- Banner Message from redirect -->
             <Border BackgroundColor="#E8F0FE"
@@ -46,6 +76,39 @@
                        HorizontalOptions="Center" />
             </Border>
 
+            <!-- Account Type Selection (Registration) -->
+            <VerticalStackLayout Spacing="6" IsVisible="{Binding IsRegisterMode}">
+                <Label Text="Account Type" FontAttributes="Bold" FontSize="14" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button Grid.Column="0"
+                            Text="Voter"
+                            Command="{Binding SelectVoterRoleCommand}"
+                            BackgroundColor="{StaticResource Secondary}"
+                            TextColor="{StaticResource Primary}"
+                            FontAttributes="Bold">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsVoterRole}" Value="True">
+                                <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                <Setter Property="TextColor" Value="White" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                    <Button Grid.Column="1"
+                            Text="Candidate"
+                            Command="{Binding SelectCandidateRoleCommand}"
+                            BackgroundColor="{StaticResource Secondary}"
+                            TextColor="{StaticResource Primary}"
+                            FontAttributes="Bold">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsCandidateRole}" Value="True">
+                                <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                <Setter Property="TextColor" Value="White" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                </Grid>
+            </VerticalStackLayout>
+
             <!-- Username Field -->
             <VerticalStackLayout Spacing="6">
                 <Label Text="Username" FontAttributes="Bold" FontSize="14" />
@@ -60,13 +123,22 @@
                 <Entry Text="{Binding Password}"
                        Placeholder="Enter password"
                        IsPassword="True"
+                       ReturnType="Next" />
+            </VerticalStackLayout>
+
+            <!-- Confirm Password Field (Registration) -->
+            <VerticalStackLayout Spacing="6" IsVisible="{Binding IsRegisterMode}">
+                <Label Text="Confirm Password" FontAttributes="Bold" FontSize="14" />
+                <Entry Text="{Binding ConfirmPassword}"
+                       Placeholder="Re-enter password"
+                       IsPassword="True"
                        ReturnType="Done" />
             </VerticalStackLayout>
 
-            <!-- Login Button -->
-            <Button Text="Log In"
-                    Command="{Binding LoginCommand}"
-                    Margin="0,10,0,0"
+            <!-- Submit Button -->
+            <Button Text="{Binding SubmitButtonText}"
+                    Command="{Binding SubmitCommand}"
+                    Margin="0,6,0,0"
                     HeightRequest="50"
                     FontSize="16"
                     FontAttributes="Bold"

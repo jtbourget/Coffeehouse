@@ -22,6 +22,11 @@ namespace Coffeehouse.Models
         public string OfficeName { get; set; } = string.Empty;
 
         /// <summary>
+        /// Open Civic Data division identifier for this contest.
+        /// </summary>
+        public string OcdId { get; set; } = string.Empty;
+
+        /// <summary>
         /// The candidates running in this contest.
         /// </summary>
         public List<Candidate> Candidates { get; set; } = new();

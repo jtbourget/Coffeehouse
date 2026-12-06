@@ -17,6 +17,7 @@ namespace Coffeehouse.ViewModels
         private int _electionId;
         private Election? _currentElection;
         private bool _hasUserAddress;
+        private bool _isLoading;
 
         public int ElectionId
         {
@@ -30,6 +31,20 @@ namespace Coffeehouse.ViewModels
             set { if (_currentElection != value) { _currentElection = value; OnPropertyChanged(); } }
         }
 
+        public bool IsLoading
+        {
+            get => _isLoading;
+            set
+            {
+                if (_isLoading != value)
+                {
+                    _isLoading = value;
+                    OnPropertyChanged();
+                    NotifyVisibilityProperties();
+                }
+            }
+        }
+
         public bool HasUserAddress
         {
             get => _hasUserAddress;
@@ -39,12 +54,21 @@ namespace Coffeehouse.ViewModels
                 {
                     _hasUserAddress = value;
                     OnPropertyChanged();
-                    OnPropertyChanged(nameof(IsAddressMissing));
+                    NotifyVisibilityProperties();
                 }
             }
         }
 
-        public bool IsAddressMissing => !HasUserAddress;
+        public bool IsAddressMissing => !IsLoading && !HasUserAddress;
+        public bool HasElections => !IsLoading && HasUserAddress && Elections.Count > 0;
+        public bool ShowNoElections => !IsLoading && HasUserAddress && Elections.Count == 0;
+
+        private void NotifyVisibilityProperties()
+        {
+            OnPropertyChanged(nameof(IsAddressMissing));
+            OnPropertyChanged(nameof(HasElections));
+            OnPropertyChanged(nameof(ShowNoElections));
+        }
 
         private readonly IApiService _apiService;
         private readonly Microsoft.Extensions.Logging.ILogger<VotingListViewModel> _logger;
@@ -71,30 +95,46 @@ namespace Coffeehouse.ViewModels
         public async Task LoadElectionsAsync()
         {
             _logger.LogInformation("Loading upcoming elections for voting list.");
+            await MainThread.InvokeOnMainThreadAsync(() => IsLoading = true);
             try
             {
                 var address = await _apiService.GetAddressAsync();
-                HasUserAddress = address != null && !string.IsNullOrWhiteSpace(address.Street);
-                if (!HasUserAddress)
+                var hasAddress = address != null && !string.IsNullOrWhiteSpace(address.Street);
+                if (!hasAddress)
                 {
-                    Elections.Clear();
+                    await MainThread.InvokeOnMainThreadAsync(() =>
+                    {
+                        HasUserAddress = false;
+                        Elections.Clear();
+                        NotifyVisibilityProperties();
+                    });
                     _logger.LogInformation("No user address saved. Prompting user to enter address.");
                     return;
                 }
 
-                var elections = await _apiService.GetElectionsAsync();
-                Elections.Clear();
+                var elections = await _apiService.GetElectionsAsync() ?? new List<Election>();
                 var today = DateTime.Today;
                 var upcoming = elections
-                    .Where(e => e.ElectionDate.Date >= today)
-                    .OrderBy(e => e.ElectionDate);
+                    .Where(e => e != null && e.ElectionDate.Date >= today)
+                    .OrderBy(e => e.ElectionDate)
+                    .ToList();
 
-                foreach (var e in upcoming) Elections.Add(e);
+                await MainThread.InvokeOnMainThreadAsync(() =>
+                {
+                    HasUserAddress = true;
+                    Elections.Clear();
+                    foreach (var e in upcoming) Elections.Add(e);
+                    NotifyVisibilityProperties();
+                });
                 _logger.LogInformation("Loaded {Count} upcoming elections for voting list.", Elections.Count);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to load upcoming elections for voting list.");
+            }
+            finally
+            {
+                await MainThread.InvokeOnMainThreadAsync(() => IsLoading = false);
             }
         }
 

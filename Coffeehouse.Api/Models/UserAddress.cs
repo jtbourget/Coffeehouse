@@ -41,5 +41,12 @@ namespace Coffeehouse.Api.Models
         [Required]
         [MaxLength(20)]
         public string ZipCode { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Optional authenticated username this saved address belongs to.
+        /// Null represents an anonymous/shared local address.
+        /// </summary>
+        [MaxLength(100)]
+        public string? Username { get; set; }
     }
 }

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Coffeehouse.Api.Data;
 using Coffeehouse.Api.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -17,6 +18,63 @@ public class CivicController : ControllerBase
     private readonly Services.GeocodioService _civicService;
     private readonly Services.FecCandidateService _fecService;
     private readonly ILogger<CivicController> _logger;
+
+    private static readonly Dictionary<string, string> StateNameToCode = new(StringComparer.OrdinalIgnoreCase)
+    {
+        { "Alabama", "AL" }, { "Alaska", "AK" }, { "Arizona", "AZ" }, { "Arkansas", "AR" },
+        { "California", "CA" }, { "Colorado", "CO" }, { "Connecticut", "CT" }, { "Delaware", "DE" },
+        { "Florida", "FL" }, { "Georgia", "GA" }, { "Hawaii", "HI" }, { "Idaho", "ID" },
+        { "Illinois", "IL" }, { "Indiana", "IN" }, { "Iowa", "IA" }, { "Kansas", "KS" },
+        { "Kentucky", "KY" }, { "Louisiana", "LA" }, { "Maine", "ME" }, { "Maryland", "MD" },
+        { "Massachusetts", "MA" }, { "Michigan", "MI" }, { "Minnesota", "MN" }, { "Mississippi", "MS" },
+        { "Missouri", "MO" }, { "Montana", "MT" }, { "Nebraska", "NE" }, { "Nevada", "NV" },
+        { "New Hampshire", "NH" }, { "New Jersey", "NJ" }, { "New Mexico", "NM" }, { "New York", "NY" },
+        { "North Carolina", "NC" }, { "North Dakota", "ND" }, { "Ohio", "OH" }, { "Oklahoma", "OK" },
+        { "Oregon", "OR" }, { "Pennsylvania", "PA" }, { "Rhode Island", "RI" }, { "South Carolina", "SC" },
+        { "South Dakota", "SD" }, { "Tennessee", "TN" }, { "Texas", "TX" }, { "Utah", "UT" },
+        { "Vermont", "VT" }, { "Virginia", "VA" }, { "Washington", "WA" }, { "West Virginia", "WV" },
+        { "Wisconsin", "WI" }, { "Wyoming", "WY" }, { "District of Columbia", "DC" }, { "Puerto Rico", "PR" }
+    };
+
+    private static string? GetElectionState(Election election)
+    {
+        // 1. Check existing contests for state OCD-ID (e.g. ocd-division/country:us/state:al)
+        if (election.Contests != null && election.Contests.Count > 0)
+        {
+            foreach (var contest in election.Contests)
+            {
+                if (!string.IsNullOrEmpty(contest.OcdId))
+                {
+                    var stIdx = contest.OcdId.IndexOf("/state:", StringComparison.OrdinalIgnoreCase);
+                    if (stIdx >= 0)
+                    {
+                        var afterState = contest.OcdId.Substring(stIdx + 7);
+                        var slashIdx = afterState.IndexOf('/');
+                        var stateCode = slashIdx >= 0 ? afterState.Substring(0, slashIdx) : afterState;
+                        if (!string.IsNullOrWhiteSpace(stateCode))
+                        {
+                            return stateCode.Trim().ToUpperInvariant();
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Check election name for state full name (case-insensitive) or state code (case-sensitive)
+        if (!string.IsNullOrEmpty(election.Name))
+        {
+            foreach (var kvp in StateNameToCode)
+            {
+                if (System.Text.RegularExpressions.Regex.IsMatch(election.Name, $@"\b{System.Text.RegularExpressions.Regex.Escape(kvp.Key)}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ||
+                    System.Text.RegularExpressions.Regex.IsMatch(election.Name, $@"\b{System.Text.RegularExpressions.Regex.Escape(kvp.Value)}\b"))
+                {
+                    return kvp.Value;
+                }
+            }
+        }
+
+        return null;
+    }
 
     public CivicController(AppDbContext context, Services.GeocodioService civicService, Services.FecCandidateService fecService, ILogger<CivicController> logger)
     {
@@ -45,8 +103,24 @@ public class CivicController : ControllerBase
             .OrderBy(e => e.ElectionDate)
             .ToListAsync();
 
-        // 1. Get user address
-        var address = await _context.UserAddresses.OrderByDescending(a => a.Id).FirstOrDefaultAsync();
+        // 1. Get user address (prefer authenticated voter's saved address, fall back to anonymous address)
+        var username = User.Identity?.IsAuthenticated == true
+            ? User.FindFirst(ClaimTypes.Name)?.Value
+            : null;
+        UserAddress? address = null;
+        if (!string.IsNullOrWhiteSpace(username))
+        {
+            var lower = username.Trim().ToLowerInvariant();
+            address = await _context.UserAddresses
+                .Where(a => a.Username != null && a.Username.ToLower() == lower)
+                .OrderByDescending(a => a.Id)
+                .FirstOrDefaultAsync();
+        }
+        address ??= await _context.UserAddresses
+            .Where(a => a.Username == null)
+            .OrderByDescending(a => a.Id)
+            .FirstOrDefaultAsync()
+            ?? await _context.UserAddresses.OrderByDescending(a => a.Id).FirstOrDefaultAsync();
         if (address != null)
         {
             var addressString = $"{address.Street}, {address.City}, {address.State} {address.ZipCode}";
@@ -82,9 +156,48 @@ public class CivicController : ControllerBase
                 }
             }
 
+            if (string.IsNullOrEmpty(userState) && !string.IsNullOrWhiteSpace(address.State))
+            {
+                userState = address.State.Trim().ToUpperInvariant();
+            }
+
             if (string.IsNullOrEmpty(userState))
             {
                 userState = Services.GeocodioService.ExtractStateFromAddress(addressString);
+            }
+
+            if (!string.IsNullOrEmpty(userState) && StateNameToCode.TryGetValue(userState, out var mappedCode))
+            {
+                userState = mappedCode;
+            }
+
+            // Exclude elections that explicitly belong to other states
+            if (!string.IsNullOrEmpty(userState))
+            {
+                elections = elections.Where(e =>
+                {
+                    var electionState = GetElectionState(e);
+                    if (!string.IsNullOrEmpty(electionState))
+                    {
+                        return electionState.Equals(userState, StringComparison.OrdinalIgnoreCase);
+                    }
+                    return true;
+                }).ToList();
+
+                // If user's state has no upcoming election in the database, synthesize a state general election for 2028
+                if (elections.Count == 0)
+                {
+                    var stateFullName = StateNameToCode.FirstOrDefault(x => x.Value.Equals(userState, StringComparison.OrdinalIgnoreCase)).Key ?? userState;
+                    var dynamicElection = new Election
+                    {
+                        Name = $"2028 {stateFullName} General Election",
+                        ElectionDate = new DateTime(2028, 11, 7),
+                        VotingLocationName = $"Polling Location for {address.City}, {address.State}",
+                        VotingLocationAddress = $"{address.Street}, {address.City}, {address.State} {address.ZipCode}",
+                        Contests = new List<Contest>()
+                    };
+                    elections.Add(dynamicElection);
+                }
             }
 
             // 3. Ensure federal contests exist for the user's actual state and district
@@ -311,6 +424,7 @@ public class CivicController : ControllerBase
                     var profile = profilesList.FirstOrDefault(p => string.Equals(p.Name, cand.Name, StringComparison.OrdinalIgnoreCase));
                     if(profile != null)
                     {
+                        cand.IsVerified = profile.IsVerified;
                         if(string.IsNullOrEmpty(cand.Bio) && profile.Bio != null) cand.Bio = profile.Bio;
                         if(string.IsNullOrEmpty(cand.CampaignWebsite) && profile.WebsiteUrl != null) cand.CampaignWebsite = profile.WebsiteUrl;
                         if(cand.Videos != null && !cand.Videos.Any() && profile.Videos != null) cand.Videos = profile.Videos;

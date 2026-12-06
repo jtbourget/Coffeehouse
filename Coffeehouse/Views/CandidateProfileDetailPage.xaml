@@ -2,12 +2,14 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
+             xmlns:models="clr-namespace:Coffeehouse.Models"
              x:Class="Coffeehouse.Views.CandidateProfileDetailPage"
+             x:Name="ProfileDetailView"
              x:DataType="vm:CandidateProfileDetailViewModel"
              Title="Candidate Profile">
 
     <ScrollView>
-        <VerticalStackLayout Padding="24" Spacing="16">
+        <VerticalStackLayout Padding="20" Spacing="16">
 
             <!-- Error Banner -->
             <Border BackgroundColor="#FCE8E6"
@@ -22,10 +24,47 @@
                        HorizontalOptions="Center" />
             </Border>
 
-            <!-- Name and Status -->
-            <Label Text="{Binding Profile.Name}"
-                   FontSize="26"
-                   FontAttributes="Bold" />
+            <!-- Status / Success Banner -->
+            <Border BackgroundColor="#E6F4EA"
+                    Stroke="#1E8E3E"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 8"
+                    Padding="12"
+                    IsVisible="{Binding HasStatusMessage}">
+                <Label Text="{Binding StatusMessage}"
+                       TextColor="#137333"
+                       FontSize="14"
+                       HorizontalOptions="Center" />
+            </Border>
+
+            <!-- Name & Verification Badge -->
+            <VerticalStackLayout Spacing="6">
+                <Label Text="{Binding Profile.Name}"
+                       FontSize="26"
+                       FontAttributes="Bold" />
+
+                <Border StrokeThickness="0"
+                        StrokeShape="RoundRectangle 8"
+                        Padding="10,5"
+                        HorizontalOptions="Start"
+                        BackgroundColor="{AppThemeBinding Light=#E8F0FE, Dark=#243447}">
+                    <Border.Triggers>
+                        <DataTrigger TargetType="Border" Binding="{Binding IsVerified}" Value="True">
+                            <Setter Property="BackgroundColor" Value="#E6F4EA" />
+                        </DataTrigger>
+                    </Border.Triggers>
+                    <Label Text="{Binding Profile.FormattedStatus}"
+                           FontSize="13"
+                           FontAttributes="Bold"
+                           TextColor="#1967D2">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsVerified}" Value="True">
+                                <Setter Property="TextColor" Value="#137333" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+                </Border>
+            </VerticalStackLayout>
 
             <!-- OCD ID / District Identifier -->
             <VerticalStackLayout Spacing="4">
@@ -33,16 +72,8 @@
                 <Label Text="{Binding Profile.OcdId}" FontSize="15" />
             </VerticalStackLayout>
 
-            <!-- Verification Status -->
-            <VerticalStackLayout Spacing="4">
-                <Label Text="Status" FontSize="12" TextColor="Gray" FontAttributes="Bold" />
-                <Label Text="{Binding Profile.FormattedStatus}"
-                       FontSize="15"
-                       TextColor="{AppThemeBinding Light=#1967D2, Dark=#8AB4F8}" />
-            </VerticalStackLayout>
-
             <!-- Bio -->
-            <VerticalStackLayout Spacing="4" Margin="0,8,0,0">
+            <VerticalStackLayout Spacing="4">
                 <Label Text="Biography &amp; Platform" FontSize="16" FontAttributes="Bold" />
                 <Label Text="{Binding Profile.Bio}" FontSize="14" LineHeight="1.3" />
             </VerticalStackLayout>
@@ -50,10 +81,164 @@
             <!-- Website Button -->
             <Button Text="Visit Campaign Website"
                     Command="{Binding OpenWebsiteCommand}"
-                    Margin="0,8,0,0"
-                    IsVisible="{Binding Profile.WebsiteUrl, Converter={x:Null}}" />
+                    IsVisible="{Binding HasWebsite}" />
 
+            <!-- Profile Edit/Delete Actions -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Button Grid.Column="0"
+                        Text="Edit Profile"
+                        Command="{Binding EditCommand}"
+                        BackgroundColor="{StaticResource Secondary}"
+                        TextColor="{StaticResource Primary}"
+                        FontAttributes="Bold" />
+                <Button Grid.Column="1"
+                        Text="Delete Profile"
+                        Command="{Binding DeleteCommand}"
+                        BackgroundColor="#FCE8E6"
+                        TextColor="#D93025"
+                        FontAttributes="Bold" />
+            </Grid>
 
+            <!-- Verification Section -->
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="{AppThemeBinding Light=#E0E0E0, Dark=#444444}"
+                    StrokeThickness="1"
+                    BackgroundColor="{AppThemeBinding Light=White, Dark=#242424}"
+                    Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Candidate Verification" FontSize="18" FontAttributes="Bold" />
+
+                    <VerticalStackLayout Spacing="4" IsVisible="{Binding HasVerificationDetails}">
+                        <Label Text="{Binding Profile.VerificationEmail, StringFormat='Email: {0}'}" FontSize="13" TextColor="Gray" />
+                        <Label Text="{Binding Profile.VerificationFilingId, StringFormat='Filing ID: {0}'}" FontSize="13" TextColor="Gray" />
+                        <Label Text="{Binding Profile.VerificationNotes, StringFormat='Notes: {0}'}" FontSize="13" TextColor="Gray" />
+                    </VerticalStackLayout>
+
+                    <Button Text="Apply for Verification"
+                            Command="{Binding ApplyVerificationCommand}"
+                            IsVisible="{Binding ShowApplyVerification}"
+                            BackgroundColor="{StaticResource Primary}"
+                            TextColor="White"
+                            FontAttributes="Bold" />
+
+                    <!-- Reviewer Panel (visible to instructor role) -->
+                    <VerticalStackLayout Spacing="8"
+                                         IsVisible="{Binding ShowReviewerPanel}"
+                                         Margin="0,8,0,0">
+                        <BoxView HeightRequest="1" Color="#DDDDDD" />
+                        <Label Text="Reviewer Decision" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
+                        <Entry Text="{Binding ReviewNotes}"
+                               Placeholder="Optional approval note or required rejection reason..." />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Button Grid.Column="0"
+                                    Text="✓ Approve"
+                                    Command="{Binding ApproveVerificationCommand}"
+                                    BackgroundColor="#1E8E3E"
+                                    TextColor="White"
+                                    FontAttributes="Bold" />
+                            <Button Grid.Column="1"
+                                    Text="✕ Reject"
+                                    Command="{Binding RejectVerificationCommand}"
+                                    BackgroundColor="#D93025"
+                                    TextColor="White"
+                                    FontAttributes="Bold" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Campaign Videos Section -->
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="{AppThemeBinding Light=#E0E0E0, Dark=#444444}"
+                    StrokeThickness="1"
+                    BackgroundColor="{AppThemeBinding Light=White, Dark=#242424}"
+                    Padding="16">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Campaign Videos" FontSize="18" FontAttributes="Bold" />
+
+                    <!-- Locked state when unverified -->
+                    <Border BackgroundColor="{AppThemeBinding Light=#FFF8E1, Dark=#332B14}"
+                            Stroke="#F9AB00"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 8"
+                            Padding="12"
+                            IsVisible="{Binding IsNotVerified}">
+                        <Label Text="Complete candidate verification above to unlock video recording and uploads."
+                               FontSize="13"
+                               TextColor="{AppThemeBinding Light=#8D5D00, Dark=#FDD663}" />
+                    </Border>
+
+                    <!-- Record / Upload Controls (unlocked when verified) -->
+                    <VerticalStackLayout Spacing="10" IsVisible="{Binding IsVerified}">
+                        <Entry Text="{Binding VideoTitle}"
+                               Placeholder="Video title (e.g. Why I'm Running)" />
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Button Grid.Column="0"
+                                    Text="🎥 Record Video"
+                                    Command="{Binding RecordVideoCommand}"
+                                    BackgroundColor="{StaticResource Primary}"
+                                    TextColor="White"
+                                    FontAttributes="Bold"
+                                    IsEnabled="{Binding IsNotBusy}" />
+                            <Button Grid.Column="1"
+                                    Text="📁 Choose Video"
+                                    Command="{Binding PickVideoCommand}"
+                                    BackgroundColor="{StaticResource Secondary}"
+                                    TextColor="{StaticResource Primary}"
+                                    FontAttributes="Bold"
+                                    IsEnabled="{Binding IsNotBusy}" />
+                        </Grid>
+
+                        <Label Text="Or link a hosted video URL:" FontSize="12" TextColor="Gray" Margin="0,4,0,0" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Entry Grid.Column="0"
+                                   Text="{Binding VideoUrl}"
+                                   Placeholder="https://..."
+                                   Keyboard="Url" />
+                            <Button Grid.Column="1"
+                                    Text="Add URL"
+                                    Command="{Binding AddVideoUrlCommand}"
+                                    IsEnabled="{Binding IsNotBusy}" />
+                        </Grid>
+                    </VerticalStackLayout>
+
+                    <Label Text="No videos uploaded yet."
+                           FontAttributes="Italic"
+                           TextColor="Gray"
+                           IsVisible="{Binding HasNoVideos}" />
+
+                    <!-- Existing Videos -->
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Profile.Videos}"
+                                         IsVisible="{Binding HasVideos}"
+                                         Spacing="10">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:Video">
+                                <Border StrokeShape="RoundRectangle 10"
+                                        Stroke="#E0E0E0"
+                                        StrokeThickness="1"
+                                        Padding="12"
+                                        BackgroundColor="{AppThemeBinding Light=#FAFAFA, Dark=#2E2E2E}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                            <Label Text="{Binding Title}" FontSize="15" FontAttributes="Bold" />
+                                            <Label Text="{Binding UploadedAt, StringFormat='{0:MMM dd, yyyy}'}" FontSize="12" TextColor="Gray" />
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="1"
+                                                x:DataType="{x:Null}"
+                                                Text="▶ Watch"
+                                                Command="{Binding BindingContext.PlayVideoCommand, Source={x:Reference ProfileDetailView}}"
+                                                CommandParameter="{Binding .}"
+                                                BackgroundColor="{StaticResource Primary}"
+                                                TextColor="White"
+                                                Padding="12,6" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
 
             <ActivityIndicator IsRunning="{Binding IsBusy}"
                                IsVisible="{Binding IsBusy}"

@@ -4,25 +4,36 @@
              xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
              xmlns:models="clr-namespace:Coffeehouse.Models"
              x:Class="Coffeehouse.Views.CandidateProfilesListPage"
+             x:Name="ProfilesListView"
              x:DataType="vm:CandidateProfilesListViewModel"
              Title="Candidate Profiles">
 
     <Grid RowDefinitions="Auto,Auto,*" Padding="16" RowSpacing="12">
         
-        <!-- Header Controls: Auth -->
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <!-- Header Controls: Auth & Add -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <Label Grid.Column="0"
                    Text="Candidate Profiles"
-                   FontSize="24"
+                   FontSize="22"
                    FontAttributes="Bold"
                    VerticalOptions="Center" />
 
             <Button Grid.Column="1"
+                    Text="+ Add"
+                    Command="{Binding AddProfileCommand}"
+                    BackgroundColor="{StaticResource Secondary}"
+                    TextColor="{StaticResource Primary}"
+                    FontAttributes="Bold"
+                    FontSize="14"
+                    HeightRequest="40"
+                    Padding="12,0" />
+
+            <Button Grid.Column="2"
                     Text="{Binding AuthButtonText}"
                     Command="{Binding AuthActionCommand}"
                     FontSize="14"
                     HeightRequest="40"
-                    Padding="14,0" />
+                    Padding="12,0" />
         </Grid>
 
         <!-- Search Bar -->
@@ -67,8 +78,9 @@
                                     BackgroundColor="{AppThemeBinding Light=White, Dark=#2C2C2C}">
                                 
                                 <Border.GestureRecognizers>
-                                    <TapGestureRecognizer 
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:CandidateProfilesListViewModel}}, Path=SelectProfileCommand}"
+                                    <TapGestureRecognizer
+                                        x:DataType="{x:Null}"
+                                        Command="{Binding BindingContext.SelectProfileCommand, Source={x:Reference ProfilesListView}}"
                                         CommandParameter="{Binding .}" />
                                 </Border.GestureRecognizers>
 
@@ -77,6 +89,16 @@
                                         <Label Text="{Binding Name}"
                                                FontSize="18"
                                                FontAttributes="Bold" />
+                                        <Label Text="{Binding FormattedStatus}"
+                                               FontSize="12"
+                                               FontAttributes="Bold"
+                                               TextColor="#1967D2">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsVerified}" Value="True">
+                                                    <Setter Property="TextColor" Value="#137333" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
                                         <Label Text="{Binding OcdId}"
                                                FontSize="13"
                                                TextColor="Gray" />

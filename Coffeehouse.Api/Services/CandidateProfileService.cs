@@ -123,9 +123,103 @@ public class CandidateProfileService : ICandidateProfileService
         return ServiceOutcome<bool>.Success(deleted);
     }
 
+    public async Task<ServiceOutcome<CandidateProfileResponseDto>> RequestVerificationAsync(int id, RequestVerificationDto request)
+    {
+        var existing = await _repository.GetProfileAsync(id);
+        if (existing == null)
+        {
+            _logger.LogWarning("RequestVerification failed: Candidate profile with ID {Id} was not found.", id);
+            return ServiceOutcome<CandidateProfileResponseDto>.NotFound($"Candidate profile with ID {id} was not found.");
+        }
+
+        if (existing.IsVerified)
+        {
+            return ServiceOutcome<CandidateProfileResponseDto>.InvalidInput("This candidate profile is already verified.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.VerificationEmail))
+        {
+            return ServiceOutcome<CandidateProfileResponseDto>.InvalidInput("Official or campaign email is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.VerificationFilingId))
+        {
+            return ServiceOutcome<CandidateProfileResponseDto>.InvalidInput("Filing or candidate ID is required.");
+        }
+
+        var updated = await _repository.SubmitVerificationRequestAsync(
+            id,
+            request.VerificationEmail.Trim(),
+            request.VerificationFilingId.Trim(),
+            string.IsNullOrWhiteSpace(request.VerificationNotes) ? null : request.VerificationNotes.Trim());
+
+        if (updated == null)
+        {
+            return ServiceOutcome<CandidateProfileResponseDto>.NotFound($"Candidate profile with ID {id} was not found.");
+        }
+
+        _logger.LogInformation("Verification requested for candidate profile ID {Id}.", id);
+        return ServiceOutcome<CandidateProfileResponseDto>.Success(_mapper.ToDto(updated));
+    }
+
+    public async Task<ServiceOutcome<CandidateProfileResponseDto>> ReviewVerificationAsync(int id, ReviewVerificationDto request, string reviewedBy)
+    {
+        var existing = await _repository.GetProfileAsync(id);
+        if (existing == null)
+        {
+            _logger.LogWarning("ReviewVerification failed: Candidate profile with ID {Id} was not found.", id);
+            return ServiceOutcome<CandidateProfileResponseDto>.NotFound($"Candidate profile with ID {id} was not found.");
+        }
+
+        if (!request.Approve && string.IsNullOrWhiteSpace(request.Notes))
+        {
+            return ServiceOutcome<CandidateProfileResponseDto>.InvalidInput("Please provide a reason when rejecting a verification request.");
+        }
+
+        var reviewer = string.IsNullOrWhiteSpace(reviewedBy) ? "reviewer" : reviewedBy.Trim();
+        var notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
+        var updated = await _repository.ReviewVerificationAsync(id, request.Approve, notes, reviewer);
+        if (updated == null)
+        {
+            return ServiceOutcome<CandidateProfileResponseDto>.NotFound($"Candidate profile with ID {id} was not found.");
+        }
+
+        _logger.LogInformation("Verification {Decision} for candidate profile ID {Id} by {Reviewer}.",
+            request.Approve ? "approved" : "rejected", id, reviewer);
+        return ServiceOutcome<CandidateProfileResponseDto>.Success(_mapper.ToDto(updated));
+    }
+
     public async Task<ServiceOutcome<VideoResponseDto>> AddVideoAsync(int id, SaveVideoRequestDto request)
     {
-        var video = _mapper.ToEntity(request);
+        var profile = await _repository.GetProfileAsync(id);
+        if (profile == null)
+        {
+            _logger.LogWarning("AddVideo failed: Candidate profile with ID {Id} was not found.", id);
+            return ServiceOutcome<VideoResponseDto>.NotFound($"Candidate profile with ID {id} was not found.");
+        }
+
+        if (!profile.IsVerified)
+        {
+            _logger.LogWarning("AddVideo denied: Candidate profile ID {Id} is not verified.", id);
+            return ServiceOutcome<VideoResponseDto>.Forbidden("Only verified candidates can add or upload videos. Complete verification first.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Title))
+        {
+            return ServiceOutcome<VideoResponseDto>.InvalidInput("Video title is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.VideoUrl))
+        {
+            return ServiceOutcome<VideoResponseDto>.InvalidInput("Video URL is required.");
+        }
+
+        var video = _mapper.ToEntity(new SaveVideoRequestDto
+        {
+            Title = request.Title.Trim(),
+            VideoUrl = request.VideoUrl.Trim()
+        });
+
         var addedVideo = await _repository.AddVideoAsync(id, video);
         if (addedVideo == null)
         {

@@ -45,7 +45,7 @@ namespace Coffeehouse
             var candidateHttpBuilder = builder.Services.AddHttpClient<ICandidateProfileApiClient, CandidateProfileApiClient>(client =>
             {
                 client.BaseAddress = baseUri;
-                client.Timeout = ApiSettings.RequestTimeout;
+                client.Timeout = ApiSettings.UploadTimeout;
             }).AddHttpMessageHandler<AuthTokenHandler>();
 
             // Legacy CoffeehouseApi client for ballot and address features
@@ -53,7 +53,7 @@ namespace Coffeehouse
             {
                 client.BaseAddress = baseUri;
                 client.Timeout = ApiSettings.RequestTimeout;
-            });
+            }).AddHttpMessageHandler<AuthTokenHandler>();
 
 #if DEBUG
             authHttpBuilder.ConfigurePrimaryHttpMessageHandler(() => new DevCertificateHandler());
@@ -75,6 +75,9 @@ namespace Coffeehouse
             builder.Services.AddTransient<CandidateProfilesListViewModel>();
             builder.Services.AddTransient<CandidateProfileDetailViewModel>();
             builder.Services.AddTransient<CandidateProfileEditViewModel>();
+            builder.Services.AddTransient<CandidateVerificationViewModel>();
+            builder.Services.AddTransient<VideoPlayerViewModel>();
+            builder.Services.AddTransient<VoterProfileViewModel>();
 
             // --- Pages ---
             builder.Services.AddTransient<MainPage>();
@@ -90,6 +93,9 @@ namespace Coffeehouse
             builder.Services.AddTransient<CandidateProfilesListPage>();
             builder.Services.AddTransient<CandidateProfileDetailPage>();
             builder.Services.AddTransient<CandidateProfileEditPage>();
+            builder.Services.AddTransient<CandidateVerificationPage>();
+            builder.Services.AddTransient<VideoPlayerPage>();
+            builder.Services.AddTransient<VoterProfilePage>();
 
             return builder.Build();
         }

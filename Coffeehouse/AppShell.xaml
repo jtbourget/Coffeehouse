@@ -10,13 +10,11 @@
     <TabBar>
         <Tab Title="Address" Icon="home.png">
             <ShellContent
-                Title="Address"
                 ContentTemplate="{DataTemplate views:AddressPage}"
                 Route="AddressPage" />
         </Tab>
         <Tab Title="Voting List" Icon="ballot.png">
             <ShellContent
-                Title="Voting List"
                 ContentTemplate="{DataTemplate views:VotingListPage}"
                 Route="VotingListPage" />
         </Tab>

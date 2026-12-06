@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
+             xmlns:models="clr-namespace:Coffeehouse.Models"
+             x:Class="Coffeehouse.Views.VoterProfilePage"
+             x:Name="VoterProfileView"
+             x:DataType="vm:VoterProfileViewModel"
+             Title="My Profile">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+
+            <!-- Error Banner -->
+            <Border BackgroundColor="#FCE8E6"
+                    Stroke="#D93025"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 8"
+                    Padding="12"
+                    IsVisible="{Binding HasError}">
+                <Label Text="{Binding ErrorMessage}"
+                       TextColor="#D93025"
+                       FontSize="14"
+                       HorizontalOptions="Center" />
+            </Border>
+
+            <!-- Status Banner -->
+            <Border BackgroundColor="#E6F4EA"
+                    Stroke="#1E8E3E"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 8"
+                    Padding="12"
+                    IsVisible="{Binding HasStatusMessage}">
+                <Label Text="{Binding StatusMessage}"
+                       TextColor="#137333"
+                       FontSize="14"
+                       HorizontalOptions="Center" />
+            </Border>
+
+            <!-- Account Card -->
+            <Border StrokeShape="RoundRectangle 12"
+                    StrokeThickness="0"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark=#2C241B}"
+                    Padding="18">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <Border Grid.Column="0"
+                            WidthRequest="52"
+                            HeightRequest="52"
+                            StrokeShape="RoundRectangle 26"
+                            StrokeThickness="0"
+                            BackgroundColor="{StaticResource Primary}"
+                            VerticalOptions="Center">
+                        <Label Text="👤"
+                               FontSize="24"
+                               TextColor="White"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                        <Label Text="{Binding Username}"
+                               FontSize="20"
+                               FontAttributes="Bold" />
+                        <Label Text="{Binding Role, StringFormat='Account Type: {0}'}"
+                               FontSize="13"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource Primary}" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+
+            <!-- Saved Address Card -->
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="{AppThemeBinding Light=#E0E0E0, Dark=#444444}"
+                    StrokeThickness="1"
+                    BackgroundColor="{AppThemeBinding Light=White, Dark=#242424}"
+                    Padding="18">
+                <VerticalStackLayout Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Grid.Column="0"
+                               Text="Registered Voter Address"
+                               FontSize="17"
+                               FontAttributes="Bold"
+                               VerticalOptions="Center" />
+                        <Button Grid.Column="1"
+                                Text="{Binding ToggleEditText}"
+                                Command="{Binding ToggleEditAddressCommand}"
+                                BackgroundColor="{StaticResource Secondary}"
+                                TextColor="{StaticResource Primary}"
+                                FontAttributes="Bold"
+                                FontSize="12"
+                                Padding="10,6" />
+                    </Grid>
+
+                    <!-- View Current Address -->
+                    <VerticalStackLayout IsVisible="{Binding IsViewingAddress}" Spacing="8">
+                        <Label Text="{Binding FormattedAddress}"
+                               FontSize="15"
+                               LineHeight="1.35" />
+
+                        <Button Text="View My Localized Ballot"
+                                Command="{Binding ViewBallotCommand}"
+                                IsVisible="{Binding HasAddress}"
+                                BackgroundColor="{StaticResource Primary}"
+                                TextColor="White"
+                                FontAttributes="Bold"
+                                Margin="0,6,0,0" />
+                    </VerticalStackLayout>
+
+                    <!-- Edit / Change Address Form -->
+                    <VerticalStackLayout IsVisible="{Binding IsEditingAddress}" Spacing="10">
+                        <Border StrokeShape="RoundRectangle 8"
+                                Stroke="{AppThemeBinding Light=#ccc, Dark=#444}"
+                                BackgroundColor="{AppThemeBinding Light=#FAFAFA, Dark=#1E1E1E}"
+                                Padding="2">
+                            <SearchBar Text="{Binding SearchText}"
+                                       Placeholder="Search to autofill address..."
+                                       BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Border IsVisible="{Binding HasSuggestions}"
+                                StrokeShape="RoundRectangle 8"
+                                Stroke="{AppThemeBinding Light=#ccc, Dark=#444}"
+                                BackgroundColor="{AppThemeBinding Light=White, Dark=#222}"
+                                HeightRequest="150">
+                            <CollectionView ItemsSource="{Binding Suggestions}" SelectionMode="None">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate x:DataType="models:AddressSuggestion">
+                                        <Grid Padding="12">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer
+                                                    x:DataType="{x:Null}"
+                                                    Command="{Binding BindingContext.SelectSuggestionCommand, Source={x:Reference VoterProfileView}}"
+                                                    CommandParameter="{Binding .}" />
+                                            </Grid.GestureRecognizers>
+                                            <Label Text="{Binding Description}" FontSize="14" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                        </Border>
+
+                        <Entry Text="{Binding Street}" Placeholder="Street Address" />
+                        <Entry Text="{Binding City}" Placeholder="City" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Entry Grid.Column="0" Text="{Binding State}" Placeholder="State (e.g. WI)" />
+                            <Entry Grid.Column="1" Text="{Binding ZipCode}" Placeholder="ZIP Code" Keyboard="Numeric" />
+                        </Grid>
+
+                        <Button Text="Save Address to Profile"
+                                Command="{Binding SaveAddressCommand}"
+                                BackgroundColor="{StaticResource Primary}"
+                                TextColor="White"
+                                FontAttributes="Bold"
+                                IsEnabled="{Binding IsNotBusy}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Candidate Tools (Candidate/Reviewer only) -->
+            <Button Text="Candidate Profiles &amp; Verification"
+                    Command="{Binding OpenCandidatePortalCommand}"
+                    IsVisible="{Binding IsCandidateOrReviewer}"
+                    BackgroundColor="{StaticResource Secondary}"
+                    TextColor="{StaticResource Primary}"
+                    FontAttributes="Bold" />
+
+            <!-- Account Actions -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Button Grid.Column="0"
+                        Text="Switch Account"
+                        Command="{Binding SwitchAccountCommand}"
+                        BackgroundColor="{StaticResource Secondary}"
+                        TextColor="{StaticResource Primary}"
+                        FontAttributes="Bold" />
+                <Button Grid.Column="1"
+                        Text="Log Out"
+                        Command="{Binding LogoutCommand}"
+                        BackgroundColor="#FCE8E6"
+                        TextColor="#D93025"
+                        FontAttributes="Bold" />
+            </Grid>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               HorizontalOptions="Center" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
