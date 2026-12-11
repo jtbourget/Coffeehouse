@@ -71,6 +71,7 @@ namespace Coffeehouse.ViewModels
 
         private readonly IApiService _apiService;
         private readonly IAuthService _authService;
+        private readonly INotificationCenterService _notificationCenter;
         private readonly Microsoft.Extensions.Logging.ILogger<AddressViewModel> _logger;
         private string _searchText = string.Empty;
         private CancellationTokenSource? _searchCts;
@@ -78,6 +79,9 @@ namespace Coffeehouse.ViewModels
         private bool _isLoggedIn;
         private string? _currentUsername;
         private string? _currentRole;
+        private int _unreadNotificationCount;
+        private string? _latestNotificationTitle;
+        private string? _latestNotificationMessage;
         
         public string SearchText
         {
@@ -120,6 +124,37 @@ namespace Coffeehouse.ViewModels
         public ICommand PerformSearchCommand { get; }
         public ICommand OpenProfileCommand { get; }
         public ICommand SaveAddressCommand { get; }
+        public ICommand OpenNotificationsCommand { get; }
+
+        public int UnreadNotificationCount
+        {
+            get => _unreadNotificationCount;
+            set
+            {
+                if (_unreadNotificationCount != value)
+                {
+                    _unreadNotificationCount = value;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(HasUnreadNotifications));
+                    OnPropertyChanged(nameof(UnreadBadgeText));
+                }
+            }
+        }
+
+        public bool HasUnreadNotifications => UnreadNotificationCount > 0;
+        public string UnreadBadgeText => UnreadNotificationCount > 9 ? "9+" : UnreadNotificationCount.ToString();
+
+        public string? LatestNotificationTitle
+        {
+            get => _latestNotificationTitle;
+            set { if (_latestNotificationTitle != value) { _latestNotificationTitle = value; OnPropertyChanged(); } }
+        }
+
+        public string? LatestNotificationMessage
+        {
+            get => _latestNotificationMessage;
+            set { if (_latestNotificationMessage != value) { _latestNotificationMessage = value; OnPropertyChanged(); } }
+        }
 
         public bool IsLoggedIn
         {
@@ -173,16 +208,19 @@ namespace Coffeehouse.ViewModels
         public AddressViewModel(
             IApiService apiService,
             IAuthService authService,
+            INotificationCenterService notificationCenter,
             Microsoft.Extensions.Logging.ILogger<AddressViewModel> logger)
         {
             _apiService = apiService;
             _authService = authService;
+            _notificationCenter = notificationCenter;
             _logger = logger;
             FindBallotCommand = new Command(async () => await FindBallotAsync());
             SelectSuggestionCommand = new Command<AddressSuggestion>(async (s) => await SelectSuggestionAsync(s));
             PerformSearchCommand = new Command<string>(async (q) => await PerformSearchAsync(q ?? SearchText));
             OpenProfileCommand = new Command(async () => await OpenProfileAsync());
             SaveAddressCommand = new Command(async () => await SaveAddressOnlyAsync());
+            OpenNotificationsCommand = new Command(async () => await OpenNotificationsAsync());
         }
 
         public async Task InitializeAsync()
@@ -211,6 +249,25 @@ namespace Coffeehouse.ViewModels
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Could not load saved address on initialization.");
+            }
+
+            await RefreshNotificationsAsync();
+        }
+
+        private async Task RefreshNotificationsAsync()
+        {
+            var feed = await _notificationCenter.RefreshAsync(notifyNewOnDevice: true);
+            UnreadNotificationCount = feed.UnreadCount;
+            var latestUnread = feed.Notifications.FirstOrDefault(n => !n.IsRead);
+            LatestNotificationTitle = latestUnread?.Title;
+            LatestNotificationMessage = latestUnread?.Message;
+        }
+
+        private async Task OpenNotificationsAsync()
+        {
+            if (Shell.Current != null)
+            {
+                await Shell.Current.GoToAsync(nameof(NotificationsPage));
             }
         }
 
@@ -272,6 +329,7 @@ namespace Coffeehouse.ViewModels
                             ? $"{CurrentUsername}'s voter profile"
                             : "your session";
                         await Shell.Current.DisplayAlertAsync("Address Saved", $"Address saved to {target}.", "OK");
+                        await RefreshNotificationsAsync();
                     }
                     else
                     {

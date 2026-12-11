@@ -2,6 +2,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Coffeehouse.Services;
 
+/// <summary>
+/// Persists JWT bearer tokens and user identity claims using MAUI <see cref="SecureStorage"/> with in-memory fallback.
+/// </summary>
 public class SecureTokenStore : ITokenStore
 {
     private const string TokenKey = "auth_access_token";
@@ -15,6 +18,9 @@ public class SecureTokenStore : ITokenStore
     private string? _inMemoryUsername;
     private string? _inMemoryRole;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="SecureTokenStore"/>.
+    /// </summary>
     public SecureTokenStore(ILogger<SecureTokenStore> logger)
     {
         _logger = logger;

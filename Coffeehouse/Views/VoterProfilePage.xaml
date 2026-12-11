@@ -156,6 +156,13 @@
                 </VerticalStackLayout>
             </Border>
 
+            <!-- Notifications Button -->
+            <Button Text="{Binding NotificationsButtonText}"
+                    Command="{Binding OpenNotificationsCommand}"
+                    BackgroundColor="{AppThemeBinding Light=#FFF4E5, Dark=#2E2316}"
+                    TextColor="{StaticResource Primary}"
+                    FontAttributes="Bold" />
+
             <!-- Candidate Tools (Candidate/Reviewer only) -->
             <Button Text="Candidate Profiles &amp; Verification"
                     Command="{Binding OpenCandidatePortalCommand}"

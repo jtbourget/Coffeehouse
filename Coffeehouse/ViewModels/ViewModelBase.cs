@@ -3,6 +3,9 @@ using System.Runtime.CompilerServices;
 
 namespace Coffeehouse.ViewModels;
 
+/// <summary>
+/// Base class for MAUI view models providing <see cref="INotifyPropertyChanged"/> and shared busy/error state.
+/// </summary>
 public abstract class ViewModelBase : INotifyPropertyChanged
 {
     private bool _isBusy;

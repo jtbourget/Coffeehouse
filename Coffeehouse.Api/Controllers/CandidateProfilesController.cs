@@ -119,7 +119,7 @@ public class CandidateProfilesController : ControllerBase
     }
 
     /// <summary>
-    /// Deletes a candidate profile by integer ID. Protected by CandidateProfileWrite policy.
+    /// Candidate profile deletion is disabled for all users.
     /// </summary>
     [HttpDelete("{id:int}")]
     [Authorize("CandidateProfileWrite")]

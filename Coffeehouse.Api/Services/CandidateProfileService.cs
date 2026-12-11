@@ -130,28 +130,10 @@ public class CandidateProfileService : ICandidateProfileService
         return ServiceOutcome<CandidateProfileResponseDto>.Success(_mapper.ToDto(updated!));
     }
 
-    public async Task<ServiceOutcome<bool>> DeleteProfileAsync(int id, string? actorUsername = null, bool isReviewer = false)
+    public Task<ServiceOutcome<bool>> DeleteProfileAsync(int id, string? actorUsername = null, bool isReviewer = false)
     {
-        var existing = await _repository.GetProfileAsync(id);
-        if (existing == null)
-        {
-            _logger.LogWarning("DeleteProfile failed: Candidate profile with ID {Id} was not found.", id);
-            return ServiceOutcome<bool>.NotFound($"Candidate profile with ID {id} was not found.");
-        }
-
-        if (!isReviewer && !string.IsNullOrWhiteSpace(actorUsername))
-        {
-            if (string.IsNullOrWhiteSpace(existing.OwnerUsername) ||
-                !string.Equals(existing.OwnerUsername, actorUsername.Trim(), StringComparison.OrdinalIgnoreCase))
-            {
-                _logger.LogWarning("DeleteProfile denied: User '{User}' does not own profile ID {Id}.", actorUsername, id);
-                return ServiceOutcome<bool>.Forbidden("You can only delete your own candidate profile.");
-            }
-        }
-
-        var deleted = await _repository.DeleteProfileAsync(id);
-        _logger.LogInformation("Deleted candidate profile with ID {Id}.", id);
-        return ServiceOutcome<bool>.Success(deleted);
+        _logger.LogWarning("DeleteProfile denied: Deleting candidate profiles is disabled (profile ID {Id}, actor '{User}').", id, actorUsername ?? "anonymous");
+        return Task.FromResult(ServiceOutcome<bool>.Forbidden("Deleting candidate profiles is not allowed."));
     }
 
     public async Task<ServiceOutcome<CandidateProfileResponseDto>> RequestVerificationAsync(

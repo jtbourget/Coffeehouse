@@ -83,23 +83,13 @@
                     Command="{Binding OpenWebsiteCommand}"
                     IsVisible="{Binding HasWebsite}" />
 
-            <!-- Profile Edit/Delete Actions (only after verification & owned by user) -->
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                <Button Grid.Column="0"
-                        Text="Edit Profile"
-                        Command="{Binding EditCommand}"
-                        IsVisible="{Binding CanEditProfile}"
-                        BackgroundColor="{StaticResource Secondary}"
-                        TextColor="{StaticResource Primary}"
-                        FontAttributes="Bold" />
-                <Button Grid.Column="1"
-                        Text="Delete Profile"
-                        Command="{Binding DeleteCommand}"
-                        IsVisible="{Binding CanDeleteProfile}"
-                        BackgroundColor="#FCE8E6"
-                        TextColor="#D93025"
-                        FontAttributes="Bold" />
-            </Grid>
+            <!-- Profile Edit Action (only after verification & owned by user) -->
+            <Button Text="Edit Profile"
+                    Command="{Binding EditCommand}"
+                    IsVisible="{Binding CanEditProfile}"
+                    BackgroundColor="{StaticResource Secondary}"
+                    TextColor="{StaticResource Primary}"
+                    FontAttributes="Bold" />
 
             <Border BackgroundColor="{AppThemeBinding Light=#FFF8E1, Dark=#332B14}"
                     Stroke="#F9AB00"
@@ -248,10 +238,7 @@
                                         StrokeThickness="0"
                                         BackgroundColor="#181818">
                                     <Border.GestureRecognizers>
-                                        <TapGestureRecognizer
-                                            x:DataType="{x:Null}"
-                                            Command="{Binding BindingContext.PlayVideoCommand, Source={x:Reference ProfileDetailView}}"
-                                            CommandParameter="{Binding .}" />
+                                        <TapGestureRecognizer Tapped="OnVideoTileTapped" />
                                     </Border.GestureRecognizers>
 
                                     <Grid>

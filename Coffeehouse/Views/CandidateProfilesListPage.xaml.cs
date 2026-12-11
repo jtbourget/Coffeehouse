@@ -1,3 +1,4 @@
+using Coffeehouse.Models;
 using Coffeehouse.ViewModels;
 
 namespace Coffeehouse.Views;
@@ -16,5 +17,13 @@ public partial class CandidateProfilesListPage : ContentPage
     {
         base.OnAppearing();
         await _viewModel.RefreshStateAsync();
+    }
+
+    private void OnProfileCardTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject element && element.BindingContext is CandidateProfileDisplay profile)
+        {
+            _viewModel.SelectProfileCommand.Execute(profile);
+        }
     }
 }

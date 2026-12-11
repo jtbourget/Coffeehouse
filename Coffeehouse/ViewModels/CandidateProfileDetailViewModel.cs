@@ -4,11 +4,15 @@ using Coffeehouse.Services;
 
 namespace Coffeehouse.ViewModels;
 
+/// <summary>
+/// View model for viewing a candidate profile, gating owner-only/verified-only editing, reviewing verification, and recording or uploading campaign videos.
+/// </summary>
 [QueryProperty(nameof(ProfileId), "id")]
 public class CandidateProfileDetailViewModel : ViewModelBase
 {
     private readonly ICandidateProfileApiClient _apiClient;
     private readonly IAuthService _authService;
+    private readonly INotificationCenterService _notificationCenter;
     private int _profileId;
     private CandidateProfileDisplay? _profile;
     private bool _isLoggedIn;
@@ -18,6 +22,7 @@ public class CandidateProfileDetailViewModel : ViewModelBase
     private string _videoTitle = string.Empty;
     private string _videoUrl = string.Empty;
     private string? _statusMessage;
+    private readonly SemaphoreSlim _refreshLock = new(1, 1);
 
     public int ProfileId
     {
@@ -88,7 +93,6 @@ public class CandidateProfileDetailViewModel : ViewModelBase
         && !string.IsNullOrWhiteSpace(Profile.OwnerUsername)
         && !IsOwner;
     public bool CanEditProfile => Profile != null && (IsReviewer || (Profile.IsVerified && IsOwner));
-    public bool CanDeleteProfile => Profile != null && (IsReviewer || IsOwner);
     public bool CanManageVideos => Profile != null && Profile.IsVerified && (IsReviewer || IsOwner);
     public bool CanApplyVerification => Profile != null
         && !Profile.IsVerified
@@ -108,7 +112,6 @@ public class CandidateProfileDetailViewModel : ViewModelBase
          || !string.IsNullOrWhiteSpace(Profile.VerificationNotes));
 
     public ICommand EditCommand { get; }
-    public ICommand DeleteCommand { get; }
     public ICommand OpenWebsiteCommand { get; }
     public ICommand ApplyVerificationCommand { get; }
     public ICommand ApproveVerificationCommand { get; }
@@ -118,13 +121,16 @@ public class CandidateProfileDetailViewModel : ViewModelBase
     public ICommand AddVideoUrlCommand { get; }
     public ICommand PlayVideoCommand { get; }
 
-    public CandidateProfileDetailViewModel(ICandidateProfileApiClient apiClient, IAuthService authService)
+    public CandidateProfileDetailViewModel(
+        ICandidateProfileApiClient apiClient,
+        IAuthService authService,
+        INotificationCenterService notificationCenter)
     {
         _apiClient = apiClient;
         _authService = authService;
+        _notificationCenter = notificationCenter;
 
         EditCommand = new Command(async () => await NavigateToEditAsync());
-        DeleteCommand = new Command(async () => await DeleteAsync());
         OpenWebsiteCommand = new Command(async () => await OpenWebsiteAsync());
         ApplyVerificationCommand = new Command(async () => await NavigateToVerificationAsync());
         ApproveVerificationCommand = new Command(async () => await ReviewVerificationAsync(true));
@@ -137,16 +143,24 @@ public class CandidateProfileDetailViewModel : ViewModelBase
 
     public async Task RefreshAsync()
     {
-        IsLoggedIn = await _authService.IsLoggedInAsync();
-        IsReviewer = await _authService.IsReviewerAsync();
-        _currentUsername = IsLoggedIn ? await _authService.GetUsernameAsync() : null;
-        if (ProfileId > 0)
+        await _refreshLock.WaitAsync();
+        try
         {
-            await LoadProfileAsync(ProfileId);
+            IsLoggedIn = await _authService.IsLoggedInAsync();
+            IsReviewer = await _authService.IsReviewerAsync();
+            _currentUsername = IsLoggedIn ? await _authService.GetUsernameAsync() : null;
+            if (ProfileId > 0)
+            {
+                await LoadProfileAsync(ProfileId);
+            }
+            else
+            {
+                NotifyProfileChanged();
+            }
         }
-        else
+        finally
         {
-            NotifyProfileChanged();
+            _refreshLock.Release();
         }
     }
 
@@ -174,6 +188,10 @@ public class CandidateProfileDetailViewModel : ViewModelBase
                 ErrorMessage = result.ErrorMessage;
             }
         }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Could not load candidate profile: {ex.Message}";
+        }
         finally
         {
             IsBusy = false;
@@ -187,7 +205,6 @@ public class CandidateProfileDetailViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsOwner));
         OnPropertyChanged(nameof(IsClaimedByOther));
         OnPropertyChanged(nameof(CanEditProfile));
-        OnPropertyChanged(nameof(CanDeleteProfile));
         OnPropertyChanged(nameof(CanManageVideos));
         OnPropertyChanged(nameof(CanApplyVerification));
         OnPropertyChanged(nameof(ShowEditLockedNotice));
@@ -256,6 +273,7 @@ public class CandidateProfileDetailViewModel : ViewModelBase
                 StatusMessage = approve
                     ? "Candidate is now verified and unlocked for video uploads."
                     : "Verification request rejected.";
+                await _notificationCenter.RefreshAsync(notifyNewOnDevice: true);
             }
             else if (result.IsUnauthorized)
             {
@@ -265,6 +283,10 @@ public class CandidateProfileDetailViewModel : ViewModelBase
             {
                 ErrorMessage = result.ErrorMessage;
             }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Could not submit verification review: {ex.Message}";
         }
         finally
         {
@@ -461,6 +483,10 @@ public class CandidateProfileDetailViewModel : ViewModelBase
                 ErrorMessage = result.ErrorMessage;
             }
         }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Could not add video URL: {ex.Message}";
+        }
         finally
         {
             IsBusy = false;
@@ -508,46 +534,6 @@ public class CandidateProfileDetailViewModel : ViewModelBase
             ["isVerified"] = Profile?.IsVerified ?? false,
             ["photoUrl"] = string.Empty
         });
-    }
-
-    private async Task DeleteAsync()
-    {
-        if (Profile == null) return;
-
-        var confirmed = await Application.Current!.Windows[0].Page!.DisplayAlertAsync(
-            "Delete Profile",
-            $"Are you sure you want to delete profile for '{Profile.Name}'?",
-            "Delete",
-            "Cancel");
-
-        if (!confirmed) return;
-
-        IsBusy = true;
-        ErrorMessage = null;
-
-        try
-        {
-            var result = await _apiClient.DeleteProfileAsync(Profile.Id);
-            if (result.IsSuccess || result.IsNotFound)
-            {
-                if (Shell.Current != null)
-                {
-                    await Shell.Current.GoToAsync("..");
-                }
-            }
-            else if (result.IsUnauthorized)
-            {
-                await SendToLoginAsync("Please log in to make changes.");
-            }
-            else
-            {
-                ErrorMessage = result.ErrorMessage;
-            }
-        }
-        finally
-        {
-            IsBusy = false;
-        }
     }
 
     private async Task OpenWebsiteAsync()

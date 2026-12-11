@@ -78,10 +78,7 @@
                                     BackgroundColor="{AppThemeBinding Light=White, Dark=#2C2C2C}">
                                 
                                 <Border.GestureRecognizers>
-                                    <TapGestureRecognizer
-                                        x:DataType="{x:Null}"
-                                        Command="{Binding BindingContext.SelectProfileCommand, Source={x:Reference ProfilesListView}}"
-                                        CommandParameter="{Binding .}" />
+                                    <TapGestureRecognizer Tapped="OnProfileCardTapped" />
                                 </Border.GestureRecognizers>
 
                                 <Grid ColumnDefinitions="*,Auto">

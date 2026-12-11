@@ -34,16 +34,12 @@
                        IsVisible="{Binding HasNameError}" />
             </VerticalStackLayout>
 
-            <!-- District / OCD ID Field -->
-            <VerticalStackLayout Spacing="4">
-                <Label Text="District Identifier (OCD-ID) *" FontAttributes="Bold" FontSize="14" />
-                <Entry Text="{Binding OcdId}"
-                       Placeholder="e.g. ocd-division/country:us/state:wi/cd:2"
-                       ReturnType="Next" />
-                <Label Text="{Binding OcdIdError}"
-                       TextColor="#D93025"
-                       FontSize="12"
-                       IsVisible="{Binding HasOcdIdError}" />
+            <!-- District / OCD ID (read-only) -->
+            <VerticalStackLayout Spacing="4" IsVisible="{Binding IsEditMode}">
+                <Label Text="District (OCD-ID)" FontAttributes="Bold" FontSize="14" />
+                <Label Text="{Binding OcdId}"
+                       FontSize="14"
+                       TextColor="Gray" />
             </VerticalStackLayout>
 
             <!-- Bio Field -->

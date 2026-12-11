@@ -18,12 +18,12 @@
                      },
                      {
                          "key":  "username",
-                         "value":  "student",
+                         "value":  "",
                          "type":  "string"
                      },
                      {
                          "key":  "password",
-                         "value":  "Student123!",
+                         "value":  "",
                          "type":  "string"
                      },
                      {

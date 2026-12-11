@@ -1,174 +1,128 @@
-# Coffeehouse Voting API & .NET MAUI Client
+# Coffeehouse
 
-A full-stack, secure, end-to-end voting application following the teaching architecture of the semester. The application provides civic data and manages **Candidate Profiles** (`/api/candidateprofiles` and `/api/candidates`).
+A civic engagement mobile/desktop app (**.NET MAUI**) paired with an **ASP.NET Core Web API** (`Coffeehouse.Api`) that helps voters discover upcoming elections and ballots by address, manage a saved voter profile and voting list, verify campaign candidates, and watch or record TikTok-style campaign videos.
 
-The solution features:
-- **Switchable Data Source:** Single repository interface (`ICandidateProfileRepository`) backed interchangeably by a thread-safe local JSON store (`JsonStoreState`) or an Entity Framework Core SQL Server database.
-- **SQL Server in Docker:** Containerized SQL Server with health checks defined in `compose.yaml`. Sensitive SA credentials live in `.env` (git-ignored) and are auto-generated on first run.
-- **JWT Authentication & Authorization:** Secure `POST /api/auth/login` endpoint issuing JSON Web Tokens. Write operations (`POST`, `PUT`, `DELETE`) are guarded by the `CandidateProfileWrite` policy, while `GET` endpoints remain public.
-- **Structured Logging:** Clear console startup lines indicating the active data source provider and authentication status, accompanied by audit log entries for every create, update, and delete operation.
-- **.NET MAUI MVVM Client:** Cross-platform native client (Windows and Android emulator) with Shell navigation, `SecureStorage` token persistence with in-memory fallback, delegating HTTP handler for bearer authorization, and real-time form validation error mapping.
-- **Verified Postman Collection:** Automated test suite runnable all-green with authentication disabled and all-green with authentication enabled.
+> Looking for system diagrams, authorization policies, state machines, and MAUI navigation details? See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
-## 1. Quick Start
+## Key Features
 
-### Prerequisites
-- [.NET 10 SDK](https://dotnet.microsoft.com/)
-- [Docker Desktop](https://www.docker.com/) (running)
-- Visual Studio 2022 with the *.NET Multi-platform App UI* workload (for MAUI debugging)
-- Trusted development certificate (run once):
-  ```powershell
-  dotnet dev-certs https --trust
-  ```
+- **Unified Voter & Candidate Sign-In / Registration (`LoginPage`, `AuthController`)**
+  - Sign in or self-register as a **Voter** or **Candidate** directly in the app.
+  - Seeded accounts (`student` / `instructor`) support Candidate and Reviewer flows; self-registration rejects elevated roles (`Reviewer`).
+  - JWT Bearer authentication stored via MAUI `SecureStorage`, rate-limited per IP.
+- **Voter Profile & Per-User Addresses (`VoterProfilePage`, `AddressPage`)**
+  - Profile icon on the Address screen opens your **Voter Profile** when signed in (or prompts sign-in when logged out).
+  - Save and update your registered address with place autocomplete; signed-in addresses are scoped per username in SQL Server (`UserAddress.Username`).
+- **Elections, Ballots & Voting List (`ElectionsPage`, `BallotPage`, `VotingListPage`)**
+  - Geocodio + FEC civic lookup paired with seeded statewide election data.
+  - Select favorite candidates per contest to build a personal voting list.
+- **Candidate Verification Workflow (`CandidateVerificationPage`, `CandidateProfilesController`)**
+  - Candidate accounts can create/claim candidate profiles (`Unverified`), submit an official campaign email & filing ID (`Pending`), and wait for a `Reviewer` approval (`Verified`) or rejection (`Rejected`).
+  - Only the **profile owner** on a **verified** profile (or a `Reviewer`) can edit profile details or upload campaign videos.
+- **TikTok-Style Campaign Videos (`CandidateProfileDetailPage`, `CandidateDetailPage`, `VideoPlayerPage`)**
+  - Record videos directly from device camera, pick existing clips from the gallery, or link video URLs.
+  - Videos upload to `Coffeehouse.Api/wwwroot/videos/` and stream cleanly into a 9:16 vertical feed and full-screen HTML5 `WebView` player with swipe/next/previous controls and double-tap/button likes.
+- **Election & Ballot Notifications (`NotificationsPage`, `NotificationsController`, `NotificationCenterService`)**
+  - Alerts users for upcoming elections in their saved state, candidates on their localized ballot (and favorited candidates) who become verified, and verification decisions for signed-in candidates.
+  - Provides an **Alerts** bell badge and banner on the Address page, in-app Notifications Center with read/mark-all-read tracking and one-tap deep links, plus native Android system tray notifications (`POST_NOTIFICATIONS`).
 
 ---
 
-## 2. Running SQL Server in Docker
+## Quick Start
 
-To spin up the containerized SQL Server manually:
+### 1. Start the API (`Coffeehouse.Api`)
+
+The API runs on **`http://localhost:5032`** and automatically manages Docker SQL Server in `Development` (`AutoStartDocker: true` in `appsettings.Development.json`).
+
+**First-time setup (if secrets or SQL aren't initialized yet):**
 ```powershell
-# In the repository root:
-docker compose up -d sqlserver
+dotnet run --project Coffeehouse.Api/Coffeehouse.Api.csproj -- --setup-sql
+dotnet run --project Coffeehouse.Api/Coffeehouse.Api.csproj -- --setup-auth
 ```
 
-Verify that the container is healthy:
+**Run the API:**
 ```powershell
-docker compose ps
+dotnet run --project Coffeehouse.Api/Coffeehouse.Api.csproj --launch-profile http
 ```
 
-> [!NOTE]
-> On the first API run in `Development` mode, `DevelopmentBootstrap` will automatically create `.env` with a strong SA password and run `docker compose up -d --wait sqlserver` if Docker Desktop is open.
+OpenAPI specification (Development): `http://localhost:5032/openapi/v1.json`
+
+### 2. Run the .NET MAUI App (`Coffeehouse`)
+
+**Windows:**
+```powershell
+dotnet build Coffeehouse/Coffeehouse.csproj -f net10.0-windows10.0.19041.0
+dotnet run --project Coffeehouse/Coffeehouse.csproj -f net10.0-windows10.0.19041.0
+```
+
+**Android Emulator:**
+`ApiSettings` automatically routes emulator traffic to `http://10.0.2.2:5032/`:
+```powershell
+dotnet build Coffeehouse/Coffeehouse.csproj -t:Run -f net10.0-android
+```
+
+**Android Physical Device (USB debugging):**
+Forward port `5032` to the device so `http://localhost:5032/` reaches your local API:
+```powershell
+adb reverse tcp:5032 tcp:5032
+dotnet build Coffeehouse/Coffeehouse.csproj -t:Run -f net10.0-android
+```
 
 ---
 
-## 3. Running the API
+## Automated Tests (`Coffeehouse.Api.Tests`)
 
-From the repository root:
+The xUnit test project contains both **unit tests** (services, JWT & rate limiter, user store, mappers, JSON store, bootstrap helpers) and **`WebApplicationFactory<Program>` integration tests** (end-to-end auth, per-user voter profile, candidate verification gating, multipart video upload, and static `/videos/` serving):
 
 ```powershell
-# Run with HTTPS profile (listens on https://localhost:7049 and http://localhost:5032)
-dotnet run --project Coffeehouse.Api --launch-profile https
+dotnet test Coffeehouse.Api.Tests/Coffeehouse.Api.Tests.csproj -c Release
 ```
 
-Or with the HTTP profile:
-```powershell
-dotnet run --project Coffeehouse.Api --launch-profile http
-```
-
-### Startup Log Verification
-When the API boots, it writes the active configuration state to the console:
-```text
-info: Coffeehouse.Api.Program[0]
-      Active data source provider: SqlServer
-info: Coffeehouse.Api.Program[0]
-      Authentication enabled: True
-```
-
-### Local Setup Commands
-The API includes utility commands for classroom setup:
-- `dotnet run --project Coffeehouse.Api -- --setup-sql`: Creates the database, executes migrations, creates a restricted `CoffeehouseApp` SQL login, and stores the connection string in User Secrets.
-- `dotnet run --project Coffeehouse.Api -- --setup-auth`: Interactively prompts for a demo username/password and writes the hashed credentials and signing key to User Secrets.
-- `dotnet run --project Coffeehouse.Api -- --reset-data`: Resets the active provider (`Json` or `SqlServer`) back to the initial seed profiles.
+The integration tests run isolated against a temporary JSON store and in-memory repository doubles, so they require **no Docker or SQL Server connection** and leave repository data files untouched.
 
 ---
 
-## 4. Configuration Switches
+## CLI Maintenance Commands (`Coffeehouse.Api`)
 
-In `Coffeehouse.Api/appsettings.Development.json`:
-
-```json
-{
-  "DataSource": {
-    "Provider": "SqlServer",        // Switch between "SqlServer" and "Json"
-    "JsonFilePath": "Data/CandidateProfiles.json",
-    "AutoStartDocker": true,
-    "MigrateOnStartup": true
-  },
-  "Authentication": {
-    "Enabled": true,               // Switch between true and false
-    "AutoGenerateSigningKey": true
-  }
-}
-```
-
-### Seeded Demo Accounts
-| Username | Password | Notes |
-|---|---|---|
-| `student` | `Student123!` | Default classroom demo account |
-| `instructor` | `Instructor123!` | Alternate demo account |
+| Command Flag | Purpose |
+|---|---|
+| `--setup-sql` | Generates a random SQL SA password into `.env` + user secrets, starts Docker SQL Server, and verifies connectivity. |
+| `--setup-auth` | Prompts for a local username/password and saves its PBKDF2 password hash plus a random JWT signing key into `dotnet user-secrets`. |
+| `--reset-data` | Resets local JSON stores or recreates/re-seeds the SQL Server database. |
+| `--hash-password` | Interactive utility to generate an ASP.NET Core Identity password hash. |
 
 ---
 
-## 5. Testing with Postman
+## Configuration Overview (`Coffeehouse.Api/appsettings.Development.json`)
 
-Import both files located in the `postman/` folder into Postman:
-1. `postman/CandidateProfiles_API.postman_collection.json`
-2. `postman/Coffeehouse.postman_environment.json`
-
-### Running the Collection
-1. **With Authentication OFF:**
-   - In `appsettings.Development.json`, set `"Authentication": { "Enabled": false }` and restart the API.
-   - Run the collection in **Postman Collection Runner**.
-   - **Result:** All tests pass green.
-2. **With Authentication ON:**
-   - In `appsettings.Development.json`, set `"Authentication": { "Enabled": true }` and restart the API.
-   - Run the collection in **Postman Collection Runner**.
-   - **Result:** `0. POST Login` acquires the JWT bearer token, all write operations pass with the token, and all tests pass green.
+- **`DataSource:Provider`**: `"SqlServer"` (default) or `"Json"` (`Data/CandidateProfiles.json`).
+- **`DataSource:AutoStartDocker`**: When `true`, starts `compose.yaml` (`coffeehouse-sqlserver` on `127.0.0.1:14333`) automatically on Development startup.
+- **`DataSource:MigrateOnStartup`**: Applies pending EF Core migrations and invokes `SeedData.Initialize` on startup.
+- **`Authentication:Enabled`**: Enforces JWT Bearer authentication and role policies (`CandidateProfileWrite`, `CandidateProfileReview`).
+- **User Secrets ID**: `d5fec6e5-142e-4b3d-b0b3-e833d11ce073` (stores `ConnectionStrings:DefaultConnection`, `Authentication:SigningKey`, and optional `Geocodio:ApiKey` / `Fec:ApiKey`).
 
 ---
 
-## 6. Running the .NET MAUI Client
+## Security & Secret Hygiene
 
-### On Windows
-```powershell
-dotnet build Coffeehouse/Coffeehouse.csproj -f net10.0-windows10.0.19041.0 -t:Run
-```
-
-### On Android Emulator
-Ensure an Android emulator (e.g., Pixel 7) is running, then execute:
-```powershell
-dotnet build Coffeehouse/Coffeehouse.csproj -f net10.0-android -t:Run
-```
-
-### Client Walkthrough & Behavior
-1. **Browse Without Login:** Open the app and navigate to the **Candidates** tab. All candidate profiles are listed via anonymous `GET /api/candidateprofiles`.
-2. **Protected Writes / Redirect to Login:** Tap **+ Add** or **Delete** while logged out. Attempting to write prompts a redirect to the **Sign In** screen with the banner: *"Please log in to make changes."*
-3. **Log In:** The login screen is prefilled in `#if DEBUG` with `student` / `Student123!`. Tap **Log In** to authenticate. On success, the token is saved in `SecureStorage` and you return to your task. The header button toggles to **Log out**.
-4. **Create a Record:** Fill in candidate name, district (OCD-ID), bio, and website URL, then tap **Save Profile**. The new candidate profile is created through the API and stored in SQL Server / JSON.
-5. **Validation Errors:** Clear the name or district or enter invalid input and tap **Save Profile**. The form displays field-level validation errors (e.g., *"Candidate name is required."*).
-6. **Edit and Delete:** Tap the created candidate, tap **Edit Profile**, modify details, and save. To delete, tap **Delete Profile**, confirm the alert, and verify the record is removed from the list.
+- Never commit `.env`, `appsettings.*.Local.json`, or API keys to source control.
+- Use `dotnet user-secrets --project Coffeehouse.Api/Coffeehouse.Api.csproj` for local connection strings, signing keys, and third-party API keys.
+- In production (`ASPNETCORE_ENVIRONMENT != Development`), supply `Authentication__SigningKey` and `ConnectionStrings__DefaultConnection` via environment variables or a secret manager.
 
 ---
 
-## 7. Video Demonstration Script (8 Minutes or Less)
+## Account Setup & Testing Without Plaintext Passwords
 
-Follow this sequence for your project demo recording:
+Plaintext passwords are intentionally excluded from source control, the README, and the Postman files. To test authenticated flows locally or in Postman ([CandidateProfiles_API.postman_collection.json](postman/CandidateProfiles_API.postman_collection.json) + [Coffeehouse.postman_environment.json](postman/Coffeehouse.postman_environment.json)):
 
-1. **Postman Runner (Auth OFF):** Show `appsettings.Development.json` with `"Authentication:Enabled": false`. Start API. Run Postman Runner. Show all 13 tests green.
-2. **Postman Runner (Auth ON):** Change `"Authentication:Enabled": true`. Restart API. Run Postman Runner. Show all 13 tests green.
-3. **Data Source Switch & Docker Container:** Show `docker compose ps` with `coffeehouse-sqlserver` running and healthy. Point out `"DataSource:Provider": "SqlServer"`. Restart API and show that the same endpoints return data.
-4. **Startup Log Lines:** Highlight the two startup lines in the terminal:
-   - `Active data source provider: SqlServer`
-   - `Authentication enabled: True`
-5. **MAUI Anonymous Browsing & Write Interception:**
-   - Launch MAUI app. Browse the candidate list without logging in.
-   - Tap **+ Add** and try to save an empty or new record. Show the app navigating to the login page with the notice *"Please log in to make changes."*
-6. **Login & Full CRUD:**
-   - Tap **Log In** (credentials prefilled).
-   - Create a new candidate profile (e.g. *Alex Voter*).
-   - Demonstrate a validation error first (e.g. clear the name or enter an invalid district to show the red error message). Correct it and save.
-   - Show the new candidate in the list.
-   - Open detail, tap **Edit Profile**, change the bio or website, and save.
-   - Tap **Delete Profile**, confirm deletion, and show the profile removed.
-7. **30-Second Bug Story:**
-   - *"One subtle bug I encountered during development was with delegating HTTP handlers on the Android emulator. In Android, localhost refers to the device itself rather than the host PC, requiring `10.0.2.2`. Because the ASP.NET Core dev certificate is issued to `CN=localhost`, the emulator initially rejected the SSL handshake. I resolved this by introducing a `#if DEBUG` `DevCertificateHandler` with a custom certificate callback that trusts `CN=localhost` specifically on Android in Debug builds, while preserving standard SSL validation in Release."*
+1. **Voter or Candidate accounts:** Self-register directly in the app (`Sign In` → `Create Account`) or via `POST /api/auth/register` with `"role": "Voter"` or `"role": "Candidate"`.
+2. **Local credentials via user secrets:** Run `dotnet run --project Coffeehouse.Api/Coffeehouse.Api.csproj -- --setup-auth` to interactively hash and store your own local test account and JWT signing key in `dotnet user-secrets`. (Using the username `instructor` in local config assigns the `Reviewer` role for testing verification approvals.)
+3. **Postman testing:** Import the collection and environment under `postman/`, leave credentials out of Git, and supply your registered or `--setup-auth` `username`/`password` in your active Postman environment at runtime.
 
 ---
 
-## 8. Security & Git Hygiene
+## AI Use Note
 
-- No database passwords, JWT signing keys, or demo secrets are committed to Git.
-- `.env`, `.env.*`, and `*.lock` are listed in `.gitignore`.
-- Secrets are generated into `.NET User Secrets` using `UserSecretsId: d5fec6e5-142e-4b3d-b0b3-e833d11ce073`.
+AI coding assistance (Google Antigravity / Gemini) was used during development to help design, scaffold, refine, and document features across the ASP.NET Core API (`Coffeehouse.Api`), the .NET MAUI client (`Coffeehouse`), and the xUnit unit/integration test suite (`Coffeehouse.Api.Tests`)—including authentication/registration, per-voter address scoping, candidate verification gating, TikTok-style campaign video capture/playback, localized election & verification notifications, `ARCHITECTURE.md` / `README.md` documentation, XML doc comments, and bug fixes. All AI-assisted code, configurations, and tests were reviewed, compiled across Windows and Android targets, and verified against automated tests before inclusion.

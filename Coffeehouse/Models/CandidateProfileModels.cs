@@ -4,6 +4,9 @@ using System.Text.Json.Serialization;
 
 namespace Coffeehouse.Models;
 
+/// <summary>
+/// Client-side display and verification projection of a candidate profile returned by the API.
+/// </summary>
 public class CandidateProfileDisplay
 {
     public int Id { get; set; }
@@ -41,6 +44,7 @@ public class CandidateProfileDisplay
     public string Subtitle => string.IsNullOrWhiteSpace(Bio) ? OcdId : Bio;
 }
 
+/// <summary>Client payload for submitting candidate verification credentials.</summary>
 public class RequestVerificationDto
 {
     public string VerificationEmail { get; set; } = string.Empty;
@@ -48,18 +52,21 @@ public class RequestVerificationDto
     public string? VerificationNotes { get; set; }
 }
 
+/// <summary>Client payload for approving or rejecting a pending verification request.</summary>
 public class ReviewVerificationDto
 {
     public bool Approve { get; set; }
     public string? Notes { get; set; }
 }
 
+/// <summary>Client payload for adding a hosted campaign video URL.</summary>
 public class SaveVideoDto
 {
     public string Title { get; set; } = string.Empty;
     public string VideoUrl { get; set; } = string.Empty;
 }
 
+/// <summary>Client payload for creating or updating a candidate profile.</summary>
 public class SaveCandidateProfileDto
 {
     public string OcdId { get; set; } = string.Empty;
@@ -68,6 +75,7 @@ public class SaveCandidateProfileDto
     public string? WebsiteUrl { get; set; }
 }
 
+/// <summary>RFC 7807 ProblemDetails deserialization model for API validation and authorization errors.</summary>
 public class ProblemDetailsDto
 {
     public string? Type { get; set; }
@@ -86,6 +94,7 @@ public class LoginResponseDto
     public string Role { get; set; } = "Candidate";
 }
 
+/// <summary>Result wrapper returned by <see cref="Services.IAuthService"/> login and registration operations.</summary>
 public class AuthResult
 {
     public bool IsSuccess { get; private init; }
@@ -95,6 +104,7 @@ public class AuthResult
     public static AuthResult Failed(string message) => new() { IsSuccess = false, ErrorMessage = message };
 }
 
+/// <summary>Standardized HTTP operation outcome returned by MAUI API clients.</summary>
 public class ApiResult
 {
     public bool IsSuccess { get; init; }

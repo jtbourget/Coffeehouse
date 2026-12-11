@@ -4,6 +4,9 @@ using Coffeehouse.Services;
 
 namespace Coffeehouse.ViewModels;
 
+/// <summary>
+/// View model for creating a new candidate profile or editing a verified, caller-owned profile.
+/// </summary>
 [QueryProperty(nameof(ProfileId), "id")]
 public class CandidateProfileEditViewModel : ViewModelBase
 {
@@ -153,13 +156,7 @@ public class CandidateProfileEditViewModel : ViewModelBase
 
         if (string.IsNullOrWhiteSpace(OcdId))
         {
-            OcdIdError = "District identifier (OcdId) is required.";
-            hasClientErrors = true;
-        }
-        else if (OcdId.Trim().Length < 5 || OcdId.Trim().Length > 100)
-        {
-            OcdIdError = "District identifier must be between 5 and 100 characters.";
-            hasClientErrors = true;
+            OcdId = "ocd-division/country:us";
         }
 
         if (!string.IsNullOrWhiteSpace(WebsiteUrl) && !Uri.TryCreate(WebsiteUrl.Trim(), UriKind.Absolute, out _))

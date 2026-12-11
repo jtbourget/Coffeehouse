@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
@@ -20,6 +21,10 @@ namespace Coffeehouse.ViewModels
         private readonly IAuthService _authService;
         private readonly Microsoft.Extensions.Logging.ILogger<CandidateDetailViewModel> _logger;
         private Candidate? _currentCandidate;
+        private CandidateProfileDisplay? _matchedProfile;
+        private string? _signedInUsername;
+        private bool _isCandidateOrReviewer;
+        private bool _isReviewer;
         private bool _isFavorited;
         private bool _isBusy;
         private int _contestId;
@@ -63,16 +68,34 @@ namespace Coffeehouse.ViewModels
                     OnPropertyChanged(nameof(CandidateHandle));
                     OnPropertyChanged(nameof(VideoCount));
                     OnPropertyChanged(nameof(StatusLabel));
+                    OnPropertyChanged(nameof(IsSignedInCandidateVerified));
+                    OnPropertyChanged(nameof(ProfileActionText));
                 }
             }
         }
 
-        public bool IsVerified => CurrentCandidate?.IsVerified ?? false;
-        public bool HasVideos => CurrentCandidate?.Videos != null && CurrentCandidate.Videos.Count > 0;
-        public bool HasNoVideos => !HasVideos;
+        public ObservableCollection<Video> Videos { get; } = new();
+
+        public bool IsVerified => (CurrentCandidate?.IsVerified ?? false) || (_matchedProfile?.IsVerified ?? false);
+        public bool HasVideos => Videos.Count > 0;
+        public bool HasNoVideos => Videos.Count == 0;
         public bool HasWebsite => !string.IsNullOrWhiteSpace(CurrentCandidate?.CampaignWebsite);
-        public int VideoCount => CurrentCandidate?.Videos?.Count ?? 0;
+        public int VideoCount => Videos.Count;
         public string StatusLabel => IsVerified ? "Verified" : "Candidate";
+
+        /// <summary>
+        /// True when the signed-in user is a Reviewer or the verified owner of this candidate's profile.
+        /// </summary>
+        public bool IsSignedInCandidateVerified =>
+            _isCandidateOrReviewer
+            && _matchedProfile != null
+            && _matchedProfile.IsVerified
+            && (_isReviewer || string.Equals(_matchedProfile.OwnerUsername, _signedInUsername, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// Dynamic action button text: "Edit Profile" for already-verified signed-in candidates; otherwise "Claim / Verify".
+        /// </summary>
+        public string ProfileActionText => IsSignedInCandidateVerified ? "Edit Profile" : "Claim / Verify";
 
         public string CandidateHandle
         {
@@ -167,11 +190,80 @@ namespace Coffeehouse.ViewModels
             try
             {
                 CurrentCandidate = await _apiService.GetCandidateAsync(candidateId, nameToSearch);
+                SyncVideos();
+                await LoadProfileStatusAsync();
                 _logger.LogInformation("Successfully loaded details for candidate '{CandidateName}' (ID {CandidateId}).", CurrentCandidate?.Name, candidateId);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to load candidate details for ID {CandidateId}.", candidateId);
+            }
+        }
+
+        private void SyncVideos()
+        {
+            Videos.Clear();
+            var source = (CurrentCandidate?.Videos != null && CurrentCandidate.Videos.Count > 0)
+                ? CurrentCandidate.Videos
+                : _matchedProfile?.Videos;
+            if (source != null)
+            {
+                foreach (var v in source)
+                {
+                    if (v != null) Videos.Add(v);
+                }
+            }
+        }
+
+        private async Task LoadProfileStatusAsync()
+        {
+            try
+            {
+                var isLoggedIn = await _authService.IsLoggedInAsync();
+                _isCandidateOrReviewer = isLoggedIn && await _authService.IsCandidateOrReviewerAsync();
+                _isReviewer = isLoggedIn && await _authService.IsReviewerAsync();
+                _signedInUsername = isLoggedIn ? await _authService.GetUsernameAsync() : null;
+
+                _matchedProfile = null;
+                var candidateName = CurrentCandidate?.Name;
+                if (!string.IsNullOrWhiteSpace(candidateName))
+                {
+                    var profilesResult = await _profileApiClient.GetProfilesAsync();
+                    if (profilesResult.IsSuccess && profilesResult.Value != null)
+                    {
+                        _matchedProfile = profilesResult.Value.FirstOrDefault(p =>
+                            p != null && string.Equals((p.Name ?? string.Empty).Trim(), candidateName.Trim(), StringComparison.OrdinalIgnoreCase));
+                    }
+                }
+
+                if (_matchedProfile != null && CurrentCandidate != null)
+                {
+                    if (_matchedProfile.IsVerified)
+                    {
+                        CurrentCandidate.IsVerified = true;
+                    }
+                    if ((CurrentCandidate.Videos == null || CurrentCandidate.Videos.Count == 0)
+                        && _matchedProfile.Videos != null && _matchedProfile.Videos.Count > 0)
+                    {
+                        CurrentCandidate.Videos = _matchedProfile.Videos;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to check linked candidate profile status.");
+            }
+            finally
+            {
+                SyncVideos();
+                OnPropertyChanged(nameof(CurrentCandidate));
+                OnPropertyChanged(nameof(IsVerified));
+                OnPropertyChanged(nameof(HasVideos));
+                OnPropertyChanged(nameof(HasNoVideos));
+                OnPropertyChanged(nameof(VideoCount));
+                OnPropertyChanged(nameof(StatusLabel));
+                OnPropertyChanged(nameof(IsSignedInCandidateVerified));
+                OnPropertyChanged(nameof(ProfileActionText));
             }
         }
 
@@ -247,20 +339,42 @@ namespace Coffeehouse.ViewModels
 
             if (!await _authService.IsLoggedInAsync())
             {
-                await Shell.Current.GoToAsync("LoginPage?message=Please+sign+in+with+a+Candidate+account+to+claim+or+verify+this+profile.");
+                if (Shell.Current != null)
+                {
+                    await Shell.Current.GoToAsync("LoginPage?message=Please+sign+in+with+a+Candidate+account+to+claim+or+verify+this+profile.");
+                }
                 return;
             }
 
             if (!await _authService.IsCandidateOrReviewerAsync())
             {
+                if (Shell.Current == null) return;
                 var switchAccount = await Shell.Current.DisplayAlertAsync(
                     "Candidate Account Required",
                     "You are currently signed in as a Voter. Switch to a Candidate account to claim or verify this profile?",
                     "Switch Account",
                     "Cancel");
-                if (switchAccount)
+                if (switchAccount && Shell.Current != null)
                 {
                     await Shell.Current.GoToAsync("LoginPage?message=Sign+in+with+a+Candidate+account+to+claim+or+verify+this+profile.");
+                }
+                return;
+            }
+
+            if (IsSignedInCandidateVerified && _matchedProfile != null)
+            {
+                if (Shell.Current != null)
+                {
+                    await Shell.Current.GoToAsync($"CandidateProfileDetailPage?id={_matchedProfile.Id}");
+                }
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(CurrentCandidate.Name))
+            {
+                if (Shell.Current != null)
+                {
+                    await Shell.Current.DisplayAlertAsync("Error", "Candidate name is unavailable for this entry.", "OK");
                 }
                 return;
             }
@@ -274,6 +388,8 @@ namespace Coffeehouse.ViewModels
                     CurrentCandidate.Bio,
                     CurrentCandidate.CampaignWebsite);
 
+                if (Shell.Current == null) return;
+
                 if (result.IsSuccess && result.Value != null)
                 {
                     await Shell.Current.GoToAsync($"CandidateProfileDetailPage?id={result.Value.Id}");
@@ -285,6 +401,14 @@ namespace Coffeehouse.ViewModels
                 else
                 {
                     await Shell.Current.DisplayAlertAsync("Error", result.ErrorMessage, "OK");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected error while opening candidate profile for '{CandidateName}'.", CurrentCandidate?.Name);
+                if (Shell.Current != null)
+                {
+                    await Shell.Current.DisplayAlertAsync("Error", "Could not open candidate profile. Please try again.", "OK");
                 }
             }
             finally

@@ -3,11 +3,19 @@ using Coffeehouse.Api.Models;
 
 namespace Coffeehouse.Api.Repositories;
 
+/// <summary>
+/// Thread-safe JSON-backed implementation of <see cref="ICandidateProfileRepository"/> delegating to <see cref="JsonStoreState"/>.
+/// </summary>
 public class JsonCandidateProfileRepository : ICandidateProfileRepository
 {
     private readonly JsonStoreState _state;
     private readonly ILogger<JsonCandidateProfileRepository> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="JsonCandidateProfileRepository"/>.
+    /// </summary>
+    /// <param name="state">Thread-safe JSON store state.</param>
+    /// <param name="logger">Logger instance.</param>
     public JsonCandidateProfileRepository(JsonStoreState state, ILogger<JsonCandidateProfileRepository> logger)
     {
         _state = state;

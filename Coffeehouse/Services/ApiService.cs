@@ -32,7 +32,7 @@ namespace Coffeehouse.Services
             _logger.LogDebug("Calling GET /api/address");
             try
             {
-                var response = await _httpClient.GetAsync("/api/address");
+                var response = await GetWithRetryAsync("/api/address");
                 if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
                 {
                     _logger.LogDebug("GET /api/address returned 404 Not Found.");
@@ -50,6 +50,20 @@ namespace Coffeehouse.Services
             {
                 _logger.LogError(ex, "Failed to get user address from API.");
                 throw;
+            }
+        }
+
+        private async Task<HttpResponseMessage> GetWithRetryAsync(string relativeUrl)
+        {
+            try
+            {
+                return await _httpClient.GetAsync(relativeUrl);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException)
+            {
+                _logger.LogWarning(ex, "Transient HTTP error calling {Url}; retrying once.", relativeUrl);
+                await Task.Delay(100);
+                return await _httpClient.GetAsync(relativeUrl);
             }
         }
 

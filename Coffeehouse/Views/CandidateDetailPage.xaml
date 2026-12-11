@@ -8,7 +8,7 @@
              x:DataType="vm:CandidateDetailViewModel"
              Title="{Binding CurrentCandidate.Name}">
 
-    <CollectionView ItemsSource="{Binding CurrentCandidate.Videos}"
+    <CollectionView ItemsSource="{Binding Videos}"
                     SelectionMode="None"
                     BackgroundColor="{AppThemeBinding Light=White, Dark=#121212}">
         <CollectionView.ItemsLayout>
@@ -101,7 +101,7 @@
                             CornerRadius="8"
                             HeightRequest="38"
                             Padding="18,0" />
-                    <Button Text="Claim / Verify"
+                    <Button Text="{Binding ProfileActionText}"
                             Command="{Binding ClaimProfileCommand}"
                             BackgroundColor="{StaticResource Secondary}"
                             TextColor="{StaticResource Primary}"
@@ -167,19 +167,10 @@
                         BackgroundColor="#181818"
                         Margin="1">
                     <Border.GestureRecognizers>
-                        <TapGestureRecognizer
-                            x:DataType="{x:Null}"
-                            Command="{Binding BindingContext.PlayVideoCommand, Source={x:Reference CandidateDetailView}}"
-                            CommandParameter="{Binding .}" />
+                        <TapGestureRecognizer Tapped="OnVideoTileTapped" />
                     </Border.GestureRecognizers>
 
                     <Grid>
-                        <!-- Subtle Backdrop Photo -->
-                        <Image Source="{Binding BindingContext.CurrentCandidate.PhotoUrl, Source={x:Reference CandidateDetailView}}"
-                               x:DataType="{x:Null}"
-                               Aspect="AspectFill"
-                               Opacity="0.35" />
-
                         <!-- Dark Gradient Overlay -->
                         <BoxView BackgroundColor="#55000000" />
 

@@ -3,6 +3,9 @@ using Coffeehouse.Services;
 
 namespace Coffeehouse.ViewModels;
 
+/// <summary>
+/// View model driving the unified Voter/Candidate Sign-In and Registration page.
+/// </summary>
 [QueryProperty(nameof(Message), "message")]
 public class LoginViewModel : ViewModelBase
 {

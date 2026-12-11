@@ -1,3 +1,4 @@
+using Coffeehouse.Models;
 using Coffeehouse.ViewModels;
 
 namespace Coffeehouse.Views;
@@ -17,5 +18,13 @@ public partial class CandidateProfileDetailPage : ContentPage
     {
         base.OnAppearing();
         await _viewModel.RefreshAsync();
+    }
+
+    private void OnVideoTileTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject element && element.BindingContext is Video video)
+        {
+            _viewModel.PlayVideoCommand.Execute(video);
+        }
     }
 }

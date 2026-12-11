@@ -5,6 +5,9 @@ using Coffeehouse.Services;
 
 namespace Coffeehouse.ViewModels;
 
+/// <summary>
+/// View model for browsing and searching candidate campaign profiles and verification statuses.
+/// </summary>
 public class CandidateProfilesListViewModel : ViewModelBase
 {
     private readonly ICandidateProfileApiClient _apiClient;

@@ -18,12 +18,21 @@ public class VoterProfileController : ControllerBase
     private readonly IAddressService _addressService;
     private readonly ILogger<VoterProfileController> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="VoterProfileController"/>.
+    /// </summary>
+    /// <param name="addressService">Service for persisting per-user voter addresses.</param>
+    /// <param name="logger">Logger instance.</param>
     public VoterProfileController(IAddressService addressService, ILogger<VoterProfileController> logger)
     {
         _addressService = addressService;
         _logger = logger;
     }
 
+    /// <summary>
+    /// Returns the authenticated user's username, role, and saved voter address.
+    /// </summary>
+    /// <returns>The voter profile payload for the caller.</returns>
     [HttpGet]
     public async Task<ActionResult<VoterProfileDto>> GetProfile()
     {
@@ -43,6 +52,11 @@ public class VoterProfileController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// Saves or updates the registered voting address belonging to the authenticated caller.
+    /// </summary>
+    /// <param name="request">Address fields to associate with the caller's username.</param>
+    /// <returns>The saved address response DTO.</returns>
     [HttpPut("address")]
     public async Task<ActionResult<AddressResponseDto>> UpdateAddress([FromBody] SaveAddressRequestDto request)
     {
@@ -58,9 +72,23 @@ public class VoterProfileController : ControllerBase
     }
 }
 
+/// <summary>
+/// Response payload representing an authenticated voter's identity and saved address.
+/// </summary>
 public class VoterProfileDto
 {
+    /// <summary>
+    /// Authenticated caller username.
+    /// </summary>
     public string Username { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Caller authorization role (<c>Voter</c>, <c>Candidate</c>, or <c>Reviewer</c>).
+    /// </summary>
     public string Role { get; set; } = "Voter";
+
+    /// <summary>
+    /// The caller's saved address, or <c>null</c> if none has been saved yet.
+    /// </summary>
     public AddressResponseDto? Address { get; set; }
 }

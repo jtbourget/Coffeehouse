@@ -19,62 +19,7 @@ public class CivicController : ControllerBase
     private readonly Services.FecCandidateService _fecService;
     private readonly ILogger<CivicController> _logger;
 
-    private static readonly Dictionary<string, string> StateNameToCode = new(StringComparer.OrdinalIgnoreCase)
-    {
-        { "Alabama", "AL" }, { "Alaska", "AK" }, { "Arizona", "AZ" }, { "Arkansas", "AR" },
-        { "California", "CA" }, { "Colorado", "CO" }, { "Connecticut", "CT" }, { "Delaware", "DE" },
-        { "Florida", "FL" }, { "Georgia", "GA" }, { "Hawaii", "HI" }, { "Idaho", "ID" },
-        { "Illinois", "IL" }, { "Indiana", "IN" }, { "Iowa", "IA" }, { "Kansas", "KS" },
-        { "Kentucky", "KY" }, { "Louisiana", "LA" }, { "Maine", "ME" }, { "Maryland", "MD" },
-        { "Massachusetts", "MA" }, { "Michigan", "MI" }, { "Minnesota", "MN" }, { "Mississippi", "MS" },
-        { "Missouri", "MO" }, { "Montana", "MT" }, { "Nebraska", "NE" }, { "Nevada", "NV" },
-        { "New Hampshire", "NH" }, { "New Jersey", "NJ" }, { "New Mexico", "NM" }, { "New York", "NY" },
-        { "North Carolina", "NC" }, { "North Dakota", "ND" }, { "Ohio", "OH" }, { "Oklahoma", "OK" },
-        { "Oregon", "OR" }, { "Pennsylvania", "PA" }, { "Rhode Island", "RI" }, { "South Carolina", "SC" },
-        { "South Dakota", "SD" }, { "Tennessee", "TN" }, { "Texas", "TX" }, { "Utah", "UT" },
-        { "Vermont", "VT" }, { "Virginia", "VA" }, { "Washington", "WA" }, { "West Virginia", "WV" },
-        { "Wisconsin", "WI" }, { "Wyoming", "WY" }, { "District of Columbia", "DC" }, { "Puerto Rico", "PR" }
-    };
-
-    private static string? GetElectionState(Election election)
-    {
-        // 1. Check existing contests for state OCD-ID (e.g. ocd-division/country:us/state:al)
-        if (election.Contests != null && election.Contests.Count > 0)
-        {
-            foreach (var contest in election.Contests)
-            {
-                if (!string.IsNullOrEmpty(contest.OcdId))
-                {
-                    var stIdx = contest.OcdId.IndexOf("/state:", StringComparison.OrdinalIgnoreCase);
-                    if (stIdx >= 0)
-                    {
-                        var afterState = contest.OcdId.Substring(stIdx + 7);
-                        var slashIdx = afterState.IndexOf('/');
-                        var stateCode = slashIdx >= 0 ? afterState.Substring(0, slashIdx) : afterState;
-                        if (!string.IsNullOrWhiteSpace(stateCode))
-                        {
-                            return stateCode.Trim().ToUpperInvariant();
-                        }
-                    }
-                }
-            }
-        }
-
-        // 2. Check election name for state full name (case-insensitive) or state code (case-sensitive)
-        if (!string.IsNullOrEmpty(election.Name))
-        {
-            foreach (var kvp in StateNameToCode)
-            {
-                if (System.Text.RegularExpressions.Regex.IsMatch(election.Name, $@"\b{System.Text.RegularExpressions.Regex.Escape(kvp.Key)}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ||
-                    System.Text.RegularExpressions.Regex.IsMatch(election.Name, $@"\b{System.Text.RegularExpressions.Regex.Escape(kvp.Value)}\b"))
-                {
-                    return kvp.Value;
-                }
-            }
-        }
-
-        return null;
-    }
+    private static string? GetElectionState(Election election) => Services.StateHelper.GetElectionState(election);
 
     public CivicController(AppDbContext context, Services.GeocodioService civicService, Services.FecCandidateService fecService, ILogger<CivicController> logger)
     {
@@ -166,7 +111,7 @@ public class CivicController : ControllerBase
                 userState = Services.GeocodioService.ExtractStateFromAddress(addressString);
             }
 
-            if (!string.IsNullOrEmpty(userState) && StateNameToCode.TryGetValue(userState, out var mappedCode))
+            if (!string.IsNullOrEmpty(userState) && Services.StateHelper.StateNameToCode.TryGetValue(userState, out var mappedCode))
             {
                 userState = mappedCode;
             }
@@ -187,7 +132,7 @@ public class CivicController : ControllerBase
                 // If user's state has no upcoming election in the database, synthesize a state general election for 2028
                 if (elections.Count == 0)
                 {
-                    var stateFullName = StateNameToCode.FirstOrDefault(x => x.Value.Equals(userState, StringComparison.OrdinalIgnoreCase)).Key ?? userState;
+                    var stateFullName = Services.StateHelper.StateNameToCode.FirstOrDefault(x => x.Value.Equals(userState, StringComparison.OrdinalIgnoreCase)).Key ?? userState;
                     var dynamicElection = new Election
                     {
                         Name = $"2028 {stateFullName} General Election",

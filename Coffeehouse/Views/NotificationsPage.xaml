@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
+             xmlns:models="clr-namespace:Coffeehouse.Models"
+             x:Class="Coffeehouse.Views.NotificationsPage"
+             x:DataType="vm:NotificationsViewModel"
+             Title="Notifications">
+
+    <Grid RowDefinitions="Auto,*" BackgroundColor="{AppThemeBinding Light=#F7F5F2, Dark=#121212}">
+
+        <!-- Header Action Bar -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Padding="18,14,18,10">
+            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                <Label Text="Election &amp; Ballot Alerts" FontSize="19" FontAttributes="Bold" />
+                <Label Text="Upcoming elections &amp; verified candidates on your ballot"
+                       FontSize="12"
+                       TextColor="Gray" />
+            </VerticalStackLayout>
+            <Button Grid.Column="1"
+                    Text="Mark All Read"
+                    Command="{Binding MarkAllReadCommand}"
+                    IsVisible="{Binding HasUnread}"
+                    BackgroundColor="{StaticResource Secondary}"
+                    TextColor="{StaticResource Primary}"
+                    FontAttributes="Bold"
+                    FontSize="12"
+                    CornerRadius="8"
+                    Padding="12,6"
+                    VerticalOptions="Center" />
+        </Grid>
+
+        <RefreshView Grid.Row="1"
+                     Command="{Binding RefreshCommand}"
+                     IsRefreshing="{Binding IsBusy}">
+            <ScrollView>
+                <VerticalStackLayout Padding="16,4,16,24" Spacing="10">
+
+                    <!-- Empty State -->
+                    <VerticalStackLayout IsVisible="{Binding IsEmpty}"
+                                         Padding="24,60"
+                                         Spacing="10"
+                                         HorizontalOptions="Center">
+                        <Label Text="🔔" FontSize="40" HorizontalOptions="Center" />
+                        <Label Text="You're all caught up"
+                               FontSize="18"
+                               FontAttributes="Bold"
+                               HorizontalOptions="Center" />
+                        <Label Text="Save an address to receive alerts for upcoming local elections and verified ballot candidates."
+                               FontSize="14"
+                               TextColor="Gray"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+
+                    <!-- Notification Cards -->
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Notifications}" Spacing="10">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:NotificationItem">
+                                <Border StrokeShape="RoundRectangle 12"
+                                        StrokeThickness="1"
+                                        Stroke="{AppThemeBinding Light=#E2DDD5, Dark=#333333}"
+                                        BackgroundColor="{AppThemeBinding Light=White, Dark=#1E1E1E}"
+                                        Padding="14">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnNotificationTapped" />
+                                    </Border.GestureRecognizers>
+
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                        <Border Grid.Column="0"
+                                                WidthRequest="42"
+                                                HeightRequest="42"
+                                                StrokeShape="RoundRectangle 21"
+                                                StrokeThickness="0"
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark=#33291E}"
+                                                VerticalOptions="Start">
+                                            <Label Text="{Binding IconGlyph}"
+                                                   FontSize="18"
+                                                   TextColor="{StaticResource Primary}"
+                                                   HorizontalOptions="Center"
+                                                   VerticalOptions="Center" />
+                                        </Border>
+
+                                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                            <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                                                <Label Text="{Binding TypeLabel}"
+                                                       FontSize="10"
+                                                       FontAttributes="Bold"
+                                                       CharacterSpacing="0.7"
+                                                       TextColor="{StaticResource Primary}"
+                                                       VerticalOptions="Center" />
+                                                <BoxView WidthRequest="8"
+                                                         HeightRequest="8"
+                                                         CornerRadius="4"
+                                                         Color="#D93025"
+                                                         IsVisible="{Binding IsUnread}"
+                                                         VerticalOptions="Center" />
+                                            </HorizontalStackLayout>
+
+                                            <Label Text="{Binding Title}"
+                                                   FontSize="15"
+                                                   FontAttributes="Bold"
+                                                   LineBreakMode="WordWrap" />
+
+                                            <Label Text="{Binding Message}"
+                                                   FontSize="13"
+                                                   LineHeight="1.3"
+                                                   TextColor="{AppThemeBinding Light=#444444, Dark=#CCCCCC}"
+                                                   LineBreakMode="WordWrap" />
+
+                                            <Label Text="{Binding FormattedDate}"
+                                                   FontSize="11"
+                                                   TextColor="Gray" />
+                                        </VerticalStackLayout>
+
+                                        <Label Grid.Column="2"
+                                               Text="›"
+                                               FontSize="22"
+                                               TextColor="Gray"
+                                               VerticalOptions="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+
+                </VerticalStackLayout>
+            </ScrollView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

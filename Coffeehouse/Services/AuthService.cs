@@ -6,6 +6,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Coffeehouse.Services;
 
+/// <summary>
+/// HTTP client wrapper for authentication (<c>/api/auth/login</c>, <c>/api/auth/register</c>) and session role queries.
+/// </summary>
 public class AuthService : IAuthService
 {
     private readonly HttpClient _httpClient;
@@ -13,6 +16,9 @@ public class AuthService : IAuthService
     private readonly ILogger<AuthService> _logger;
     private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="AuthService"/>.
+    /// </summary>
     public AuthService(HttpClient httpClient, ITokenStore tokenStore, ILogger<AuthService> logger)
     {
         _httpClient = httpClient;

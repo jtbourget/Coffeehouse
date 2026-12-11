@@ -7,6 +7,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Coffeehouse.Services;
 
+/// <summary>
+/// Default HTTP implementation of <see cref="ICandidateProfileApiClient"/> wrapping all candidate profile,
+/// verification, and video upload endpoints with standardized <see cref="ApiResult"/> error mapping.
+/// </summary>
 public class CandidateProfileApiClient : ICandidateProfileApiClient
 {
     private readonly HttpClient _httpClient;
@@ -16,6 +20,9 @@ public class CandidateProfileApiClient : ICandidateProfileApiClient
         PropertyNameCaseInsensitive = true
     };
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="CandidateProfileApiClient"/>.
+    /// </summary>
     public CandidateProfileApiClient(HttpClient httpClient, ILogger<CandidateProfileApiClient> logger)
     {
         _httpClient = httpClient;
@@ -44,9 +51,10 @@ public class CandidateProfileApiClient : ICandidateProfileApiClient
                 {
                     var term = search.Trim();
                     profiles = profiles.Where(p =>
-                        p.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                        p.OcdId.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                        (p.Bio != null && p.Bio.Contains(term, StringComparison.OrdinalIgnoreCase))
+                        p != null && (
+                            (p.Name != null && p.Name.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
+                            (p.OcdId != null && p.OcdId.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
+                            (p.Bio != null && p.Bio.Contains(term, StringComparison.OrdinalIgnoreCase)))
                     ).ToList();
                 }
 
@@ -273,14 +281,20 @@ public class CandidateProfileApiClient : ICandidateProfileApiClient
         string? bio = null,
         string? websiteUrl = null)
     {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return ApiResult<CandidateProfileDisplay>.Failure(HttpStatusCode.BadRequest, networkError: "Candidate name is required.");
+        }
+
         var listResult = await GetProfilesAsync();
         if (!listResult.IsSuccess)
         {
             return ApiResult<CandidateProfileDisplay>.Failure(listResult.StatusCode, listResult.Problem, listResult.NetworkErrorMessage);
         }
 
+        var trimmedName = name.Trim();
         var existing = listResult.Value?.FirstOrDefault(p =>
-            string.Equals(p.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+            p != null && string.Equals((p.Name ?? string.Empty).Trim(), trimmedName, StringComparison.OrdinalIgnoreCase));
 
         if (existing != null)
         {
@@ -288,12 +302,20 @@ public class CandidateProfileApiClient : ICandidateProfileApiClient
         }
 
         var safeOcdId = string.IsNullOrWhiteSpace(ocdId) ? "ocd-division/country:us" : ocdId.Trim();
+        string? safeWebsiteUrl = null;
+        if (!string.IsNullOrWhiteSpace(websiteUrl) &&
+            Uri.TryCreate(websiteUrl.Trim(), UriKind.Absolute, out var parsedUri) &&
+            (parsedUri.Scheme == Uri.UriSchemeHttp || parsedUri.Scheme == Uri.UriSchemeHttps))
+        {
+            safeWebsiteUrl = parsedUri.ToString();
+        }
+
         return await CreateProfileAsync(new SaveCandidateProfileDto
         {
-            Name = name.Trim(),
+            Name = trimmedName,
             OcdId = safeOcdId,
             Bio = string.IsNullOrWhiteSpace(bio) ? null : bio.Trim(),
-            WebsiteUrl = string.IsNullOrWhiteSpace(websiteUrl) ? null : websiteUrl.Trim()
+            WebsiteUrl = safeWebsiteUrl
         });
     }
 

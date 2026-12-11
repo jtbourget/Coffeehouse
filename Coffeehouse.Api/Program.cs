@@ -139,6 +139,8 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddScoped<ICandidateService, CandidateService>();
     services.AddScoped<ICandidateProfileService, CandidateProfileService>();
     services.AddScoped<IFavoritesService, FavoritesService>();
+    services.AddSingleton<NotificationReadStore>();
+    services.AddScoped<INotificationService, NotificationService>();
 
     // Mappers registered as Scoped
     services.AddScoped<IAddressMapper, AddressMapper>();
@@ -290,7 +292,13 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     app.MapControllers();
 
     app.Logger.LogInformation("Coffeehouse API starting on environment: {Environment}", app.Environment.EnvironmentName);
-    app.Run();
+    app.Run()
+        ;
 
     return 0;
 }
+
+/// <summary>
+/// Partial Program entry point exposed for integration testing via WebApplicationFactory.
+/// </summary>
+public partial class Program { }

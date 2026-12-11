@@ -6,11 +6,16 @@ using Coffeehouse.Views;
 
 namespace Coffeehouse.ViewModels;
 
+/// <summary>
+/// View model for displaying an authenticated user's profile, managing their saved address, and jumping to candidate tools.
+/// </summary>
 public class VoterProfileViewModel : ViewModelBase
 {
     private readonly IApiService _apiService;
     private readonly IAuthService _authService;
+    private readonly INotificationCenterService _notificationCenter;
     private string _username = string.Empty;
+    private int _unreadNotificationCount;
     private string _role = "Voter";
     private string _street = string.Empty;
     private string _city = string.Empty;
@@ -122,18 +127,38 @@ public class VoterProfileViewModel : ViewModelBase
     public ObservableCollection<AddressSuggestion> Suggestions { get; } = new();
     public bool HasSuggestions => Suggestions.Count > 0;
 
+    public int UnreadNotificationCount
+    {
+        get => _unreadNotificationCount;
+        set
+        {
+            if (_unreadNotificationCount != value)
+            {
+                _unreadNotificationCount = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(NotificationsButtonText));
+            }
+        }
+    }
+
+    public string NotificationsButtonText => UnreadNotificationCount > 0
+        ? $"🔔 Alerts & Notifications ({UnreadNotificationCount} new)"
+        : "🔔 Alerts & Notifications";
+
     public ICommand ToggleEditAddressCommand { get; }
     public ICommand SaveAddressCommand { get; }
     public ICommand SelectSuggestionCommand { get; }
     public ICommand ViewBallotCommand { get; }
+    public ICommand OpenNotificationsCommand { get; }
     public ICommand OpenCandidatePortalCommand { get; }
     public ICommand SwitchAccountCommand { get; }
     public ICommand LogoutCommand { get; }
 
-    public VoterProfileViewModel(IApiService apiService, IAuthService authService)
+    public VoterProfileViewModel(IApiService apiService, IAuthService authService, INotificationCenterService notificationCenter)
     {
         _apiService = apiService;
         _authService = authService;
+        _notificationCenter = notificationCenter;
 
         ToggleEditAddressCommand = new Command(() =>
         {
@@ -144,6 +169,10 @@ public class VoterProfileViewModel : ViewModelBase
         SaveAddressCommand = new Command(async () => await SaveAddressAsync(), () => IsNotBusy);
         SelectSuggestionCommand = new Command<AddressSuggestion>(async (s) => await SelectSuggestionAsync(s));
         ViewBallotCommand = new Command(async () => await ViewBallotAsync());
+        OpenNotificationsCommand = new Command(async () =>
+        {
+            if (Shell.Current != null) await Shell.Current.GoToAsync(nameof(NotificationsPage));
+        });
         OpenCandidatePortalCommand = new Command(async () => await OpenCandidatePortalAsync());
         SwitchAccountCommand = new Command(async () => await SwitchAccountAsync());
         LogoutCommand = new Command(async () => await LogoutAsync());
@@ -184,6 +213,13 @@ public class VoterProfileViewModel : ViewModelBase
                 State = string.Empty;
                 ZipCode = string.Empty;
             }
+
+            var feed = await _notificationCenter.RefreshAsync(notifyNewOnDevice: true);
+            UnreadNotificationCount = feed.UnreadCount;
+        }
+        catch (Exception ex) when (ex is HttpRequestException || ex.Message.Contains("unexpected end of stream", StringComparison.OrdinalIgnoreCase))
+        {
+            ErrorMessage = "Can't reach the Coffeehouse API. Make sure Coffeehouse.Api is running (and run RestoreApiTunnels.ps1 for USB Android devices).";
         }
         catch (Exception ex)
         {
@@ -297,6 +333,8 @@ public class VoterProfileViewModel : ViewModelBase
             {
                 IsEditingAddress = false;
                 StatusMessage = $"Saved address to {Username}'s profile.";
+                var feed = await _notificationCenter.RefreshAsync(notifyNewOnDevice: true);
+                UnreadNotificationCount = feed.UnreadCount;
             }
             else
             {

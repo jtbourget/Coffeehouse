@@ -4,6 +4,9 @@ using Coffeehouse.Services;
 
 namespace Coffeehouse.ViewModels;
 
+/// <summary>
+/// View model allowing a candidate to submit official campaign email and filing credentials for reviewer approval.
+/// </summary>
 [QueryProperty(nameof(ProfileId), "id")]
 public class CandidateVerificationViewModel : ViewModelBase
 {

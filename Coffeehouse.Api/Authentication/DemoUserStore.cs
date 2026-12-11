@@ -5,6 +5,9 @@ using Microsoft.Extensions.Options;
 
 namespace Coffeehouse.Api.Authentication;
 
+/// <summary>
+/// Thread-safe user store combining configured seed accounts with self-registered Voter and Candidate accounts persisted to JSON.
+/// </summary>
 public class DemoUserStore
 {
     private readonly PasswordHasher<DemoUser> _passwordHasher;
@@ -13,6 +16,12 @@ public class DemoUserStore
     private readonly object _sync = new();
     private readonly JsonSerializerOptions _jsonOptions = new() { WriteIndented = true, PropertyNameCaseInsensitive = true };
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="DemoUserStore"/>.
+    /// </summary>
+    /// <param name="passwordHasher">Password hasher used to hash and verify passwords.</param>
+    /// <param name="options">Configured seed user entries.</param>
+    /// <param name="environment">Optional host environment used to persist registered users under <c>Data/RegisteredUsers.json</c>.</param>
     public DemoUserStore(
         PasswordHasher<DemoUser> passwordHasher,
         IOptions<DemoUserStoreOptions> options,
@@ -32,6 +41,9 @@ public class DemoUserStore
         }
     }
 
+    /// <summary>
+    /// Looks up a user account by username (case-insensitive).
+    /// </summary>
     public bool TryGetUser(string username, out DemoUser user)
     {
         lock (_sync)
@@ -40,11 +52,17 @@ public class DemoUserStore
         }
     }
 
+    /// <summary>
+    /// Verifies a plaintext password against a user's stored password hash.
+    /// </summary>
     public PasswordVerificationResult VerifyPassword(DemoUser user, string password)
     {
         return _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
     }
 
+    /// <summary>
+    /// Attempts to register a new <c>Voter</c> or <c>Candidate</c> account, rejecting duplicate usernames and elevated roles.
+    /// </summary>
     public bool TryRegisterUser(string username, string password, string role, out DemoUser? createdUser, out string? error)
     {
         createdUser = null;

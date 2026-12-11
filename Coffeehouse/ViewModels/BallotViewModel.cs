@@ -12,6 +12,7 @@ namespace Coffeehouse.ViewModels
     /// <summary>
     /// ViewModel for displaying an election ballot.
     /// </summary>
+    [QueryProperty(nameof(ElectionId), "electionId")]
     public class BallotViewModel : INotifyPropertyChanged
     {
         private int _electionId;
@@ -262,8 +263,8 @@ namespace Coffeehouse.ViewModels
 
         private async Task ViewCandidateAsync(CandidateDisplay? candidateDisplay)
         {
-            if (candidateDisplay == null) return;
-            
+            if (candidateDisplay?.Candidate == null) return;
+
             _logger.LogInformation("Navigating to candidate details for ID {CandidateId} ({Name}).", candidateDisplay.Candidate.Id, candidateDisplay.Candidate.Name);
             if (Shell.Current != null)
             {

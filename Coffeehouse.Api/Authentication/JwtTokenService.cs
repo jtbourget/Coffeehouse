@@ -8,15 +8,27 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Coffeehouse.Api.Authentication;
 
+/// <summary>
+/// Generates signed HMAC-SHA256 JSON Web Tokens for authenticated users.
+/// </summary>
 public class JwtTokenService
 {
     private readonly AuthenticationOptions _options;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="JwtTokenService"/>.
+    /// </summary>
+    /// <param name="options">JWT configuration options.</param>
     public JwtTokenService(IOptions<AuthenticationOptions> options)
     {
         _options = options.Value;
     }
 
+    /// <summary>
+    /// Mints a signed JWT containing subject, username, and role claims for the specified user.
+    /// </summary>
+    /// <param name="user">The authenticated user record.</param>
+    /// <returns>The encoded token string, lifetime in seconds, and resolved role.</returns>
     public LoginResult GenerateToken(DemoUser user)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.SigningKey));
@@ -46,6 +58,10 @@ public class JwtTokenService
         return new LoginResult(tokenString, _options.AccessTokenMinutes * 60, user.Role);
     }
 
+    /// <summary>
+    /// Generates a cryptographically random 256-bit Base64 signing key.
+    /// </summary>
+    /// <returns>A Base64-encoded random key string.</returns>
     public static string GenerateRandomSigningKey()
     {
         var bytes = RandomNumberGenerator.GetBytes(32);
@@ -54,5 +70,11 @@ public class JwtTokenService
 
     private static long EpochSeconds(DateTime time) => new DateTimeOffset(time).ToUnixTimeSeconds();
 
+    /// <summary>
+    /// Represents a newly issued JWT and its expiration metadata.
+    /// </summary>
+    /// <param name="Token">The serialized JWT bearer token.</param>
+    /// <param name="ExpiresInSeconds">Lifetime of the token in seconds.</param>
+    /// <param name="Role">The role claim embedded in the token.</param>
     public record LoginResult(string Token, int ExpiresInSeconds, string Role);
 }

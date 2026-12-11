@@ -62,6 +62,8 @@ namespace Coffeehouse
 #endif
 
             builder.Services.AddSingleton<IApiService, ApiService>();
+            builder.Services.AddSingleton<ILocalNotificationService, LocalNotificationService>();
+            builder.Services.AddSingleton<INotificationCenterService, NotificationCenterService>();
 
             // --- ViewModels ---
             builder.Services.AddTransient<AddressViewModel>();
@@ -78,6 +80,7 @@ namespace Coffeehouse
             builder.Services.AddTransient<CandidateVerificationViewModel>();
             builder.Services.AddTransient<VideoPlayerViewModel>();
             builder.Services.AddTransient<VoterProfileViewModel>();
+            builder.Services.AddTransient<NotificationsViewModel>();
 
             // --- Pages ---
             builder.Services.AddTransient<MainPage>();
@@ -96,6 +99,7 @@ namespace Coffeehouse
             builder.Services.AddTransient<CandidateVerificationPage>();
             builder.Services.AddTransient<VideoPlayerPage>();
             builder.Services.AddTransient<VoterProfilePage>();
+            builder.Services.AddTransient<NotificationsPage>();
 
             return builder.Build();
         }

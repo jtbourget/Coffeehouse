@@ -4,6 +4,9 @@ using Coffeehouse.Api.Models;
 
 namespace Coffeehouse.Api.Data;
 
+/// <summary>
+/// Thread-safe, file-locked JSON persistence engine backing <see cref="Repositories.JsonCandidateProfileRepository"/>.
+/// </summary>
 public sealed class JsonStoreState : IDisposable
 {
     private readonly string _filePath;
@@ -19,6 +22,9 @@ public sealed class JsonStoreState : IDisposable
     private List<CandidateProfile> _profiles = new();
     private int _nextId = 1;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="JsonStoreState"/> targeting the specified JSON file path.
+    /// </summary>
     public JsonStoreState(string filePath)
     {
         _filePath = filePath;

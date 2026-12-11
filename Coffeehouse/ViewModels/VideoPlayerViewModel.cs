@@ -5,6 +5,9 @@ using Coffeehouse.Services;
 
 namespace Coffeehouse.ViewModels;
 
+/// <summary>
+/// View model powering the full-screen TikTok-style campaign video player and playlist navigation.
+/// </summary>
 public class VideoPlayerViewModel : ViewModelBase, IQueryAttributable
 {
     private string _videoTitle = "Campaign Video";
