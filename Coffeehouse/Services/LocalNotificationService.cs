@@ -77,7 +77,7 @@ public class LocalNotificationService : ILocalNotificationService
                 contentIntent = PendingIntent.GetActivity(context, notificationId, launchIntent, flags);
             }
 
-            var smallIcon = context.ApplicationInfo?.Icon ?? Android.Resource.Drawable.IcDialogInfo;
+            var smallIcon = Resource.Drawable.ic_notification;
             var builder = new NotificationCompat.Builder(context, ChannelId);
             builder.SetContentTitle(title);
             builder.SetContentText(message);

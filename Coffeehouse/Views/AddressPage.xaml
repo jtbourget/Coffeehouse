@@ -15,7 +15,7 @@
                         StrokeShape="RoundRectangle 20"
                         StrokeThickness="1"
                         Stroke="{AppThemeBinding Light=#E0D4C3, Dark=#4A3E31}"
-                        BackgroundColor="{AppThemeBinding Light=White, Dark=#262626}"
+                        BackgroundColor="Transparent"
                         Padding="10,6">
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Command="{Binding OpenNotificationsCommand}" />
