@@ -294,8 +294,7 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     app.MapControllers();
 
     app.Logger.LogInformation("Coffeehouse API starting on environment: {Environment}", app.Environment.EnvironmentName);
-    app.Run()
-        ;
+    app.Run();
 
     return 0;
 }

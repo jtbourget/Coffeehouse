@@ -116,6 +116,32 @@ public sealed class FederalRaceServiceTests : IDisposable
         Assert.Equal("Thomas Baker", Assert.Single(House().Candidates).Name);
     }
 
+    [Fact]
+    public void StartupCleanup_RemovesFinishedElections_EvenWhenVotersPickedCandidates()
+    {
+        using var context = _database.CreateContext();
+        foreach (var year in new[] { 2026, 2028 })
+        {
+            var candidate = new Candidate { Name = $"Candidate {year}" };
+            var contest = new Contest { OfficeName = "Governor", Candidates = { candidate } };
+            context.Elections.Add(new Election
+            {
+                Name = $"{year} Wisconsin General Election",
+                ElectionDate = new DateTime(year, 11, 3),
+                Contests = { contest }
+            });
+            context.SaveChanges();
+            context.FavoriteCandidates.Add(new FavoriteCandidate { Username = "alice", ContestId = contest.Id, CandidateId = candidate.Id });
+            context.SaveChanges();
+        }
+
+        SeedData.PurgeMockData(context);
+
+        using var stored = _database.CreateContext();
+        Assert.Equal("2028 Wisconsin General Election", Assert.Single(stored.Elections).Name);
+        Assert.Equal("Candidate 2028", Assert.Single(stored.FavoriteCandidates.Include(f => f.Candidate)).Candidate!.Name);
+    }
+
     private async Task EnsureAsync(params string[] houseCandidates)
     {
         using var context = _database.CreateContext();

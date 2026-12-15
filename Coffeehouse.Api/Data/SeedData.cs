@@ -122,6 +122,11 @@ namespace Coffeehouse.Api.Data
 
             if (electionsToPurge.Count > 0)
             {
+                // Picks must go first: the database refuses to delete a contest or candidate that a pick refers to.
+                var contestIds = electionsToPurge.SelectMany(e => e.Contests ?? new()).Select(c => c.Id).ToList();
+                context.FavoriteCandidates.RemoveRange(
+                    context.FavoriteCandidates.Where(f => contestIds.Contains(f.ContestId)));
+
                 foreach (var e in electionsToPurge)
                 {
                     if (e.Contests != null && e.Contests.Count > 0)
@@ -150,6 +155,9 @@ namespace Coffeehouse.Api.Data
                 .ToList();
             if (orphanMockCandidates.Count > 0)
             {
+                var candidateIds = orphanMockCandidates.Select(c => c.Id).ToList();
+                context.FavoriteCandidates.RemoveRange(
+                    context.FavoriteCandidates.Where(f => candidateIds.Contains(f.CandidateId)));
                 context.Candidates.RemoveRange(orphanMockCandidates);
                 context.SaveChanges();
             }
