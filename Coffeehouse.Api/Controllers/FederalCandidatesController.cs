@@ -1,5 +1,6 @@
 using Coffeehouse.Api.Data;
 using Coffeehouse.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Coffeehouse.Api.Controllers;
@@ -79,9 +80,10 @@ public class FederalCandidatesController : ControllerBase
     }
 
     /// <summary>
-    /// Synchronizes declared FEC candidates into an existing ballot contest in the database.
+    /// Synchronizes declared FEC candidates into an existing ballot contest in the database. Restricted to the Reviewer role.
     /// </summary>
     [HttpPost("sync")]
+    [Authorize("CandidateProfileReview")]
     public async Task<ActionResult> SyncCandidates(
         [FromQuery] int contestId,
         [FromQuery] string state,

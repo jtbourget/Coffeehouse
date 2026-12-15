@@ -142,6 +142,19 @@ public class GeocodioService
     {
         if (string.IsNullOrWhiteSpace(address)) return string.Empty;
 
+        // Prefer a whole comma-separated segment that is a state ("WI 54601"), starting from the end,
+        // so city names such as "La Crosse" or "De Pere" are not mistaken for state codes.
+        foreach (var segment in address.Split(',').Reverse())
+        {
+            var words = segment.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Where(w => !w.Any(char.IsDigit));
+            var code = StateHelper.NormalizeStateCode(string.Join(' ', words));
+            if (code != null && StateHelper.StateNameToCode.Values.Contains(code))
+            {
+                return code;
+            }
+        }
+
         var tokens = address.Split(new[] { ' ', ',', ';', '.' }, StringSplitOptions.RemoveEmptyEntries);
         var stateMap = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -151,7 +164,8 @@ public class GeocodioService
             "WI","WY","DC","PR"
         };
 
-        foreach (var token in tokens)
+        // The state follows the street and city, so scan from the end.
+        foreach (var token in tokens.Reverse())
         {
             if (token.Length == 2 && stateMap.Contains(token))
             {

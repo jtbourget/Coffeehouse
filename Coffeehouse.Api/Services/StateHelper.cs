@@ -71,7 +71,8 @@ public static class StateHelper
 
         if (!string.IsNullOrEmpty(election.Name))
         {
-            foreach (var kvp in StateNameToCode)
+            // Longest names first, so "West Virginia" is not matched as "Virginia".
+            foreach (var kvp in StateNameToCode.OrderByDescending(s => s.Key.Length))
             {
                 if (Regex.IsMatch(election.Name, $@"\b{Regex.Escape(kvp.Key)}\b", RegexOptions.IgnoreCase) ||
                     Regex.IsMatch(election.Name, $@"\b{Regex.Escape(kvp.Value)}\b"))

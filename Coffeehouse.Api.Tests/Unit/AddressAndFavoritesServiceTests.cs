@@ -59,7 +59,7 @@ public class AddressAndFavoritesServiceTests
         var mapper = new FavoritesMapper();
         var service = new FavoritesService(repoMock.Object, mapper, NullLogger<FavoritesService>.Instance);
 
-        repoMock.Setup(r => r.GetFavoritesForElectionAsync(5)).ReturnsAsync(new[]
+        repoMock.Setup(r => r.GetFavoritesForElectionAsync(5, "alice")).ReturnsAsync(new[]
         {
             new FavoriteCandidate
             {
@@ -71,16 +71,16 @@ public class AddressAndFavoritesServiceTests
             }
         });
 
-        var results = (await service.GetFavoritesForElectionAsync(5)).ToList();
+        var results = (await service.GetFavoritesForElectionAsync(5, "alice")).ToList();
         Assert.Single(results);
         Assert.Equal(12, results[0].ContestId);
         Assert.Equal(34, results[0].CandidateId);
         Assert.Equal("Jane Doe", results[0].CandidateName);
 
-        await service.SetFavoriteAsync(12, 34);
-        repoMock.Verify(r => r.SetFavoriteAsync(12, 34), Times.Once);
+        await service.SetFavoriteAsync(12, 34, "alice");
+        repoMock.Verify(r => r.SetFavoriteAsync(12, 34, "alice"), Times.Once);
 
-        await service.RemoveFavoriteAsync(12);
-        repoMock.Verify(r => r.RemoveFavoriteAsync(12), Times.Once);
+        await service.RemoveFavoriteAsync(12, "alice");
+        repoMock.Verify(r => r.RemoveFavoriteAsync(12, "alice"), Times.Once);
     }
 }

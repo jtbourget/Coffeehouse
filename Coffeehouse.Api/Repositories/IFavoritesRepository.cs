@@ -9,7 +9,8 @@ namespace Coffeehouse.Api.Repositories;
 /// </summary>
 public interface IFavoritesRepository
 {
-    Task<IEnumerable<FavoriteCandidate>> GetFavoritesForElectionAsync(int electionId);
-    Task SetFavoriteAsync(int contestId, int candidateId);
-    Task RemoveFavoriteAsync(int contestId);
+    Task<IEnumerable<FavoriteCandidate>> GetFavoritesForElectionAsync(int electionId, string username);
+    /// <summary>Sets the user's pick. Returns false if the candidate is not running in the contest.</summary>
+    Task<bool> SetFavoriteAsync(int contestId, int candidateId, string username);
+    Task RemoveFavoriteAsync(int contestId, string username);
 }

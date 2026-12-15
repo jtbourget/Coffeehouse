@@ -52,6 +52,13 @@ namespace Coffeehouse.Api.Models
         public string Bio { get; set; } = string.Empty;
 
         /// <summary>
+        /// Federal Election Commission candidate ID. Null for candidates that did not come from the FEC.
+        /// </summary>
+        [JsonIgnore]
+        [MaxLength(20)]
+        public string? FecCandidateId { get; set; }
+
+        /// <summary>
         /// Navigation property — the contest this candidate is running in.
         /// JsonIgnore prevents circular reference during serialization.
         /// </summary>

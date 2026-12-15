@@ -240,37 +240,39 @@ public class CoffeehouseWebApplicationFactory : WebApplicationFactory<Program>
 
     public sealed class InMemoryFavoritesRepository : IFavoritesRepository
     {
-        private readonly Dictionary<int, FavoriteCandidate> _byContest = new();
+        private readonly Dictionary<(string User, int ContestId), FavoriteCandidate> _favorites = new();
         private readonly object _sync = new();
         private int _nextId = 1;
 
-        public Task<IEnumerable<FavoriteCandidate>> GetFavoritesForElectionAsync(int electionId)
+        public Task<IEnumerable<FavoriteCandidate>> GetFavoritesForElectionAsync(int electionId, string username)
         {
             lock (_sync)
             {
-                return Task.FromResult<IEnumerable<FavoriteCandidate>>(_byContest.Values.ToList());
+                return Task.FromResult<IEnumerable<FavoriteCandidate>>(
+                    _favorites.Where(f => f.Key.User == username).Select(f => f.Value).ToList());
             }
         }
 
-        public Task SetFavoriteAsync(int contestId, int candidateId)
+        public Task<bool> SetFavoriteAsync(int contestId, int candidateId, string username)
         {
             lock (_sync)
             {
-                _byContest[contestId] = new FavoriteCandidate
+                _favorites[(username, contestId)] = new FavoriteCandidate
                 {
                     Id = _nextId++,
+                    Username = username,
                     ContestId = contestId,
                     CandidateId = candidateId
                 };
             }
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
 
-        public Task RemoveFavoriteAsync(int contestId)
+        public Task RemoveFavoriteAsync(int contestId, string username)
         {
             lock (_sync)
             {
-                _byContest.Remove(contestId);
+                _favorites.Remove((username, contestId));
             }
             return Task.CompletedTask;
         }

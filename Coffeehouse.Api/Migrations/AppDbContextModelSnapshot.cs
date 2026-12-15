@@ -42,6 +42,10 @@ namespace Coffeehouse.Api.Migrations
                     b.Property<int>("ContestId")
                         .HasColumnType("int");
 
+                    b.Property<string>("FecCandidateId")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -195,12 +199,19 @@ namespace Coffeehouse.Api.Migrations
                     b.Property<int>("ContestId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Username")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CandidateId");
 
-                    b.HasIndex("ContestId")
-                        .IsUnique();
+                    b.HasIndex("ContestId");
+
+                    b.HasIndex("Username", "ContestId")
+                        .IsUnique()
+                        .HasFilter("[Username] IS NOT NULL");
 
                     b.ToTable("FavoriteCandidates");
                 });

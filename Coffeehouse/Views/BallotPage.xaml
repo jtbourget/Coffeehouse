@@ -40,8 +40,10 @@
                                 <!-- Office Header -->
                                 <Label Text="{Binding OfficeName}" FontSize="17" FontAttributes="Bold" Padding="20,0" VerticalOptions="Center" />
                                 
+                                <Label Text="No candidates listed yet. Check back closer to the election." IsVisible="{Binding HasNoCandidates}" FontSize="14" TextColor="Gray" Padding="20,8,20,0" />
+
                                 <!-- Candidates Carousel -->
-                                <CollectionView ItemsSource="{Binding}" ItemsLayout="HorizontalList" HeightRequest="215" Margin="0,10,0,0" HorizontalScrollBarVisibility="Never">
+                                <CollectionView ItemsSource="{Binding}" IsVisible="{Binding HasCandidates}" ItemsLayout="HorizontalList" HeightRequest="215" Margin="0,10,0,0" HorizontalScrollBarVisibility="Never">
                                     <CollectionView.ItemTemplate>
                                         <DataTemplate x:DataType="models:CandidateDisplay">
                                             <Border StrokeShape="RoundRectangle 12" StrokeThickness="1" Stroke="{AppThemeBinding Light=#ddd, Dark=#444}" BackgroundColor="{AppThemeBinding Light=White, Dark=#1e1e1e}" Margin="20,0,0,15" WidthRequest="140" Padding="15">

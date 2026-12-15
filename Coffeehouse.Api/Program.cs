@@ -142,6 +142,8 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddSingleton<NotificationReadStore>();
     services.AddScoped<INotificationService, NotificationService>();
 
+    services.AddScoped<FederalRaceService>();
+
     // Mappers registered as Scoped
     services.AddScoped<IAddressMapper, AddressMapper>();
     services.AddScoped<IElectionMapper, ElectionMapper>();

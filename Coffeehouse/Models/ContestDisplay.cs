@@ -17,5 +17,15 @@ namespace Coffeehouse.Models
         /// The contest ID.
         /// </summary>
         public int ContestId { get; set; }
+
+        /// <summary>
+        /// Whether any candidates are known for this contest. Candidates are added before the contest is displayed.
+        /// </summary>
+        public bool HasCandidates => Count > 0;
+
+        /// <summary>
+        /// Whether to show the "no candidates" message instead of the candidate list.
+        /// </summary>
+        public bool HasNoCandidates => Count == 0;
     }
 }

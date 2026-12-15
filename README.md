@@ -17,7 +17,7 @@ A civic engagement mobile/desktop app (**.NET MAUI**) paired with an **ASP.NET C
   - Save and update your registered address with place autocomplete; signed-in addresses are scoped per username in SQL Server (`UserAddress.Username`).
 - **Elections, Ballots & Voting List (`ElectionsPage`, `BallotPage`, `VotingListPage`)**
   - Geocodio + FEC civic lookup paired with seeded statewide election data.
-  - Select favorite candidates per contest to build a personal voting list.
+  - Select favorite candidates per contest to build a personal voting list (requires sign-in; each account has its own list).
 - **Candidate Verification Workflow (`CandidateVerificationPage`, `CandidateProfilesController`)**
   - Candidate accounts can create/claim candidate profiles (`Unverified`), submit an official campaign email & filing ID (`Pending`), and wait for a `Reviewer` approval (`Verified`) or rejection (`Rejected`).
   - Only the **profile owner** on a **verified** profile (or a `Reviewer`) can edit profile details or upload campaign videos.
@@ -101,7 +101,7 @@ The integration tests run isolated against a temporary JSON store and in-memory 
 - **`DataSource:AutoStartDocker`**: When `true`, starts `compose.yaml` (`coffeehouse-sqlserver` on `127.0.0.1:14333`) automatically on Development startup.
 - **`DataSource:MigrateOnStartup`**: Applies pending EF Core migrations and invokes `SeedData.Initialize` on startup.
 - **`Authentication:Enabled`**: Enforces JWT Bearer authentication and role policies (`CandidateProfileWrite`, `CandidateProfileReview`).
-- **User Secrets ID**: `d5fec6e5-142e-4b3d-b0b3-e833d11ce073` (stores `ConnectionStrings:DefaultConnection`, `Authentication:SigningKey`, and optional `Geocodio:ApiKey` / `Fec:ApiKey`).
+- **User Secrets ID**: `d5fec6e5-142e-4b3d-b0b3-e833d11ce073` (stores `ConnectionStrings:DefaultConnection`, `Authentication:SigningKey`, and optional `GeocodioApiKey` / `FecApiKey`).
 
 ---
 

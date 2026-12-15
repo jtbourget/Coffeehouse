@@ -16,16 +16,16 @@ public class CivicController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly Services.GeocodioService _civicService;
-    private readonly Services.FecCandidateService _fecService;
+    private readonly Services.FederalRaceService _federalRaces;
     private readonly ILogger<CivicController> _logger;
 
     private static string? GetElectionState(Election election) => Services.StateHelper.GetElectionState(election);
 
-    public CivicController(AppDbContext context, Services.GeocodioService civicService, Services.FecCandidateService fecService, ILogger<CivicController> logger)
+    public CivicController(AppDbContext context, Services.GeocodioService civicService, Services.FederalRaceService federalRaces, ILogger<CivicController> logger)
     {
         _context = context;
         _civicService = civicService;
-        _fecService = fecService;
+        _federalRaces = federalRaces;
         _logger = logger;
     }
 
@@ -33,22 +33,9 @@ public class CivicController : ControllerBase
     public async Task<ActionResult<IEnumerable<Election>>> GetElections([FromQuery] bool includePast = false)
     {
         _logger.LogInformation("Handling GET /api/civic/elections request (includePast: {IncludePast}).", includePast);
-        var query = _context.Elections.AsQueryable();
-        if (!includePast)
-        {
-            var today = DateTime.Today;
-            query = query.Where(e => e.ElectionDate >= today);
-        }
 
-        var elections = await query
-            .Include(e => e.Contests)
-                .ThenInclude(c => c.Candidates)
-                    .ThenInclude(c => c.Videos)
-            .Include(e => e.Referendums)
-            .OrderBy(e => e.ElectionDate)
-            .ToListAsync();
-
-        // 1. Get user address (prefer authenticated voter's saved address, fall back to anonymous address)
+        // 1. Get user address (prefer authenticated voter's saved address, fall back to anonymous address).
+        // Never fall back to another user's address: the response includes the street and city.
         var username = User.Identity?.IsAuthenticated == true
             ? User.FindFirst(ClaimTypes.Name)?.Value
             : null;
@@ -64,19 +51,18 @@ public class CivicController : ControllerBase
         address ??= await _context.UserAddresses
             .Where(a => a.Username == null)
             .OrderByDescending(a => a.Id)
-            .FirstOrDefaultAsync()
-            ?? await _context.UserAddresses.OrderByDescending(a => a.Id).FirstOrDefaultAsync();
+            .FirstOrDefaultAsync();
+        var userOcdIds = new List<string>();
+        var userState = string.Empty;
         if (address != null)
         {
             var addressString = $"{address.Street}, {address.City}, {address.State} {address.ZipCode}";
             
             // 2. Fetch matching OCD-IDs from Geocodio API
-            var userOcdIds = await _civicService.GetOcdIdsForAddressAsync(addressString);
+            userOcdIds = await _civicService.GetOcdIdsForAddressAsync(addressString);
 
             // Determine user state and Congressional District from resolved OCD IDs
-            string userState = string.Empty;
             string userCdOcdId = string.Empty;
-            string userDistrict = string.Empty;
 
             foreach (var ocdId in userOcdIds)
             {
@@ -88,7 +74,6 @@ public class CivicController : ControllerBase
                     if (cdIdx > stIdx && stIdx >= 0)
                     {
                         userState = ocdId.Substring(stIdx + 6, cdIdx - (stIdx + 6)).Trim().ToUpperInvariant();
-                        userDistrict = ocdId.Substring(cdIdx + 4).Trim();
                     }
                 }
                 else if (ocdId.Contains("/state:") && string.IsNullOrEmpty(userState))
@@ -116,36 +101,49 @@ public class CivicController : ControllerBase
                 userState = mappedCode;
             }
 
+            // 3. Store the federal races for this state and district so they have permanent IDs
+            if (!string.IsNullOrEmpty(userState))
+            {
+                try
+                {
+                    await _federalRaces.EnsureRacesAsync(userState, userCdOcdId);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to refresh federal races for {State}.", userState);
+                }
+            }
+        }
+
+        // 4. Load elections without tracking: the results are tailored to this voter below and must not be saved.
+        var query = _context.Elections.AsNoTracking();
+        if (!includePast)
+        {
+            var today = DateTime.Today;
+            query = query.Where(e => e.ElectionDate >= today);
+        }
+
+        var elections = await query
+            .Include(e => e.Contests)
+                .ThenInclude(c => c.Candidates)
+                    .ThenInclude(c => c.Videos)
+            .Include(e => e.Referendums)
+            .OrderBy(e => e.ElectionDate)
+            .ToListAsync();
+
+        if (address != null)
+        {
             // Exclude elections that explicitly belong to other states
             if (!string.IsNullOrEmpty(userState))
             {
                 elections = elections.Where(e =>
                 {
                     var electionState = GetElectionState(e);
-                    if (!string.IsNullOrEmpty(electionState))
-                    {
-                        return electionState.Equals(userState, StringComparison.OrdinalIgnoreCase);
-                    }
-                    return true;
+                    return string.IsNullOrEmpty(electionState)
+                        || electionState.Equals(userState, StringComparison.OrdinalIgnoreCase);
                 }).ToList();
-
-                // If user's state has no upcoming election in the database, synthesize a state general election for 2028
-                if (elections.Count == 0)
-                {
-                    var stateFullName = Services.StateHelper.StateNameToCode.FirstOrDefault(x => x.Value.Equals(userState, StringComparison.OrdinalIgnoreCase)).Key ?? userState;
-                    var dynamicElection = new Election
-                    {
-                        Name = $"2028 {stateFullName} General Election",
-                        ElectionDate = new DateTime(2028, 11, 7),
-                        VotingLocationName = $"Polling Location for {address.City}, {address.State}",
-                        VotingLocationAddress = $"{address.Street}, {address.City}, {address.State} {address.ZipCode}",
-                        Contests = new List<Contest>()
-                    };
-                    elections.Add(dynamicElection);
-                }
             }
 
-            // 3. Ensure federal contests exist for the user's actual state and district
             foreach (var election in elections)
             {
                 if (election.Name.Contains("2028") || election.ElectionDate.Year == 2028)
@@ -160,46 +158,6 @@ public class CivicController : ControllerBase
                         else if (userState == "WI")
                         {
                             election.ElectionDate = new DateTime(2028, 4, 4);
-                        }
-                    }
-
-                    // Ensure President contest exists
-                    if (!election.Contests.Any(c => c.OcdId == "ocd-division/country:us"))
-                    {
-                        election.Contests.Add(new Contest
-                        {
-                            OfficeName = "President of the United States",
-                            OcdId = "ocd-division/country:us",
-                            Candidates = new List<Candidate>()
-                        });
-                    }
-
-                    // Ensure U.S. Senate contest for user's state exists
-                    if (!string.IsNullOrEmpty(userState))
-                    {
-                        var senateOcd = $"ocd-division/country:us/state:{userState.ToLowerInvariant()}";
-                        if (!election.Contests.Any(c => c.OcdId == senateOcd && c.OfficeName.Contains("Senator")))
-                        {
-                            election.Contests.Add(new Contest
-                            {
-                                OfficeName = $"U.S. Senator ({userState})",
-                                OcdId = senateOcd,
-                                Candidates = new List<Candidate>()
-                            });
-                        }
-                    }
-
-                    // Ensure Representative in Congress for user's district exists
-                    if (!string.IsNullOrEmpty(userCdOcdId))
-                    {
-                        if (!election.Contests.Any(c => c.OcdId == userCdOcdId))
-                        {
-                            election.Contests.Add(new Contest
-                            {
-                                OfficeName = $"Representative in Congress District {userDistrict}",
-                                OcdId = userCdOcdId,
-                                Candidates = new List<Candidate>()
-                            });
                         }
                     }
                 }
@@ -222,141 +180,8 @@ public class CivicController : ControllerBase
                                              (e.Referendums != null && e.Referendums.Count > 0)).ToList();
         }
 
-        // 4. Enrich federal congressional contests with real-time FEC candidate filings
-        foreach (var election in elections)
-        {
-            if (election.Contests == null) continue;
-            foreach (var contest in election.Contests)
-            {
-                if (string.IsNullOrEmpty(contest.OcdId)) continue;
-
-                // Congressional District contest: e.g. "ocd-division/country:us/state:wi/cd:1"
-                if (contest.OcdId.Contains("/cd:"))
-                {
-                    var cdIndex = contest.OcdId.IndexOf("/cd:", StringComparison.OrdinalIgnoreCase);
-                    var stateIndex = contest.OcdId.IndexOf("state:", StringComparison.OrdinalIgnoreCase);
-                    if (cdIndex > stateIndex && stateIndex >= 0)
-                    {
-                        var state = contest.OcdId.Substring(stateIndex + 6, cdIndex - (stateIndex + 6)).Trim().ToUpperInvariant();
-                        var district = contest.OcdId.Substring(cdIndex + 4).Trim();
-                        var year = election.ElectionDate.Year >= 2026 ? election.ElectionDate.Year.ToString() : "2026";
-
-                        try
-                        {
-                            var fecCandidates = await _fecService.GetHouseCandidatesAsync(state, district, year);
-                            if (fecCandidates != null && fecCandidates.Count > 0)
-                            {
-                                foreach (var fec in fecCandidates)
-                                {
-                                    var existing = contest.Candidates.FirstOrDefault(c => 
-                                        string.Equals(c.Name, fec.Name, StringComparison.OrdinalIgnoreCase));
-
-                                    if (existing == null)
-                                    {
-                                        contest.Candidates.Add(new Candidate
-                                        {
-                                            Name = fec.Name,
-                                            Party = fec.Party,
-                                            PhotoUrl = fec.PhotoUrl,
-                                            Bio = fec.Bio
-                                        });
-                                    }
-                                    else
-                                    {
-                                        if (string.IsNullOrEmpty(existing.PhotoUrl) && !string.IsNullOrEmpty(fec.PhotoUrl))
-                                        {
-                                            existing.PhotoUrl = fec.PhotoUrl;
-                                        }
-                                        if (string.IsNullOrEmpty(existing.Bio))
-                                        {
-                                            existing.Bio = fec.Bio;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogWarning(ex, "Failed to dynamically enrich House candidates for {State}-{District}", state, district);
-                        }
-                    }
-                }
-                // Presidential contest: e.g. "ocd-division/country:us"
-                else if (contest.OfficeName.Contains("President", StringComparison.OrdinalIgnoreCase))
-                {
-                    try
-                    {
-                        var fecPres = await _fecService.GetPresidentialCandidatesAsync("2028");
-                        if (fecPres != null && fecPres.Count > 0)
-                        {
-                            foreach (var fec in fecPres.Take(15))
-                            {
-                                var existing = contest.Candidates.FirstOrDefault(c => 
-                                    string.Equals(c.Name, fec.Name, StringComparison.OrdinalIgnoreCase));
-                                if (existing == null)
-                                {
-                                    contest.Candidates.Add(new Candidate
-                                    {
-                                        Name = fec.Name,
-                                        Party = fec.Party,
-                                        PhotoUrl = fec.PhotoUrl,
-                                        Bio = fec.Bio
-                                    });
-                                }
-                            }
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Failed to dynamically enrich Presidential candidates");
-                    }
-                }
-                // U.S. Senate contest: e.g. "ocd-division/country:us/state:wi"
-                else if (contest.OfficeName.Contains("Senate", StringComparison.OrdinalIgnoreCase) || 
-                         contest.OfficeName.Contains("Senator", StringComparison.OrdinalIgnoreCase))
-                {
-                    try
-                    {
-                        var state = "WI";
-                        var stateIndex = contest.OcdId.IndexOf("state:", StringComparison.OrdinalIgnoreCase);
-                        if (stateIndex >= 0 && contest.OcdId.Length >= stateIndex + 8)
-                        {
-                            state = contest.OcdId.Substring(stateIndex + 6, 2).ToUpperInvariant();
-                        }
-                        var fecSenate = await _fecService.GetSenateCandidatesAsync(state, "2028");
-                        if (fecSenate == null || fecSenate.Count == 0)
-                        {
-                            fecSenate = await _fecService.GetSenateCandidatesAsync(state, "2026");
-                        }
-                        if (fecSenate != null && fecSenate.Count > 0)
-                        {
-                            foreach (var fec in fecSenate)
-                            {
-                                var existing = contest.Candidates.FirstOrDefault(c => 
-                                    string.Equals(c.Name, fec.Name, StringComparison.OrdinalIgnoreCase));
-                                if (existing == null)
-                                {
-                                    contest.Candidates.Add(new Candidate
-                                    {
-                                        Name = fec.Name,
-                                        Party = fec.Party,
-                                        PhotoUrl = fec.PhotoUrl,
-                                        Bio = fec.Bio
-                                    });
-                                }
-                            }
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Failed to dynamically enrich Senate candidates");
-                    }
-                }
-            }
-        }
-
         // Merge in local CandidateProfiles data
-        var profilesList = await _context.CandidateProfiles.Include(p => p.Videos).ToListAsync();
+        var profilesList = await _context.CandidateProfiles.AsNoTracking().Include(p => p.Videos).ToListAsync();
         foreach(var e in elections)
         {
             if (e.Contests == null) continue;
@@ -391,62 +216,6 @@ public class CivicController : ControllerBase
                 else
                 {
                     e.VotingLocationName = "Local Municipal Polling Location";
-                }
-            }
-        }
-
-        // Assign unique, non-zero IDs to dynamically generated elections, contests, and candidates
-        int nextSyntheticElectionId = 500;
-        foreach (var e in elections)
-        {
-            if (e.Id <= 0)
-            {
-                e.Id = nextSyntheticElectionId++;
-            }
-        }
-
-        int nextSyntheticContestId = 2000;
-        foreach (var e in elections)
-        {
-            if (e.Contests == null) continue;
-            foreach (var c in e.Contests)
-            {
-                if (c.Id <= 0)
-                {
-                    c.Id = nextSyntheticContestId++;
-                }
-                c.ElectionId = e.Id;
-            }
-        }
-
-        int nextSyntheticRefId = 3000;
-        foreach (var e in elections)
-        {
-            if (e.Referendums == null) continue;
-            foreach (var r in e.Referendums)
-            {
-                if (r.Id <= 0)
-                {
-                    r.Id = nextSyntheticRefId++;
-                }
-                r.ElectionId = e.Id;
-            }
-        }
-
-        int nextSyntheticId = 10000;
-        foreach (var e in elections)
-        {
-            if (e.Contests == null) continue;
-            foreach (var c in e.Contests)
-            {
-                if (c.Candidates == null) continue;
-                foreach (var cand in c.Candidates)
-                {
-                    if (cand.Id <= 0)
-                    {
-                        cand.Id = nextSyntheticId++;
-                    }
-                    cand.ContestId = c.Id;
                 }
             }
         }

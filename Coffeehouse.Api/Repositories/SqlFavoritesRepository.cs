@@ -21,28 +21,37 @@ public class SqlFavoritesRepository : IFavoritesRepository
         _scopeFactory = scopeFactory;
     }
 
-    public async Task<IEnumerable<FavoriteCandidate>> GetFavoritesForElectionAsync(int electionId)
+    public async Task<IEnumerable<FavoriteCandidate>> GetFavoritesForElectionAsync(int electionId, string username)
     {
+        var normalized = username.Trim().ToLowerInvariant();
         using var scope = _scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         return await context.FavoriteCandidates
             .Include(f => f.Contest)
             .Include(f => f.Candidate)
+            .Where(f => f.Username != null && f.Username.ToLower() == normalized)
             .Where(f => f.Contest != null && f.Contest.ElectionId == electionId)
             .ToListAsync();
     }
 
-    public async Task SetFavoriteAsync(int contestId, int candidateId)
+    public async Task<bool> SetFavoriteAsync(int contestId, int candidateId, string username)
     {
+        var normalized = username.Trim().ToLowerInvariant();
         using var scope = _scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        if (!await context.Candidates.AnyAsync(c => c.Id == candidateId && c.ContestId == contestId))
+        {
+            return false;
+        }
+
         var favorite = await context.FavoriteCandidates
-            .FirstOrDefaultAsync(f => f.ContestId == contestId);
+            .FirstOrDefaultAsync(f => f.ContestId == contestId && f.Username != null && f.Username.ToLower() == normalized);
 
         if (favorite == null)
         {
             favorite = new FavoriteCandidate
             {
+                Username = username.Trim(),
                 ContestId = contestId,
                 CandidateId = candidateId
             };
@@ -54,14 +63,16 @@ public class SqlFavoritesRepository : IFavoritesRepository
         }
 
         await context.SaveChangesAsync();
+        return true;
     }
 
-    public async Task RemoveFavoriteAsync(int contestId)
+    public async Task RemoveFavoriteAsync(int contestId, string username)
     {
+        var normalized = username.Trim().ToLowerInvariant();
         using var scope = _scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var favorite = await context.FavoriteCandidates
-            .FirstOrDefaultAsync(f => f.ContestId == contestId);
+            .FirstOrDefaultAsync(f => f.ContestId == contestId && f.Username != null && f.Username.ToLower() == normalized);
 
         if (favorite != null)
         {

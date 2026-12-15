@@ -1,0 +1,194 @@
+using System.Net;
+using System.Security.Claims;
+using System.Text.Json;
+using Coffeehouse.Api.Controllers;
+using Coffeehouse.Api.Data;
+using Coffeehouse.Api.Models;
+using Coffeehouse.Api.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Coffeehouse.Api.Tests.Unit;
+
+public sealed class CivicControllerTests : IDisposable
+{
+    private const string Wisconsin = "ocd-division/country:us/state:wi";
+
+    private readonly SqliteDatabase _database = new();
+    private readonly AppDbContext _context;
+    private readonly FederalRaceService _federalRaces;
+    private readonly StubHttpHandler _geocodio = StubHttpHandler.Returning("""
+        {"results":[{"address_components":{"state":"WI"},"fields":{
+          "congressional_districts":[{"district_number":2,"ocd_id":"ocd-division/country:us/state:wi/cd:2"}]}}]}
+        """);
+    private readonly StubHttpHandler _fec = new(url => (HttpStatusCode.OK, url.Contains("office=H")
+        ? """{"results":[{"candidate_id":"H2WI02128","name":"POCAN, MARK","party":"DEM"}]}"""
+        : StubHttpHandler.EmptyResults));
+
+    public CivicControllerTests()
+    {
+        _context = _database.CreateContext();
+        _federalRaces = new FederalRaceService(_context, BallotServices.Fec(_fec), NullLogger<FederalRaceService>.Instance);
+    }
+
+    [Fact]
+    public async Task AnotherUsersAddress_IsNeverUsed()
+    {
+        AddElection("Wisconsin General Election", 2028, Wisconsin);
+        AddAddress("alice", "742 Secret Ln", "Madison", "WI");
+
+        var forGuest = JsonSerializer.Serialize(await GetElectionsAsync());
+        var forBob = JsonSerializer.Serialize(await GetElectionsAsync("bob"));
+
+        Assert.All(new[] { forGuest, forBob }, json =>
+        {
+            Assert.Contains("Wisconsin General Election", json);
+            Assert.DoesNotContain("Secret", json);
+            Assert.DoesNotContain("Madison", json);
+        });
+        Assert.Empty(_geocodio.Urls);
+    }
+
+    [Fact]
+    public async Task SignedInUser_GetsTheirOwnAddress_OverANewerGuestAddress()
+    {
+        AddElection("Wisconsin General Election", 2028, Wisconsin);
+        AddAddress("alice", "2 E Main St", "Madison", "WI");
+        AddAddress(null, "1 Capitol Sq", "Columbus", "OH");
+
+        var election = Assert.Single(await GetElectionsAsync("Alice"));
+
+        Assert.Equal("Wisconsin General Election", election.Name);
+        Assert.Contains("Madison", election.VotingLocationName);
+    }
+
+    [Fact]
+    public async Task Ballot_ContainsOnlyTheVotersStateAndDistrict_WithFederalRaces()
+    {
+        AddElection("Wisconsin General Election", 2028, Wisconsin, "ocd-division/country:us/state:wi/cd:7");
+        AddElection("Alabama General Election", 2028, "ocd-division/country:us/state:al");
+        AddAddress("alice", "2 E Main St", "Madison", "WI");
+
+        var election = Assert.Single(await GetElectionsAsync("alice"));
+
+        Assert.Equal(
+            new[]
+            {
+                "ocd-division/country:us",
+                Wisconsin, // seeded statewide race
+                Wisconsin, // synthesized U.S. Senate race
+                "ocd-division/country:us/state:wi/cd:2"
+            },
+            election.Contests.Select(c => c.OcdId).OrderBy(id => id, StringComparer.Ordinal));
+        Assert.All(election.Contests, c => Assert.True(c.Id > 0));
+    }
+
+    [Fact]
+    public async Task StateWithoutElections_GetsASynthesized2028Ballot()
+    {
+        AddElection("Alabama General Election", 2028, "ocd-division/country:us/state:al");
+        AddAddress("alice", "2 E Main St", "Madison", "WI");
+
+        var election = Assert.Single(await GetElectionsAsync("alice"));
+
+        Assert.Equal("2028 Wisconsin General Election", election.Name);
+        Assert.True(election.Id > 0);
+    }
+
+    [Fact]
+    public async Task FecCandidates_AreMergedWithVerifiedProfiles()
+    {
+        AddElection("Wisconsin General Election", 2028, Wisconsin);
+        AddAddress("alice", "2 E Main St", "Madison", "WI");
+        _context.CandidateProfiles.Add(new CandidateProfile
+        {
+            Name = "Mark Pocan",
+            OcdId = "ocd-division/country:us/state:wi/cd:2",
+            IsVerified = true,
+            WebsiteUrl = "https://campaign.example.com"
+        });
+        _context.SaveChanges();
+
+        var election = Assert.Single(await GetElectionsAsync("alice"));
+        var house = Assert.Single(election.Contests, c => c.OcdId.EndsWith("/cd:2"));
+        var candidate = Assert.Single(house.Candidates);
+
+        Assert.Equal("Mark Pocan", candidate.Name);
+        Assert.True(candidate.IsVerified);
+        Assert.Equal("https://campaign.example.com", candidate.CampaignWebsite);
+    }
+
+    [Fact]
+    public async Task FederalCandidates_KeepTheirIds_AndTheVotersAddressIsNotStored()
+    {
+        AddAddress("alice", "2 E Main St", "Madison", "WI");
+
+        var first = Assert.Single(await GetElectionsAsync("alice"));
+        var second = Assert.Single(await GetElectionsAsync("alice"));
+        var house = Assert.Single(first.Contests, c => c.OcdId.EndsWith("/cd:2"));
+        var houseAgain = Assert.Single(second.Contests, c => c.OcdId.EndsWith("/cd:2"));
+
+        Assert.Contains("Madison", first.VotingLocationName);
+        Assert.Equal((first.Id, house.Id, Assert.Single(house.Candidates).Id),
+            (second.Id, houseAgain.Id, Assert.Single(houseAgain.Candidates).Id));
+
+        using var stored = _database.CreateContext();
+        Assert.Equal(string.Empty, Assert.Single(stored.Elections).VotingLocationName);
+        Assert.Equal(house.Candidates[0].Id, Assert.Single(stored.Candidates).Id);
+    }
+
+    [Fact]
+    public async Task PastElections_AreOnlyReturnedOnRequest()
+    {
+        AddElection("Old Election", 2020, Wisconsin);
+
+        Assert.Empty(await GetElectionsAsync());
+        Assert.Single(await GetElectionsAsync(includePast: true));
+    }
+
+    private async Task<List<Election>> GetElectionsAsync(string? username = null, bool includePast = false)
+    {
+        var identity = username == null
+            ? new ClaimsIdentity()
+            : new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, username) }, "Test");
+        var controller = new CivicController(
+            _context, BallotServices.Geocodio(_geocodio), _federalRaces, NullLogger<CivicController>.Instance)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) }
+            }
+        };
+
+        var result = await controller.GetElections(includePast);
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        return Assert.IsAssignableFrom<IEnumerable<Election>>(ok.Value).ToList();
+    }
+
+    private void AddElection(string name, int year, params string[] ocdIds)
+    {
+        _context.Elections.Add(new Election
+        {
+            Name = name,
+            ElectionDate = new DateTime(year, 11, 7),
+            Contests = ocdIds.Select(id => new Contest { OfficeName = "Governor", OcdId = id }).ToList()
+        });
+        _context.SaveChanges();
+    }
+
+    private void AddAddress(string? username, string street, string city, string state)
+    {
+        _context.UserAddresses.Add(new UserAddress
+        {
+            Username = username, Street = street, City = city, State = state, ZipCode = "00000"
+        });
+        _context.SaveChanges();
+    }
+
+    public void Dispose()
+    {
+        _context.Dispose();
+        _database.Dispose();
+    }
+}

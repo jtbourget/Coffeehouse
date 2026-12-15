@@ -1,0 +1,69 @@
+using System.Net;
+using System.Text;
+using Coffeehouse.Api.Data;
+using Coffeehouse.Api.Services;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Coffeehouse.Api.Tests.Unit;
+
+/// <summary>Answers HTTP requests from a delegate and records the requested URLs.</summary>
+internal sealed class StubHttpHandler(Func<string, (HttpStatusCode Status, string Body)> respond) : HttpMessageHandler
+{
+    public const string EmptyResults = """{"results":[]}""";
+
+    public List<string> Urls { get; } = new();
+
+    public static StubHttpHandler Returning(string body, HttpStatusCode status = HttpStatusCode.OK) => new(_ => (status, body));
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var url = request.RequestUri!.AbsoluteUri;
+        Urls.Add(url);
+        var (status, body) = respond(url);
+        return Task.FromResult(new HttpResponseMessage(status)
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json")
+        });
+    }
+}
+
+internal static class BallotServices
+{
+    public static GeocodioService Geocodio(HttpMessageHandler handler, string? apiKey = "test-key") =>
+        new(new HttpClient(handler), Config("GeocodioApiKey", apiKey), NullLogger<GeocodioService>.Instance);
+
+    public static FecCandidateService Fec(HttpMessageHandler handler) =>
+        new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), Config("FecApiKey", "test-key"),
+            NullLogger<FecCandidateService>.Instance);
+
+    private static IConfiguration Config(string key, string? value) =>
+        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { [key] = value }).Build();
+}
+
+/// <summary>An AppDbContext schema in a private in-memory SQLite database, so relational constraints apply.</summary>
+internal sealed class SqliteDatabase : IDisposable
+{
+    private readonly SqliteConnection _connection = new("Data Source=:memory:");
+
+    public SqliteDatabase()
+    {
+        _connection.Open();
+        using var context = CreateContext();
+        context.Database.EnsureCreated();
+    }
+
+    public void Configure(DbContextOptionsBuilder options) => options.UseSqlite(_connection);
+
+    public AppDbContext CreateContext()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>();
+        Configure(options);
+        return new AppDbContext(options.Options);
+    }
+
+    public void Dispose() => _connection.Dispose();
+}

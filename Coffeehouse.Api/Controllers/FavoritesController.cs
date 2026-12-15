@@ -1,14 +1,16 @@
 using System.Collections.Generic;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using Coffeehouse.Api.DTOs;
 using Coffeehouse.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
 namespace Coffeehouse.Api.Controllers
 {
     /// <summary>
-    /// Controller for managing favorite candidates.
+    /// Controller for managing the signed-in user's favorite candidates.
     /// Depends on the IFavoritesService interface. Never returns domain models directly.
     /// </summary>
     [ApiController]
@@ -29,15 +31,20 @@ namespace Coffeehouse.Api.Controllers
         }
 
         /// <summary>
-        /// Retrieves all favorites for a specific election.
+        /// Retrieves the caller's favorites for a specific election.
+        /// Anonymous callers receive an empty list so the ballot can still be browsed as a guest.
         /// </summary>
         /// <param name="electionId">The election ID.</param>
         /// <returns>A list of favorite candidates.</returns>
         [HttpGet("api/elections/{electionId}/favorites")]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<FavoriteCandidateResponseDto>>> GetFavoritesForElection(int electionId)
         {
             _logger.LogInformation("Handling GET /api/elections/{ElectionId}/favorites request.", electionId);
-            var favorites = await _service.GetFavoritesForElectionAsync(electionId);
+            var username = GetAuthenticatedUsername();
+            if (username == null) return Ok(Array.Empty<FavoriteCandidateResponseDto>());
+
+            var favorites = await _service.GetFavoritesForElectionAsync(electionId, username);
             return Ok(favorites);
         }
 
@@ -46,13 +53,16 @@ namespace Coffeehouse.Api.Controllers
         /// </summary>
         /// <param name="contestId">The contest ID.</param>
         /// <param name="candidateId">The candidate ID.</param>
-        /// <returns>No content on success.</returns>
+        /// <returns>No content on success; 404 if the candidate is not running in the contest.</returns>
         [HttpPut("api/favorites/{contestId}/{candidateId}")]
+        [Authorize]
         public async Task<IActionResult> SetFavorite(int contestId, int candidateId)
         {
             _logger.LogInformation("Handling PUT /api/favorites/{ContestId}/{CandidateId} request.", contestId, candidateId);
-            await _service.SetFavoriteAsync(contestId, candidateId);
-            return NoContent();
+            var username = GetAuthenticatedUsername();
+            if (username == null) return Unauthorized();
+
+            return await _service.SetFavoriteAsync(contestId, candidateId, username) ? NoContent() : NotFound();
         }
 
         /// <summary>
@@ -61,11 +71,20 @@ namespace Coffeehouse.Api.Controllers
         /// <param name="contestId">The contest ID.</param>
         /// <returns>No content on success.</returns>
         [HttpDelete("api/favorites/{contestId}")]
+        [Authorize]
         public async Task<IActionResult> RemoveFavorite(int contestId)
         {
             _logger.LogInformation("Handling DELETE /api/favorites/{ContestId} request.", contestId);
-            await _service.RemoveFavoriteAsync(contestId);
+            var username = GetAuthenticatedUsername();
+            if (username == null) return Unauthorized();
+
+            await _service.RemoveFavoriteAsync(contestId, username);
             return NoContent();
         }
+
+        private string? GetAuthenticatedUsername() =>
+            User.Identity?.IsAuthenticated == true
+                ? User.FindFirst(ClaimTypes.Name)?.Value
+                : null;
     }
 }

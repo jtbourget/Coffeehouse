@@ -100,7 +100,7 @@ namespace Coffeehouse.Api.Data
                             mockElectionPatterns.Any(p => e.Name.Contains(p)))
                 .ToList();
 
-            // Also find any election that contains mock candidate names
+            // Also find any election that contains mock candidate names. Real FEC filers may share one, so skip those.
             var allElections = context.Elections
                 .Include(e => e.Contests)
                     .ThenInclude(c => c.Candidates)
@@ -112,7 +112,7 @@ namespace Coffeehouse.Api.Data
                 if (!electionsToPurge.Contains(e))
                 {
                     bool hasMockCandidate = e.Contests != null && e.Contests
-                        .Any(c => c.Candidates != null && c.Candidates.Any(cand => mockCandidates.Contains(cand.Name)));
+                        .Any(c => c.Candidates != null && c.Candidates.Any(cand => cand.FecCandidateId == null && mockCandidates.Contains(cand.Name)));
                     if (hasMockCandidate)
                     {
                         electionsToPurge.Add(e);
@@ -146,7 +146,7 @@ namespace Coffeehouse.Api.Data
 
             // Remove any standalone mock candidates
             var orphanMockCandidates = context.Candidates
-                .Where(c => mockCandidates.Contains(c.Name))
+                .Where(c => c.FecCandidateId == null && mockCandidates.Contains(c.Name))
                 .ToList();
             if (orphanMockCandidates.Count > 0)
             {
