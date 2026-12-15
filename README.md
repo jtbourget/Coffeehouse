@@ -63,10 +63,9 @@ dotnet run --project Coffeehouse/Coffeehouse.csproj -f net10.0-windows10.0.19041
 dotnet build Coffeehouse/Coffeehouse.csproj -t:Run -f net10.0-android
 ```
 
-**Android Physical Device (USB debugging):**
-Forward port `5032` to the device so `http://localhost:5032/` reaches your local API:
+**Android Physical Device (USB or wireless debugging):**
+While the API runs in `Development`, it forwards port `5032` to connected devices automatically, including after a reconnect. No `adb reverse` is needed (set `AndroidTunnel:Enabled` to `false` to turn this off):
 ```powershell
-adb reverse tcp:5032 tcp:5032
 dotnet build Coffeehouse/Coffeehouse.csproj -t:Run -f net10.0-android
 ```
 

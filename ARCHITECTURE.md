@@ -192,7 +192,7 @@ sequenceDiagram
 ### Platform Networking Notes (`ApiSettings.cs`)
 - **Windows:** `http://localhost:5032/`
 - **Android Emulator:** `http://10.0.2.2:5032/`
-- **Android Physical Device:** `http://localhost:5032/` (used alongside `adb reverse tcp:5032 tcp:5032`)
+- **Android Physical Device:** `http://localhost:5032/` (tunneled to the PC by `AndroidTunnelService`, which the API runs in Development)
 - **Android Cleartext Traffic:** Enabled via `Platforms/Android/Resources/xml/network_security_config.xml` for local development HTTP (`5032`).
 
 ---

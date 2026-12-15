@@ -69,6 +69,7 @@ public class CoffeehouseWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("DataSource:JsonFilePath", JsonFilePath);
         builder.UseSetting("DataSource:AutoStartDocker", "false");
         builder.UseSetting("DataSource:MigrateOnStartup", "false");
+        builder.UseSetting("AndroidTunnel:Enabled", "false");
         builder.UseSetting("Authentication:Enabled", "true");
         builder.UseSetting("Authentication:Issuer", "CoffeehouseTeachingApi");
         builder.UseSetting("Authentication:Audience", "CoffeehouseStudents");

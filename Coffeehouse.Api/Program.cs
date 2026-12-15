@@ -224,6 +224,12 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddSingleton<JwtTokenService>();
     services.AddSingleton(new LoginRateLimiter(new RateLimitOptions()));
 
+    // Keep the API reachable from physical Android devices during development.
+    if (environment.IsDevelopment() && configuration.GetValue<bool>("AndroidTunnel:Enabled"))
+    {
+        services.AddHostedService(sp => new AndroidTunnelService(sp.GetRequiredService<ILogger<AndroidTunnelService>>()));
+    }
+
     // Build the web application pipeline.
     var app = builder.Build();
 
