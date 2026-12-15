@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Coffeehouse.Api.Data;
+using Coffeehouse.Api.Infrastructure;
 using Coffeehouse.Api.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +35,7 @@ public class CivicController : ControllerBase
     {
         _logger.LogInformation("Handling GET /api/civic/elections request (includePast: {IncludePast}).", includePast);
 
-        // 1. Get user address (prefer authenticated voter's saved address, fall back to anonymous address).
+        // 1. Get user address (prefer the signed-in voter's saved address, fall back to the one sent by a guest's device).
         // Never fall back to another user's address: the response includes the street and city.
         var username = User.Identity?.IsAuthenticated == true
             ? User.FindFirst(ClaimTypes.Name)?.Value
@@ -48,10 +49,8 @@ public class CivicController : ControllerBase
                 .OrderByDescending(a => a.Id)
                 .FirstOrDefaultAsync();
         }
-        address ??= await _context.UserAddresses
-            .Where(a => a.Username == null)
-            .OrderByDescending(a => a.Id)
-            .FirstOrDefaultAsync();
+        address ??= DeviceAddress.FromRequest(Request);
+
         var userOcdIds = new List<string>();
         var userState = string.Empty;
         if (address != null)

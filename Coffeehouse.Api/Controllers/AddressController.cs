@@ -8,11 +8,12 @@ using Microsoft.Extensions.Logging;
 namespace Coffeehouse.Api.Controllers
 {
     /// <summary>
-    /// Controller for managing the user's address.
+    /// Controller for managing the signed-in user's address. Guests' addresses stay on their device.
     /// Depends on the IAddressService interface. Never returns domain models directly.
     /// </summary>
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class AddressController : ControllerBase
     {
         private readonly IAddressService _service;
@@ -30,15 +31,16 @@ namespace Coffeehouse.Api.Controllers
         }
 
         /// <summary>
-        /// Retrieves the most recent saved address.
+        /// Retrieves the caller's saved address.
         /// </summary>
         /// <returns>The address DTO if found; otherwise, 404 Not Found.</returns>
         [HttpGet]
-        [AllowAnonymous]
         public async Task<ActionResult<AddressResponseDto>> GetAddress()
         {
             var username = GetAuthenticatedUsername();
-            _logger.LogInformation("Handling GET /api/address request for {User}.", username ?? "anonymous");
+            if (username == null) return Unauthorized();
+
+            _logger.LogInformation("Handling GET /api/address request for {User}.", username);
             var address = await _service.GetAddressAsync(username);
 
             if (address == null)
@@ -50,18 +52,18 @@ namespace Coffeehouse.Api.Controllers
         }
 
         /// <summary>
-        /// Saves a new address or updates the existing one for the signed-in voter (or anonymous session).
+        /// Saves a new address or updates the existing one for the signed-in voter.
         /// </summary>
         /// <param name="request">The address request DTO to save.</param>
         /// <returns>The saved address response DTO.</returns>
         [HttpPost]
         [HttpPut]
-        [AllowAnonymous]
         public async Task<ActionResult<AddressResponseDto>> SaveAddress(SaveAddressRequestDto request)
         {
             var username = GetAuthenticatedUsername();
-            _logger.LogInformation("Handling {Method} /api/address request for {City}, {State} ({User}).",
-                Request.Method, request.City, request.State, username ?? "anonymous");
+            if (username == null) return Unauthorized();
+
+            _logger.LogInformation("Handling {Method} /api/address request for {User}.", Request.Method, username);
             var savedAddress = await _service.SaveAddressAsync(request, username);
             return Ok(savedAddress);
         }

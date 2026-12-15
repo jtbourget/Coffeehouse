@@ -18,45 +18,27 @@ public class SqlAddressRepository : IAddressRepository
         _scopeFactory = scopeFactory;
     }
 
-    public async Task<UserAddress?> GetAddressAsync(string? username = null)
+    public async Task<UserAddress?> GetAddressAsync(string username)
     {
         using var scope = _scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        if (!string.IsNullOrWhiteSpace(username))
-        {
-            var normalized = username.Trim().ToLowerInvariant();
-            return await context.UserAddresses
-                .Where(a => a.Username != null && a.Username.ToLower() == normalized)
-                .OrderByDescending(a => a.Id)
-                .FirstOrDefaultAsync();
-        }
-
+        var normalized = username.Trim().ToLowerInvariant();
         return await context.UserAddresses
-            .Where(a => a.Username == null)
+            .Where(a => a.Username != null && a.Username.ToLower() == normalized)
             .OrderByDescending(a => a.Id)
             .FirstOrDefaultAsync();
     }
 
-    public async Task<UserAddress> SaveAddressAsync(UserAddress address, string? username = null)
+    public async Task<UserAddress> SaveAddressAsync(UserAddress address, string username)
     {
         using var scope = _scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        UserAddress? existingAddress;
-        var normalized = string.IsNullOrWhiteSpace(username) ? null : username.Trim();
-
-        if (normalized != null)
-        {
-            var lower = normalized.ToLowerInvariant();
-            existingAddress = await context.UserAddresses
-                .FirstOrDefaultAsync(a => a.Username != null && a.Username.ToLower() == lower);
-        }
-        else
-        {
-            existingAddress = await context.UserAddresses
-                .FirstOrDefaultAsync(a => a.Username == null);
-        }
+        var normalized = username.Trim();
+        var lower = normalized.ToLowerInvariant();
+        var existingAddress = await context.UserAddresses
+            .FirstOrDefaultAsync(a => a.Username != null && a.Username.ToLower() == lower);
 
         if (existingAddress == null)
         {

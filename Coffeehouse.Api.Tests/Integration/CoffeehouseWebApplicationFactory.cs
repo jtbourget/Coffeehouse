@@ -186,9 +186,9 @@ public class CoffeehouseWebApplicationFactory : WebApplicationFactory<Program>
         private readonly object _sync = new();
         private int _nextId = 1;
 
-        public Task<UserAddress?> GetAddressAsync(string? username = null)
+        public Task<UserAddress?> GetAddressAsync(string username)
         {
-            var key = NormalizeKey(username);
+            var key = username.Trim();
             lock (_sync)
             {
                 if (_addresses.TryGetValue(key, out var existing))
@@ -200,9 +200,9 @@ public class CoffeehouseWebApplicationFactory : WebApplicationFactory<Program>
             }
         }
 
-        public Task<UserAddress> SaveAddressAsync(UserAddress address, string? username = null)
+        public Task<UserAddress> SaveAddressAsync(UserAddress address, string username)
         {
-            var key = NormalizeKey(username);
+            var key = username.Trim();
             lock (_sync)
             {
                 if (!_addresses.TryGetValue(key, out var stored))
@@ -210,7 +210,7 @@ public class CoffeehouseWebApplicationFactory : WebApplicationFactory<Program>
                     stored = new UserAddress
                     {
                         Id = _nextId++,
-                        Username = string.IsNullOrWhiteSpace(username) ? null : username.Trim()
+                        Username = username.Trim()
                     };
                     _addresses[key] = stored;
                 }
@@ -223,9 +223,6 @@ public class CoffeehouseWebApplicationFactory : WebApplicationFactory<Program>
                 return Task.FromResult(Clone(stored));
             }
         }
-
-        private static string NormalizeKey(string? username) =>
-            string.IsNullOrWhiteSpace(username) ? "__anonymous__" : username.Trim();
 
         private static UserAddress Clone(UserAddress source) => new()
         {

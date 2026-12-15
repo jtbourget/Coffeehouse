@@ -327,7 +327,7 @@ namespace Coffeehouse.ViewModels
                     {
                         var target = IsLoggedIn && !string.IsNullOrWhiteSpace(CurrentUsername)
                             ? $"{CurrentUsername}'s voter profile"
-                            : "your session";
+                            : "this device";
                         await Shell.Current.DisplayAlertAsync("Address Saved", $"Address saved to {target}.", "OK");
                         await RefreshNotificationsAsync();
                     }
@@ -367,7 +367,7 @@ namespace Coffeehouse.ViewModels
                 await Task.Delay(300, token);
                 if (token.IsCancellationRequested) return;
 
-                _logger.LogDebug("Searching address suggestions for query: {Query}", query);
+                _logger.LogDebug("Searching address suggestions.");
                 var results = await _apiService.GetAddressSuggestionsAsync(query);
                 if (token.IsCancellationRequested) return;
 
@@ -387,7 +387,7 @@ namespace Coffeehouse.ViewModels
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error performing address search for query: {Query}", query);
+                _logger.LogError(ex, "Error performing address search.");
             }
         }
 
@@ -397,7 +397,7 @@ namespace Coffeehouse.ViewModels
 
             try
             {
-                _logger.LogInformation("Selected address suggestion: {Description}", suggestion.Description);
+                _logger.LogInformation("Selected an address suggestion.");
                 var details = await _apiService.GetPlaceDetailsAsync(suggestion.PlaceId);
                 if (details != null)
                 {
@@ -436,7 +436,7 @@ namespace Coffeehouse.ViewModels
                     return;
                 }
 
-                _logger.LogInformation("Finding ballot for address: {Street}, {City}, {State} {ZipCode}", Street, City, State, ZipCode);
+                _logger.LogInformation("Finding ballot for an address in {State}", State);
 
                 // Construct a new UserAddress model with the provided details
                 var address = new UserAddress

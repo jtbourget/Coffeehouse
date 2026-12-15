@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using Coffeehouse.Api.Controllers;
 using Coffeehouse.Api.Data;
+using Coffeehouse.Api.Infrastructure;
 using Coffeehouse.Api.Models;
 using Coffeehouse.Api.Services;
 using Microsoft.AspNetCore.Http;
@@ -51,16 +52,38 @@ public sealed class CivicControllerTests : IDisposable
     }
 
     [Fact]
-    public async Task SignedInUser_GetsTheirOwnAddress_OverANewerGuestAddress()
+    public async Task SignedInUser_GetsTheirOwnAddress_OverTheDeviceAddress()
     {
         AddElection("Wisconsin General Election", 2028, Wisconsin);
         AddAddress("alice", "2 E Main St", "Madison", "WI");
-        AddAddress(null, "1 Capitol Sq", "Columbus", "OH");
 
-        var election = Assert.Single(await GetElectionsAsync("Alice"));
+        var election = Assert.Single(await GetElectionsAsync("Alice", deviceAddress: DeviceHeader("Columbus", "OH")));
 
         Assert.Equal("Wisconsin General Election", election.Name);
         Assert.Contains("Madison", election.VotingLocationName);
+    }
+
+    [Fact]
+    public async Task Guests_GetTheBallotForTheirOwnDevice_AndNothingIsStored()
+    {
+        AddAddress(null, "742 Secret Ln", "Milwaukee", "WI"); // legacy shared guest address
+
+        var election = Assert.Single(await GetElectionsAsync(deviceAddress: DeviceHeader("Madison", "WI")));
+
+        Assert.Equal("2028 Wisconsin General Election", election.Name);
+        Assert.Contains("Madison", election.VotingLocationName);
+        Assert.Equal("Milwaukee", Assert.Single(_context.UserAddresses).City);
+        Assert.DoesNotContain("Milwaukee", JsonSerializer.Serialize(await GetElectionsAsync()));
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("null")]
+    [InlineData("%7B%22city%22%3A%22Madison%22%7D")]
+    public async Task InvalidDeviceAddress_IsIgnored(string header)
+    {
+        Assert.Empty(await GetElectionsAsync(deviceAddress: header));
+        Assert.Empty(_geocodio.Urls);
     }
 
     [Fact]
@@ -147,24 +170,28 @@ public sealed class CivicControllerTests : IDisposable
         Assert.Single(await GetElectionsAsync(includePast: true));
     }
 
-    private async Task<List<Election>> GetElectionsAsync(string? username = null, bool includePast = false)
+    private async Task<List<Election>> GetElectionsAsync(
+        string? username = null, bool includePast = false, string? deviceAddress = null)
     {
+        var httpContext = new DefaultHttpContext();
+        if (deviceAddress != null) httpContext.Request.Headers[DeviceAddress.HeaderName] = deviceAddress;
         var identity = username == null
             ? new ClaimsIdentity()
             : new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, username) }, "Test");
         var controller = new CivicController(
             _context, BallotServices.Geocodio(_geocodio), _federalRaces, NullLogger<CivicController>.Instance)
         {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) }
-            }
+            ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
+        httpContext.User = new ClaimsPrincipal(identity);
 
         var result = await controller.GetElections(includePast);
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         return Assert.IsAssignableFrom<IEnumerable<Election>>(ok.Value).ToList();
     }
+
+    private static string DeviceHeader(string city, string state) => Uri.EscapeDataString(
+        JsonSerializer.Serialize(new { Street = "1 Capitol Sq", City = city, State = state, ZipCode = "00000" }));
 
     private void AddElection(string name, int year, params string[] ocdIds)
     {

@@ -4,7 +4,7 @@ namespace Coffeehouse.Api.Models
 {
     /// <summary>
     /// Stores the user's address, which is used to look up their local ballot.
-    /// Only one address is stored at a time (the most recent entry).
+    /// One address is stored per signed-in user. Guests' addresses stay on their device.
     /// </summary>
     public class UserAddress
     {
@@ -43,8 +43,8 @@ namespace Coffeehouse.Api.Models
         public string ZipCode { get; set; } = string.Empty;
 
         /// <summary>
-        /// Optional authenticated username this saved address belongs to.
-        /// Null represents an anonymous/shared local address.
+        /// Username of the signed-in user this address belongs to.
+        /// Null only for a legacy guest address saved before guest addresses moved to the device; it is never read.
         /// </summary>
         [MaxLength(100)]
         public string? Username { get; set; }

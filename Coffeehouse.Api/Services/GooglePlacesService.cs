@@ -23,11 +23,11 @@ public class GooglePlacesService
     {
         if (string.IsNullOrWhiteSpace(_apiKey))
         {
-            _logger.LogWarning("Google Places API key is missing when requesting autocomplete for query '{Query}'.", query);
+            _logger.LogWarning("Google Places API key is missing when requesting autocomplete.");
             throw new HttpRequestException("Google Places API key is missing. Please configure 'GooglePlacesApiKey'.", null, System.Net.HttpStatusCode.ServiceUnavailable);
         }
 
-        _logger.LogDebug("Querying Google Places autocomplete for: {Query}", query);
+        _logger.LogDebug("Querying Google Places autocomplete.");
         var url = "https://places.googleapis.com/v1/places:autocomplete";
         
         var request = new HttpRequestMessage(HttpMethod.Post, url);
@@ -44,7 +44,7 @@ public class GooglePlacesService
         var response = await _httpClient.SendAsync(request);
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadAsStringAsync();
-        _logger.LogDebug("Google Places autocomplete succeeded for query '{Query}'.", query);
+        _logger.LogDebug("Google Places autocomplete succeeded.");
         return content;
     }
 

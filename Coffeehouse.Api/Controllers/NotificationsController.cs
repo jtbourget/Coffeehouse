@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Coffeehouse.Api.DTOs;
+using Coffeehouse.Api.Infrastructure;
 using Coffeehouse.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,7 +33,7 @@ public class NotificationsController : ControllerBase
     public async Task<ActionResult<NotificationFeedResponseDto>> GetNotifications()
     {
         var username = GetAuthenticatedUsername();
-        var feed = await _notificationService.GetNotificationsAsync(username);
+        var feed = await _notificationService.GetNotificationsAsync(username, deviceAddress: DeviceAddress.FromRequest(Request));
         return Ok(feed);
     }
 
@@ -56,7 +57,7 @@ public class NotificationsController : ControllerBase
     public async Task<IActionResult> MarkAllAsRead()
     {
         var username = GetAuthenticatedUsername();
-        await _notificationService.MarkAllAsReadAsync(username);
+        await _notificationService.MarkAllAsReadAsync(username, DeviceAddress.FromRequest(Request));
         return NoContent();
     }
 

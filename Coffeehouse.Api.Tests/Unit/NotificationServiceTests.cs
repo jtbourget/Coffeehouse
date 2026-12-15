@@ -132,7 +132,6 @@ public class NotificationServiceTests
     {
         var now = new DateTime(2027, 4, 1, 12, 0, 0, DateTimeKind.Utc);
         _addressRepoMock.Setup(r => r.GetAddressAsync("cand_user")).ReturnsAsync((UserAddress?)null);
-        _addressRepoMock.Setup(r => r.GetAddressAsync(null)).ReturnsAsync((UserAddress?)null);
         _electionRepoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Election>());
         _profileRepoMock.Setup(r => r.GetAllProfilesAsync(null)).ReturnsAsync(new List<CandidateProfile>
         {

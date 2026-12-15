@@ -27,7 +27,7 @@ public class GoogleCivicService
 
         if (string.IsNullOrEmpty(_apiKey))
         {
-            _logger.LogInformation("No GoogleCivicApiKey configured. Using mock fallback for address: {Address}", address);
+            _logger.LogInformation("No GoogleCivicApiKey configured. Using mock fallback.");
         }
         else
         {
@@ -47,18 +47,18 @@ public class GoogleCivicService
                     if (civicData?.Divisions != null)
                     {
                         ocdIds.AddRange(civicData.Divisions.Keys);
-                        _logger.LogInformation("Google Civic API resolved {Count} OCD IDs for address: {Address}", ocdIds.Count, address);
+                        _logger.LogInformation("Google Civic API resolved {Count} OCD IDs.", ocdIds.Count);
                         return ocdIds.Distinct().ToList();
                     }
                 }
                 else
                 {
-                    _logger.LogWarning("Google Civic API returned status code {StatusCode} for address: {Address}", response.StatusCode, address);
+                    _logger.LogWarning("Google Civic API returned status code {StatusCode}", response.StatusCode);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Exception querying Google Civic API for address: {Address}. Falling back to mock districts.", address);
+                _logger.LogWarning(ex, "Exception querying Google Civic API. Falling back to mock districts.");
             }
         }
 

@@ -100,7 +100,7 @@ flowchart LR
 ### Authorization Policies
 | Policy | Required Role(s) | Applied Endpoints |
 |---|---|---|
-| `[Authorize]` | Any signed-in role (`Voter`, `Candidate`, `Reviewer`) | `/api/auth/me`, `/api/voterprofile`, `/api/voterprofile/address`, `PUT/DELETE /api/favorites` |
+| `[Authorize]` | Any signed-in role (`Voter`, `Candidate`, `Reviewer`) | `/api/auth/me`, `/api/voterprofile`, `/api/voterprofile/address`, `/api/address`, `PUT/DELETE /api/favorites` |
 | `CandidateProfileWrite` | `Candidate`, `Reviewer` | `POST/PUT/DELETE /api/candidateprofiles`, verification requests, video URL & video uploads |
 | `CandidateProfileReview` | `Reviewer` | `POST /api/candidateprofiles/{id}/verify`, `POST /api/candidates/federal/sync` |
 
@@ -152,8 +152,8 @@ sequenceDiagram
 ```
 
 - Authenticated requests scope `UserAddress.Username` to the caller's `ClaimTypes.Name`.
-- Anonymous requests to `/api/address` scope to `Username == null`, preserving quick guest lookups without overwriting signed-in voter records.
-- Ballot lookup (`/api/civic/elections`) uses the caller's saved address, then the shared guest address. It never uses another signed-in user's address.
+- `/api/address` requires sign-in. A guest's address is kept on their device (`SecureDeviceAddressStore`) and sent in the `X-Device-Address` header with ballot and notification requests only. The server uses it for that request and never stores or logs it.
+- Ballot lookup (`/api/civic/elections`) uses the caller's saved address, then the address sent by the device. It never uses another person's address.
 - Ballot lookup also stores the state's 2028 federal races and FEC candidates (`FederalRaceService`), so they have permanent IDs and can be favorited. The presidential race lists the 15 candidates who have raised the most money, and a Senate race is added only in the 34 states with a seat up in 2028. Only 2028 filings are used, so a race can have no candidates yet. Candidates who drop out of the FEC results are removed unless someone has picked them.
 - Favorites (`FavoriteCandidate`) are scoped by `Username`, with one pick per user per contest. Saving or removing a pick requires sign-in; anonymous callers get an empty list from `GET /api/elections/{id}/favorites`.
 
@@ -213,7 +213,7 @@ sequenceDiagram
   - `DevelopmentBootstrapTests` — `.env` parsing, SA password complexity, Docker SQL connection string formatting
 - **Integration Tests (`Integration/`):**
   - `CoffeehouseWebApplicationFactory` hosts `Program` in-memory with `DataSource:Provider=Json`, isolated temporary JSON/user/read-state files, automatic test video cleanup, and in-memory doubles for `IAddressRepository`, `IFavoritesRepository`, and `IElectionRepository`.
-  - `AuthAndVoterProfileIntegrationTests` covers registration, duplicate/Reviewer rejection, `[Authorize]` checks, anonymous `/api/address`, and per-user `/api/voterprofile`.
+  - `AuthAndVoterProfileIntegrationTests` covers registration, duplicate/Reviewer rejection, `[Authorize]` checks (including `/api/address`), and per-user `/api/voterprofile`.
   - `CandidateVerificationAndVideoIntegrationTests` exercises the full cross-role flow: Voter create block (`403`) → Candidate create (`201`) → unverified edit/video block (`403`) → verification request (`Pending`) → self-approve block (`403`) → Reviewer approval (`Verified`) → verified owner edit (`204`) → cross-candidate block (`403`) → multipart `.mp4` upload (`200`) → static `/videos/` streaming (`200 video/mp4`) → delete blocked (`403`).
   - `FavoritesIntegrationTests` verifies sign-in enforcement and per-user voting lists.
   - `NotificationsIntegrationTests` verifies `GET /api/notifications` (upcoming elections + newly verified ballot candidates), `POST /api/notifications/{id}/read`, and `POST /api/notifications/read-all`.

@@ -38,16 +38,14 @@ public class NotificationService : INotificationService
     }
 
     /// <inheritdoc />
-    public async Task<NotificationFeedResponseDto> GetNotificationsAsync(string? username = null, DateTime? utcNowOverride = null)
+    public async Task<NotificationFeedResponseDto> GetNotificationsAsync(string? username = null, DateTime? utcNowOverride = null, UserAddress? deviceAddress = null)
     {
         var nowUtc = utcNowOverride ?? DateTime.UtcNow;
         var todayUtc = nowUtc.Date;
 
-        var address = await _addressRepository.GetAddressAsync(username);
-        if (address == null && !string.IsNullOrWhiteSpace(username))
-        {
-            address = await _addressRepository.GetAddressAsync(null);
-        }
+        var address = string.IsNullOrWhiteSpace(username)
+            ? deviceAddress
+            : await _addressRepository.GetAddressAsync(username) ?? deviceAddress;
 
         var userState = StateHelper.NormalizeStateCode(address?.State);
         var allElections = (await _electionRepository.GetAllAsync()).ToList();
@@ -210,9 +208,9 @@ public class NotificationService : INotificationService
     }
 
     /// <inheritdoc />
-    public async Task MarkAllAsReadAsync(string? username = null)
+    public async Task MarkAllAsReadAsync(string? username = null, UserAddress? deviceAddress = null)
     {
-        var feed = await GetNotificationsAsync(username);
+        var feed = await GetNotificationsAsync(username, deviceAddress: deviceAddress);
         _readStore.MarkAllRead(username, feed.Notifications.Select(n => n.Id));
     }
 }

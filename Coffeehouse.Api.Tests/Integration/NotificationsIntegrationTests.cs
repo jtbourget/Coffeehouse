@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Coffeehouse.Api.DTOs;
+using Coffeehouse.Api.Infrastructure;
 using Coffeehouse.Api.Models;
 using Xunit;
 
@@ -125,4 +127,29 @@ public class NotificationsIntegrationTests
         var afterAllRead = await voterClient.GetFromJsonAsync<NotificationFeedResponseDto>("/api/notifications");
         Assert.Equal(0, afterAllRead!.UnreadCount);
     }
+
+    [Fact]
+    public async Task Guests_GetAlertsForTheAddressOnTheirOwnDevice()
+    {
+        using var factory = new CoffeehouseWebApplicationFactory();
+        factory.ElectionRepository.SetElections(new[] { ("Wisconsin", 1), ("Ohio", 2) }.Select(s => new Election
+        {
+            Id = s.Item2,
+            Name = $"{s.Item1} General Election",
+            ElectionDate = DateTime.UtcNow.Date.AddDays(10)
+        }));
+        using var madison = factory.CreateClient();
+        using var columbus = factory.CreateClient();
+        madison.DefaultRequestHeaders.Add(DeviceAddress.HeaderName, Header("Madison", "WI"));
+        columbus.DefaultRequestHeaders.Add(DeviceAddress.HeaderName, Header("Columbus", "OH"));
+
+        var madisonFeed = await madison.GetFromJsonAsync<NotificationFeedResponseDto>("/api/notifications");
+        var columbusFeed = await columbus.GetFromJsonAsync<NotificationFeedResponseDto>("/api/notifications");
+
+        Assert.Contains("Wisconsin", Assert.Single(madisonFeed!.Notifications).Title);
+        Assert.Contains("Ohio", Assert.Single(columbusFeed!.Notifications).Title);
+    }
+
+    private static string Header(string city, string state) => Uri.EscapeDataString(
+        JsonSerializer.Serialize(new { Street = "1 Main St", City = city, State = state, ZipCode = "00000" }));
 }
