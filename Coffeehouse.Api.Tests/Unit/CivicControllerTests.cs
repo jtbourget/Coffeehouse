@@ -60,7 +60,7 @@ public sealed class CivicControllerTests : IDisposable
         AddElection("Wisconsin General Election", 2028, Wisconsin);
         AddAddress("alice", "2 E Main St", "Madison", "WI");
 
-        var election = Assert.Single(await GetElectionsAsync("Alice", deviceAddress: DeviceHeader("Columbus", "OH")));
+        var election = General(await GetElectionsAsync("Alice", deviceAddress: DeviceHeader("Columbus", "OH")));
 
         Assert.Equal("Wisconsin General Election", election.Name);
         Assert.Contains("Madison", election.VotingLocationName);
@@ -71,7 +71,7 @@ public sealed class CivicControllerTests : IDisposable
     {
         AddAddress(null, "742 Secret Ln", "Milwaukee", "WI"); // legacy shared guest address
 
-        var election = Assert.Single(await GetElectionsAsync(deviceAddress: DeviceHeader("Madison", "WI")));
+        var election = General(await GetElectionsAsync(deviceAddress: DeviceHeader("Madison", "WI")));
 
         Assert.Equal("2028 Wisconsin General Election", election.Name);
         Assert.Contains("Madison", election.VotingLocationName);
@@ -96,7 +96,7 @@ public sealed class CivicControllerTests : IDisposable
         AddElection("Alabama General Election", 2028, "ocd-division/country:us/state:al");
         AddAddress("alice", "2 E Main St", "Madison", "WI");
 
-        var election = Assert.Single(await GetElectionsAsync("alice"));
+        var election = General(await GetElectionsAsync("alice"));
 
         Assert.Equal(
             new[]
@@ -116,7 +116,7 @@ public sealed class CivicControllerTests : IDisposable
         AddElection("Alabama General Election", 2028, "ocd-division/country:us/state:al");
         AddAddress("alice", "2 E Main St", "Madison", "WI");
 
-        var election = Assert.Single(await GetElectionsAsync("alice"));
+        var election = General(await GetElectionsAsync("alice"));
 
         Assert.Equal("2028 Wisconsin General Election", election.Name);
         Assert.True(election.Id > 0);
@@ -136,7 +136,7 @@ public sealed class CivicControllerTests : IDisposable
         });
         _context.SaveChanges();
 
-        var election = Assert.Single(await GetElectionsAsync("alice"));
+        var election = General(await GetElectionsAsync("alice"));
         var house = Assert.Single(election.Contests, c => c.OcdId.EndsWith("/cd:2"));
         var candidate = Assert.Single(house.Candidates);
 
@@ -150,8 +150,8 @@ public sealed class CivicControllerTests : IDisposable
     {
         AddAddress("alice", "2 E Main St", "Madison", "WI");
 
-        var first = Assert.Single(await GetElectionsAsync("alice"));
-        var second = Assert.Single(await GetElectionsAsync("alice"));
+        var first = General(await GetElectionsAsync("alice"));
+        var second = General(await GetElectionsAsync("alice"));
         var house = Assert.Single(first.Contests, c => c.OcdId.EndsWith("/cd:2"));
         var houseAgain = Assert.Single(second.Contests, c => c.OcdId.EndsWith("/cd:2"));
 
@@ -160,8 +160,8 @@ public sealed class CivicControllerTests : IDisposable
             (second.Id, houseAgain.Id, Assert.Single(houseAgain.Candidates).Id));
 
         using var stored = _database.CreateContext();
-        Assert.Equal(string.Empty, Assert.Single(stored.Elections).VotingLocationName);
-        Assert.Equal(house.Candidates[0].Id, Assert.Single(stored.Candidates).Id);
+        Assert.All(stored.Elections, e => Assert.Equal(string.Empty, e.VotingLocationName));
+        Assert.Equal(house.Candidates[0].Id, Assert.Single(stored.Candidates, c => c.ContestId == house.Id).Id);
     }
 
     [Fact]
@@ -211,6 +211,10 @@ public sealed class CivicControllerTests : IDisposable
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         return Assert.IsAssignableFrom<IEnumerable<Election>>(ok.Value).ToList();
     }
+
+    /// <summary>Picks the general election; the state's primaries are listed alongside it.</summary>
+    private static Election General(IEnumerable<Election> elections) =>
+        Assert.Single(elections, e => e.ElectionDate == new DateTime(2028, 11, 7));
 
     private static string DeviceHeader(string city, string state) => Uri.EscapeDataString(
         JsonSerializer.Serialize(new { Street = "1 Capitol Sq", City = city, State = state, ZipCode = "00000" }));

@@ -109,17 +109,30 @@ public static class VerifiedBallotSeeder
         foreach (var election in elections)
         {
             foreach (var contest in election.Contests
-                .Where(c => c.Source != BallotSources.Google && !BallotMatching.IsFederal(c) && !current.Contains(c))
+                .Where(c => c.Source != BallotSources.Google && !current.Contains(c)
+                    && (c.Source == BallotSources.Verified || !BallotMatching.IsFederal(c) || IsMovedPrimary(election, c)))
                 .ToList())
             {
                 context.FavoriteCandidates.RemoveRange(context.FavoriteCandidates.Where(f => f.ContestId == contest.Id));
+                election.Contests.Remove(contest);
                 context.Contests.Remove(contest);
             }
-            context.Referendums.RemoveRange(election.Referendums
-                .Where(r => r.Source != BallotSources.Google && !current.Contains(r))
-                .ToList());
+            foreach (var referendum in election.Referendums.Where(r => r.Source != BallotSources.Google && !current.Contains(r)).ToList())
+            {
+                election.Referendums.Remove(referendum);
+                context.Referendums.Remove(referendum);
+            }
+            if (election.ExternalId == null && election.Contests.Count == 0 && election.Referendums.Count == 0)
+            {
+                context.Elections.Remove(election);
+            }
         }
 
         await context.SaveChangesAsync();
     }
+
+    /// <summary>Returns true for a federal primary stored under a date that is no longer in the calendar.</summary>
+    private static bool IsMovedPrimary(Election election, Contest contest) =>
+        contest.OfficeName.EndsWith("primary)", StringComparison.Ordinal)
+        && !PrimaryCalendar.Includes(StateHelper.GetElectionState(election), election.ElectionDate);
 }

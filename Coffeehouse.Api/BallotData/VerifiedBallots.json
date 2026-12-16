@@ -1,6 +1,25 @@
 [
   {
     "state": "WI",
+    "name": "2027 Wisconsin Spring Primary (if needed)",
+    "date": "2027-02-16",
+    "contests": [
+      {
+        "office": "JUSTICE OF THE SUPREME COURT (PRIMARY)",
+        "sourceUrl": "https://elections.wi.gov/event/2027-spring-primary",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Pedro A. Colón",
+            "party": "Nonpartisan",
+            "bio": "Wisconsin Court of Appeals judge (District I) and former member of the Wisconsin State Assembly. A primary is held only if more than two candidates qualify."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "state": "WI",
     "name": "2027 Wisconsin Spring Election",
     "date": "2027-04-06",
     "contests": [
@@ -32,14 +51,489 @@
     ]
   },
   {
+    "state": "KY",
+    "name": "2027 Kentucky Primary Election",
+    "date": "2027-05-18",
+    "contests": [
+      {
+        "office": "GOVERNOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://secure.kentucky.gov/kref/publicsearch/CandidateSearch",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Rocky Adkins",
+            "party": "Democratic",
+            "bio": "Former senior advisor to the governor and former state House minority leader.",
+            "photoUrl": "/photos/rocky-adkins.png",
+            "photoCredit": "Mountain Top News, CC BY 3.0",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Rocky_Adkins.png"
+          },
+          {
+            "name": "Jacqueline Coleman",
+            "party": "Democratic",
+            "bio": "Lieutenant governor of Kentucky since 2019.",
+            "photoUrl": "/photos/jacqueline-coleman.png",
+            "photoCredit": "Mountain Top News, CC BY 3.0",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Jacqueline_Coleman.png"
+          }
+        ]
+      },
+      {
+        "office": "GOVERNOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://secure.kentucky.gov/kref/publicsearch/CandidateSearch",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "James Comer",
+            "party": "Republican",
+            "bio": "U.S. representative for Kentucky's 1st District since 2016 and former state agriculture commissioner.",
+            "photoUrl": "https://unitedstates.github.io/images/congress/225x275/C001108.jpg",
+            "photoCredit": "Official congressional portrait",
+            "photoSourceUrl": "https://bioguide.congress.gov/search/bio/C001108"
+          },
+          {
+            "name": "Rick Hardin",
+            "party": "Republican",
+            "bio": "Commonwealth's attorney for Kentucky's 46th judicial circuit."
+          },
+          {
+            "name": "Charles \"Bruiser\" Martin",
+            "party": "Republican",
+            "bio": "Distiller and former coal miner."
+          },
+          {
+            "name": "Brett St. Amand",
+            "party": "Republican",
+            "bio": "Retired Army veteran."
+          }
+        ]
+      },
+      {
+        "office": "SECRETARY OF STATE (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://secure.kentucky.gov/kref/publicsearch/CandidateSearch",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Adam Moore",
+            "party": "Democratic",
+            "bio": "State representative and Afghanistan war veteran.",
+            "photoUrl": "/photos/adam-moore.jpg",
+            "photoCredit": "David Hargis, LRC Public Information, CC BY-SA 4.0",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Adam_Moore.jpg"
+          }
+        ]
+      },
+      {
+        "office": "SECRETARY OF STATE (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://secure.kentucky.gov/kref/publicsearch/CandidateSearch",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Mike Harmon",
+            "party": "Republican",
+            "bio": "Former state auditor and former state representative.",
+            "photoUrl": "/photos/mike-harmon.jpg",
+            "photoCredit": "Ohio County Monitor, CC BY 3.0",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Mike_Harmon.jpg"
+          },
+          {
+            "name": "Brad Holsclaw",
+            "party": "Republican",
+            "bio": "Lobbyist and former congressional aide."
+          },
+          {
+            "name": "Jack Whitfield",
+            "party": "Republican",
+            "bio": "Attorney and Iraq War veteran."
+          },
+          {
+            "name": "Nick Wilson",
+            "party": "Republican",
+            "bio": "State representative and attorney.",
+            "photoUrl": "/photos/nick-wilson.jpg",
+            "photoCredit": "David Hargis and Bud Kraft, LRC Public Information, CC BY-SA 4.0",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Rep._Nick_Wilson.jpg"
+          }
+        ]
+      },
+      {
+        "office": "ATTORNEY GENERAL (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://secure.kentucky.gov/kref/publicsearch/CandidateSearch",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "ATTORNEY GENERAL (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://secure.kentucky.gov/kref/publicsearch/CandidateSearch",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Russell Coleman",
+            "party": "Republican",
+            "bio": "Attorney general of Kentucky since 2024.",
+            "photoUrl": "/photos/russell-coleman.jpg",
+            "photoCredit": "U.S. Department of Justice, public domain",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Russell_Coleman_official_photo.jpg"
+          }
+        ]
+      },
+      {
+        "office": "AUDITOR OF PUBLIC ACCOUNTS (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://secure.kentucky.gov/kref/publicsearch/CandidateSearch",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "AUDITOR OF PUBLIC ACCOUNTS (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://secure.kentucky.gov/kref/publicsearch/CandidateSearch",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Allison Ball",
+            "party": "Republican",
+            "bio": "State auditor since 2024 and former state treasurer.",
+            "photoUrl": "/photos/allison-ball.jpg",
+            "photoCredit": "UK College of Agriculture, Food and Environment, CC BY 3.0",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Allison_Ball.jpg"
+          }
+        ]
+      },
+      {
+        "office": "STATE TREASURER (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://secure.kentucky.gov/kref/publicsearch/CandidateSearch",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "STATE TREASURER (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://secure.kentucky.gov/kref/publicsearch/CandidateSearch",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Mark Metcalf",
+            "party": "Republican",
+            "bio": "State treasurer since 2024.",
+            "photoUrl": "/photos/mark-metcalf.jpg",
+            "photoCredit": "William R. Wilks II, CC0",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Mark_Metcalf%2C_%28Kentucky_Politician%29_%28cropped%29.jpg"
+          }
+        ]
+      },
+      {
+        "office": "COMMISSIONER OF AGRICULTURE (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://secure.kentucky.gov/kref/publicsearch/CandidateSearch",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "COMMISSIONER OF AGRICULTURE (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://secure.kentucky.gov/kref/publicsearch/CandidateSearch",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Jonathan Shell",
+            "party": "Republican",
+            "bio": "Commissioner of agriculture since 2024.",
+            "photoUrl": "/photos/jonathan-shell.jpg",
+            "photoCredit": "William R. Wilks II, CC0",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Jonathan_Shell_%28cropped%29.jpg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "state": "MS",
+    "name": "2027 Mississippi Primary Election",
+    "date": "2027-08-03",
+    "contests": [
+      {
+        "office": "GOVERNOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://politics1.com/ms.htm",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Priscilla Williams-Till",
+            "party": "Democratic",
+            "bio": "Teacher and community activist."
+          },
+          {
+            "name": "Ivana Williams",
+            "party": "Democratic",
+            "bio": "Former Mississippi Highway Patrol trooper."
+          }
+        ]
+      },
+      {
+        "office": "GOVERNOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://politics1.com/ms.htm",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Lynn Fitch",
+            "party": "Republican",
+            "bio": "Attorney general of Mississippi since 2020.",
+            "photoUrl": "/photos/lynn-fitch.jpg",
+            "photoCredit": "Ktkvtsh, CC BY 4.0",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Lynn_Fitch.jpg"
+          },
+          {
+            "name": "Andy Gipson",
+            "party": "Republican",
+            "bio": "State commissioner of agriculture and commerce since 2018.",
+            "photoUrl": "/photos/andy-gipson.jpg",
+            "photoCredit": "MississippiPolitical, CC BY-SA 4.0",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Andy_Gipson_%28cropped%29.jpg"
+          },
+          {
+            "name": "Philip Gunn",
+            "party": "Republican",
+            "bio": "Former speaker of the Mississippi House (2012–2024).",
+            "photoUrl": "/photos/philip-gunn.jpg",
+            "photoCredit": "Office of Rep. Michael Guest, public domain",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Mississippi_House_Speaker_Philip_Gunn_-_2019_%28cropped%29.jpg"
+          },
+          {
+            "name": "Larry McNair",
+            "party": "Republican",
+            "bio": "Pastor and business owner."
+          },
+          {
+            "name": "Shad White",
+            "party": "Republican",
+            "bio": "State auditor since 2018.",
+            "photoUrl": "/photos/shad-white.jpg",
+            "photoCredit": "Amile Wilson, CC BY-SA 4.0",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Shad_White_%28cropped%29.jpg"
+          }
+        ]
+      },
+      {
+        "office": "LIEUTENANT GOVERNOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://www.yahoo.com/news/politics/articles/running-governor-statewide-office-ms-110217907.html",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "LIEUTENANT GOVERNOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://www.yahoo.com/news/politics/articles/running-governor-statewide-office-ms-110217907.html",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Michael Watson",
+            "party": "Republican",
+            "bio": "Secretary of state since 2020."
+          }
+        ]
+      },
+      {
+        "office": "SECRETARY OF STATE (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://www.yahoo.com/news/politics/articles/running-governor-statewide-office-ms-110217907.html",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "SECRETARY OF STATE (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://www.yahoo.com/news/politics/articles/running-governor-statewide-office-ms-110217907.html",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Whitney Lipscomb",
+            "party": "Republican",
+            "bio": "General counsel of the Republican Attorneys General Association and former deputy attorney general."
+          },
+          {
+            "name": "Shuwaski Young",
+            "party": "Republican",
+            "bio": "Political organizer who previously ran for the office in 2023."
+          }
+        ]
+      },
+      {
+        "office": "ATTORNEY GENERAL (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://politics1.com/ms.htm",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Amir Badat",
+            "party": "Democratic",
+            "bio": "Civil rights lawyer."
+          },
+          {
+            "name": "Brian Neely",
+            "party": "Democratic",
+            "bio": "Attorney and Marine Corps veteran."
+          }
+        ]
+      },
+      {
+        "office": "ATTORNEY GENERAL (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://politics1.com/ms.htm",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Sean Tindell",
+            "party": "Republican",
+            "bio": "Former public safety commissioner, appeals court judge and state senator."
+          }
+        ]
+      },
+      {
+        "office": "STATE AUDITOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://www.yahoo.com/news/politics/articles/running-governor-statewide-office-ms-110217907.html",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "STATE AUDITOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://www.yahoo.com/news/politics/articles/running-governor-statewide-office-ms-110217907.html",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Nick Bain",
+            "party": "Republican",
+            "bio": "Former state representative and attorney."
+          },
+          {
+            "name": "Phil Buffington",
+            "party": "Republican",
+            "bio": "Attorney."
+          },
+          {
+            "name": "Daniel Sparks",
+            "party": "Republican",
+            "bio": "State senator and attorney."
+          }
+        ]
+      },
+      {
+        "office": "STATE TREASURER (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://www.yahoo.com/news/politics/articles/running-governor-statewide-office-ms-110217907.html",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "STATE TREASURER (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://www.yahoo.com/news/politics/articles/running-governor-statewide-office-ms-110217907.html",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "David McRae",
+            "party": "Republican",
+            "bio": "State treasurer since 2020.",
+            "photoUrl": "/photos/david-mcrae.png",
+            "photoCredit": "Office of Rep. Michael Guest, public domain",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:David_McRae.png"
+          }
+        ]
+      },
+      {
+        "office": "COMMISSIONER OF AGRICULTURE AND COMMERCE (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://www.yahoo.com/news/politics/articles/running-governor-statewide-office-ms-110217907.html",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "COMMISSIONER OF AGRICULTURE AND COMMERCE (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://www.yahoo.com/news/politics/articles/running-governor-statewide-office-ms-110217907.html",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Kyle Cockrell",
+            "party": "Republican",
+            "bio": "Member of a farmers market family business."
+          },
+          {
+            "name": "Vince Mangold",
+            "party": "Republican",
+            "bio": "State representative and farmer.",
+            "photoUrl": "/photos/vince-mangold.jpg",
+            "photoCredit": "U.S. Department of Agriculture, public domain",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Vince_Mangold_USDA_Mississippi_Meeting_%28August_17%2C_2026%29_%28cropped%29.jpg"
+          }
+        ]
+      },
+      {
+        "office": "COMMISSIONER OF INSURANCE (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://www.yahoo.com/news/politics/articles/running-governor-statewide-office-ms-110217907.html",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "COMMISSIONER OF INSURANCE (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://www.yahoo.com/news/politics/articles/running-governor-statewide-office-ms-110217907.html",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Mike Chaney",
+            "party": "Republican",
+            "bio": "Insurance commissioner since 2008.",
+            "photoUrl": "/photos/mike-chaney.jpg",
+            "photoCredit": "MSInsDept, CC BY-SA 4.0",
+            "photoSourceUrl": "https://commons.wikimedia.org/wiki/File:Mike_Chaney_2022_%28cropped%29.jpg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "state": "MN",
+    "name": "2027 Minnesota U.S. Senate Special Primary",
+    "date": "2027-08-10",
+    "contests": [
+      {
+        "office": "U.S. Senator (MN) (Democratic primary)",
+        "sourceUrl": "https://politics1.com/calendar.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "U.S. Senator (MN) (Republican primary)",
+        "sourceUrl": "https://politics1.com/calendar.htm",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
     "state": "LA",
     "name": "2027 Louisiana Primary Election",
     "date": "2027-10-09",
     "contests": [
       {
-        "office": "GOVERNOR",
-        "sourceUrl": "https://en.wikipedia.org/wiki/2027_United_States_gubernatorial_elections",
-        "checkedOn": "2026-12-15"
+        "office": "GOVERNOR (PRIMARY)",
+        "sourceUrl": "https://politics1.com/la.htm",
+        "checkedOn": "2026-12-16",
+        "candidates": [
+          {
+            "name": "Gary Crockett",
+            "party": "Democratic",
+            "bio": "Businessman, Navy veteran and 2026 U.S. Senate candidate."
+          },
+          {
+            "name": "Dustin Granger",
+            "party": "Democratic",
+            "bio": "Financial advisor and 2023 nominee for state treasurer."
+          }
+        ]
+      },
+      {
+        "office": "LIEUTENANT GOVERNOR (PRIMARY)",
+        "sourceUrl": "https://politics1.com/la.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "SECRETARY OF STATE (PRIMARY)",
+        "sourceUrl": "https://politics1.com/la.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "ATTORNEY GENERAL (PRIMARY)",
+        "sourceUrl": "https://politics1.com/la.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "STATE TREASURER (PRIMARY)",
+        "sourceUrl": "https://politics1.com/la.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "COMMISSIONER OF AGRICULTURE AND FORESTRY (PRIMARY)",
+        "sourceUrl": "https://politics1.com/la.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "COMMISSIONER OF INSURANCE (PRIMARY)",
+        "sourceUrl": "https://politics1.com/la.htm",
+        "checkedOn": "2026-12-16"
       }
     ]
   },
@@ -52,6 +546,43 @@
         "office": "GOVERNOR",
         "sourceUrl": "https://en.wikipedia.org/wiki/2027_United_States_gubernatorial_elections",
         "checkedOn": "2026-12-15"
+      },
+      {
+        "office": "SECRETARY OF STATE",
+        "sourceUrl": "https://politics1.com/ky.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "ATTORNEY GENERAL",
+        "sourceUrl": "https://politics1.com/ky.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "AUDITOR OF PUBLIC ACCOUNTS",
+        "sourceUrl": "https://politics1.com/ky.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "STATE TREASURER",
+        "sourceUrl": "https://politics1.com/ky.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "COMMISSIONER OF AGRICULTURE",
+        "sourceUrl": "https://politics1.com/ky.htm",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "state": "MN",
+    "name": "2027 Minnesota U.S. Senate Special Election",
+    "date": "2027-11-02",
+    "contests": [
+      {
+        "office": "U.S. Senator (MN)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2027_United_States_Senate_special_election_in_Minnesota",
+        "checkedOn": "2026-12-16"
       }
     ]
   },
@@ -64,6 +595,78 @@
         "office": "GOVERNOR",
         "sourceUrl": "https://en.wikipedia.org/wiki/2027_United_States_gubernatorial_elections",
         "checkedOn": "2026-12-15"
+      },
+      {
+        "office": "LIEUTENANT GOVERNOR",
+        "sourceUrl": "https://politics1.com/ms.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "SECRETARY OF STATE",
+        "sourceUrl": "https://politics1.com/ms.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "ATTORNEY GENERAL",
+        "sourceUrl": "https://politics1.com/ms.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "STATE AUDITOR",
+        "sourceUrl": "https://politics1.com/ms.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "STATE TREASURER",
+        "sourceUrl": "https://politics1.com/ms.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "COMMISSIONER OF AGRICULTURE AND COMMERCE",
+        "sourceUrl": "https://politics1.com/ms.htm",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "COMMISSIONER OF INSURANCE",
+        "sourceUrl": "https://politics1.com/ms.htm",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "state": "AL",
+    "name": "2028 Alabama Primary Election",
+    "date": "2028-03-07",
+    "contests": [
+      {
+        "office": "PUBLIC SERVICE COMMISSION PRESIDENT (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://www.sos.alabama.gov/sites/default/files/election-data/Alabama%20Election%20Chart%202026-2036%208.7.2026.pdf",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "PUBLIC SERVICE COMMISSION PRESIDENT (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://www.sos.alabama.gov/sites/default/files/election-data/Alabama%20Election%20Chart%202026-2036%208.7.2026.pdf",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "ASSOCIATE JUSTICE OF THE SUPREME COURT (PLACE 5) (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://www.sos.alabama.gov/sites/default/files/election-data/Alabama%20Election%20Chart%202026-2036%208.7.2026.pdf",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "ASSOCIATE JUSTICE OF THE SUPREME COURT (PLACE 5) (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://www.sos.alabama.gov/sites/default/files/election-data/Alabama%20Election%20Chart%202026-2036%208.7.2026.pdf",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "ASSOCIATE JUSTICE OF THE SUPREME COURT (PLACE 6) (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://www.sos.alabama.gov/sites/default/files/election-data/Alabama%20Election%20Chart%202026-2036%208.7.2026.pdf",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "ASSOCIATE JUSTICE OF THE SUPREME COURT (PLACE 6) (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://www.sos.alabama.gov/sites/default/files/election-data/Alabama%20Election%20Chart%202026-2036%208.7.2026.pdf",
+        "checkedOn": "2026-12-16"
       }
     ]
   },
@@ -77,6 +680,205 @@
         "description": "Would allow the state to sell bonds to pay for scientific and health research, and would create a California Foundation for Science and Health Research to award grants and loans to universities, companies, medical centers and other research organizations.",
         "sourceUrl": "https://elections.cdn.sos.ca.gov/ballot-measures/pdf/sb895-ch1040.pdf",
         "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "NC",
+    "name": "2028 North Carolina Primary Election",
+    "date": "2028-03-07",
+    "contests": [
+      {
+        "office": "GOVERNOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "GOVERNOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "state": "IN",
+    "name": "2028 Indiana Primary Election",
+    "date": "2028-05-02",
+    "contests": [
+      {
+        "office": "GOVERNOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "GOVERNOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "state": "WV",
+    "name": "2028 West Virginia Primary Election",
+    "date": "2028-05-09",
+    "contests": [
+      {
+        "office": "GOVERNOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "GOVERNOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "state": "MT",
+    "name": "2028 Montana Primary Election",
+    "date": "2028-06-06",
+    "contests": [
+      {
+        "office": "GOVERNOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "GOVERNOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "state": "NH",
+    "name": "2028 New Hampshire State Primary",
+    "date": "2028-06-13",
+    "contests": [
+      {
+        "office": "GOVERNOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "GOVERNOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "state": "ND",
+    "name": "2028 North Dakota State Primary",
+    "date": "2028-06-13",
+    "contests": [
+      {
+        "office": "GOVERNOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "GOVERNOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "state": "UT",
+    "name": "2028 Utah State Primary",
+    "date": "2028-06-27",
+    "contests": [
+      {
+        "office": "GOVERNOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "GOVERNOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "state": "AZ",
+    "name": "2028 Arizona State Primary",
+    "date": "2028-07-18",
+    "contests": [
+      {
+        "office": "CORPORATION COMMISSION (3 SEATS) (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://ballotpedia.org/Arizona_Corporation_Commission",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "CORPORATION COMMISSION (3 SEATS) (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://ballotpedia.org/Arizona_Corporation_Commission",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "state": "WA",
+    "name": "2028 Washington State Primary",
+    "date": "2028-08-01",
+    "contests": [
+      {
+        "office": "GOVERNOR (PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "state": "MO",
+    "name": "2028 Missouri State Primary",
+    "date": "2028-08-08",
+    "contests": [
+      {
+        "office": "GOVERNOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "GOVERNOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "state": "VT",
+    "name": "2028 Vermont State Primary",
+    "date": "2028-08-08",
+    "contests": [
+      {
+        "office": "GOVERNOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "GOVERNOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "state": "DE",
+    "name": "2028 Delaware State Primary",
+    "date": "2028-09-12",
+    "contests": [
+      {
+        "office": "GOVERNOR (DEMOCRATIC PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
+      },
+      {
+        "office": "GOVERNOR (REPUBLICAN PRIMARY)",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-16"
       }
     ]
   },

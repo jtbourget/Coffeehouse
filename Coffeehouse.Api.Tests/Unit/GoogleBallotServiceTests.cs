@@ -132,6 +132,20 @@ public sealed class GoogleBallotServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task FederalPrimaries_UseTheSameNamesAsTheFecRaces()
+    {
+        await EnsureAsync(Google(Elections(("9", "Illinois Primary", Illinois)),
+            """{"type":"Primary","office":"President of the United States","primaryParty":"Democratic Party","district":{"scope":"national"},"candidates":[{"name":"Ann Jones"}]}""",
+            """{"type":"Primary","office":"President of the United States","primaryParty":"REP","district":{"scope":"national"},"candidates":[{"name":"Bob Lee"}]}""",
+            """{"type":"Primary","office":"Governor","district":{"scope":"statewide"},"candidates":[{"name":"Cy Poe"}]}"""));
+
+        using var context = _database.CreateContext();
+        Assert.Equal(
+            new[] { "Governor (primary)", "President of the United States (Democratic primary)", "President of the United States (Republican primary)" },
+            context.Contests.Select(c => c.OfficeName).ToList().Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task StartupCleanup_KeepsPublishedElections_WhateverTheirName()
     {
         await EnsureAsync(Google(Elections(("9", "2027 Illinois Municipal Election", Illinois)), Mayor.Replace("Bob Lee", "Thomas Baker"), Parks));

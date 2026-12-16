@@ -37,7 +37,7 @@ public static class BallotMatching
 
     /// <summary>Returns true for the President, U.S. Senate and U.S. House races that come from the FEC.</summary>
     public static bool IsFederal(Contest contest) =>
-        contest.OfficeName == FederalRaceService.President
+        contest.OfficeName.StartsWith(FederalRaceService.President, StringComparison.Ordinal)
         || contest.OfficeName.StartsWith("U.S. Senator (", StringComparison.Ordinal)
         || contest.OcdId.Contains("/cd:", StringComparison.OrdinalIgnoreCase);
 

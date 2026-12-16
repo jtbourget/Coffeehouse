@@ -51,7 +51,8 @@ public sealed class VerifiedBallotSeederTests : IDisposable
         }
 
         using var stored = _database.CreateContext();
-        var contest = Assert.Single(stored.Contests.Include(c => c.Candidates), c => c.OcdId == Wisconsin);
+        var contest = Assert.Single(stored.Contests.Include(c => c.Candidates).Include(c => c.Election),
+            c => c.OcdId == Wisconsin && c.Election!.ElectionDate == new DateTime(2027, 4, 6));
         Assert.Equal(courtId, contest.Id);
         Assert.Equal("Pedro A. Colón", Assert.Single(contest.Candidates).Name);
         Assert.Empty(stored.FavoriteCandidates);
@@ -81,6 +82,42 @@ public sealed class VerifiedBallotSeederTests : IDisposable
                 Assert.InRange((item.TryGetProperty("title", out var title) ? title : item.GetProperty("office")).GetString()!.Length, 1, 200);
             });
         }
+    }
+
+    [Fact]
+    public async Task ElectionsLeftEmpty_AreRemovedOnTheFirstStart()
+    {
+        using (var context = _database.CreateContext())
+        {
+            context.Elections.Add(new Election
+            {
+                Name = "Wisconsin Special Election", ElectionDate = new DateTime(2027, 6, 1), OcdId = Wisconsin,
+                Contests = { new Contest { OfficeName = "TREASURER", OcdId = Wisconsin } }
+            });
+            context.SaveChanges();
+            await VerifiedBallotSeeder.SeedAsync(context);
+        }
+
+        using var stored = _database.CreateContext();
+        Assert.DoesNotContain(stored.Elections, e => e.Name == "Wisconsin Special Election");
+    }
+
+    [Fact]
+    public async Task StatePrimaries_SurviveTheMockDataCleanup_WithEachPartysCandidates()
+    {
+        using (var context = _database.CreateContext())
+        {
+            await VerifiedBallotSeeder.SeedAsync(context);
+            SeedData.PurgeMockData(context);
+        }
+
+        using var stored = _database.CreateContext();
+        var kentucky = stored.Elections.Include(e => e.Contests).ThenInclude(c => c.Candidates).Single(e => e.Name == "2027 Kentucky Primary Election");
+        Assert.Contains(kentucky.Contests.Single(c => c.OfficeName == "GOVERNOR (DEMOCRATIC PRIMARY)").Candidates, c => c.Name == "Rocky Adkins");
+        Assert.All(kentucky.Contests, c => Assert.All(c.Candidates, x => Assert.Contains(x.Party, c.OfficeName, StringComparison.OrdinalIgnoreCase)));
+        Assert.Contains(stored.Elections, e => e.Name == "2027 Mississippi Primary Election");
+        Assert.Contains(stored.Elections, e => e.Name == "2027 Wisconsin Spring Primary (if needed)");
+        Assert.Contains(stored.Elections, e => e.Name == "2027 Minnesota U.S. Senate Special Primary");
     }
 
     public void Dispose() => _database.Dispose();
