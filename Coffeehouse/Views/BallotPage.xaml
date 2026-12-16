@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
              xmlns:models="clr-namespace:Coffeehouse.Models"
              x:Class="Coffeehouse.Views.BallotPage"
              x:Name="ThisBallotPage"
@@ -52,13 +51,13 @@
                                                 </Border.Shadow>
 
                                                 <Border.GestureRecognizers>
-                                                    <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BallotViewModel}}, Path=ViewCandidateCommand}" CommandParameter="{Binding .}" />
+                                                    <TapGestureRecognizer Command="{Binding BindingContext.ViewCandidateCommand, Source={x:Reference ThisBallotPage}}" CommandParameter="{Binding .}" />
                                                 </Border.GestureRecognizers>
                                                 
                                                 <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
                                                     
                                                     <Button Text="{Binding FavoriteIcon}" 
-                                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BallotViewModel}}, Path=ToggleFavoriteCommand}"
+                                                            Command="{Binding BindingContext.ToggleFavoriteCommand, Source={x:Reference ThisBallotPage}}"
                                                             CommandParameter="{Binding .}"
                                                             BackgroundColor="Transparent" 
                                                             TextColor="{StaticResource Primary}" 
@@ -158,7 +157,7 @@
                                                 CornerRadius="10"
                                                 HeightRequest="44"
                                                 Padding="0"
-                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BallotViewModel}}, Path=VoteYesCommand}"
+                                                Command="{Binding BindingContext.VoteYesCommand, Source={x:Reference ThisBallotPage}}"
                                                 CommandParameter="{Binding .}" />
 
                                         <Button Grid.Column="1"
@@ -172,7 +171,7 @@
                                                 CornerRadius="10"
                                                 HeightRequest="44"
                                                 Padding="0"
-                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BallotViewModel}}, Path=VoteNoCommand}"
+                                                Command="{Binding BindingContext.VoteNoCommand, Source={x:Reference ThisBallotPage}}"
                                                 CommandParameter="{Binding .}" />
                                     </Grid>
                                 </VerticalStackLayout>

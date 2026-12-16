@@ -208,7 +208,7 @@ namespace Coffeehouse.ViewModels
                         {
                             item.CandidateName = candidate.Name ?? "No selection";
                             item.Party = candidate.Party ?? string.Empty;
-                            item.PhotoUrl = candidate.PhotoUrl ?? string.Empty;
+                            item.PhotoUrl = candidate.PhotoUrl;
                             item.HasSelection = true;
                         }
                     }

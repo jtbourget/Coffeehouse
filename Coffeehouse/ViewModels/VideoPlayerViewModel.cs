@@ -13,7 +13,7 @@ public class VideoPlayerViewModel : ViewModelBase, IQueryAttributable
     private string _videoTitle = "Campaign Video";
     private string _videoUrl = string.Empty;
     private string _candidateName = "Candidate";
-    private string _photoUrl = string.Empty;
+    private string? _photoUrl;
     private bool _isVerified;
     private string _uploadedDateText = string.Empty;
     private bool _isLiked;
@@ -65,7 +65,7 @@ public class VideoPlayerViewModel : ViewModelBase, IQueryAttributable
         }
     }
 
-    public string PhotoUrl
+    public string? PhotoUrl
     {
         get => _photoUrl;
         set { if (_photoUrl != value) { _photoUrl = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasPhoto)); } }
@@ -155,7 +155,7 @@ public class VideoPlayerViewModel : ViewModelBase, IQueryAttributable
         }
         if (query.TryGetValue("photoUrl", out var photoObj) && photoObj is string photo)
         {
-            PhotoUrl = photo;
+            PhotoUrl = string.IsNullOrWhiteSpace(photo) ? null : photo;
         }
 
         if (query.TryGetValue("playlist", out var listObj) && listObj is List<Video> videos && videos.Count > 0)
