@@ -34,7 +34,7 @@ internal sealed class StubHttpHandler(Func<string, (HttpStatusCode Status, strin
 internal static class BallotServices
 {
     public static GeocodioService Geocodio(HttpMessageHandler handler, string? apiKey = "test-key") =>
-        new(new HttpClient(handler), Config("GeocodioApiKey", apiKey), NullLogger<GeocodioService>.Instance);
+        new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), Config("GeocodioApiKey", apiKey), NullLogger<GeocodioService>.Instance);
 
     public static FecCandidateService Fec(HttpMessageHandler handler) =>
         new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), Config("FecApiKey", "test-key"),

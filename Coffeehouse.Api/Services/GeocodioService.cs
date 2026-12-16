@@ -1,5 +1,8 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -11,13 +14,17 @@ namespace Coffeehouse.Api.Services;
 /// </summary>
 public class GeocodioService
 {
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(30);
+
     private readonly HttpClient _httpClient;
+    private readonly IMemoryCache _cache;
     private readonly string _apiKey;
     private readonly ILogger<GeocodioService> _logger;
 
-    public GeocodioService(HttpClient httpClient, IConfiguration configuration, ILogger<GeocodioService> logger)
+    public GeocodioService(HttpClient httpClient, IMemoryCache cache, IConfiguration configuration, ILogger<GeocodioService> logger)
     {
         _httpClient = httpClient;
+        _cache = cache;
         _logger = logger;
         // Check for GeocodioApiKey in user secrets / appsettings
         _apiKey = configuration["GeocodioApiKey"] ?? string.Empty;
@@ -38,6 +45,15 @@ public class GeocodioService
             _logger.LogInformation("No GeocodioApiKey configured. Returning country and state OCD IDs for state: {State}", stateCode);
             return ocdIds.Distinct().ToList();
         }
+
+        // One ballot needs the same lookup several times. The key is a hash so the cache doesn't hold addresses.
+        var addressHash = SHA256.HashData(Encoding.UTF8.GetBytes(address.Trim().ToUpperInvariant()));
+        var cacheKey = $"geocodio_{Convert.ToHexString(addressHash)}";
+        if (_cache.TryGetValue(cacheKey, out string[]? cached) && cached != null)
+        {
+            return cached.ToList();
+        }
+        var succeeded = false;
 
         _logger.LogDebug("Querying Geocodio API for an address in {State}", stateCode);
         var encodedAddress = Uri.EscapeDataString(address);
@@ -120,6 +136,7 @@ public class GeocodioService
                     }
                 }
 
+                succeeded = data?.Results != null;
                 _logger.LogInformation("Geocodio resolved {Count} OCD IDs for an address in {State}", ocdIds.Count, stateCode);
             }
             else
@@ -132,7 +149,13 @@ public class GeocodioService
             _logger.LogError(ex, "Exception while querying Geocodio API for an address in {State}", stateCode);
         }
 
-        return ocdIds.Distinct().ToList();
+        var resolved = ocdIds.Distinct().ToList();
+        if (succeeded)
+        {
+            // Failures are not remembered, so the next request tries again.
+            _cache.Set(cacheKey, resolved.ToArray(), CacheDuration);
+        }
+        return resolved;
     }
 
     /// <summary>

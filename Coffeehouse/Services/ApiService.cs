@@ -156,50 +156,6 @@ namespace Coffeehouse.Services
         }
 
         /// <summary>
-        /// Gets contests for a given election.
-        /// </summary>
-        public async Task<List<Contest>> GetContestsAsync(int electionId)
-        {
-            _logger.LogDebug("Calling GET /api/civic/elections/{ElectionId}/contests", electionId);
-            try
-            {
-                var response = await _httpClient.GetAsync($"/api/civic/elections/{electionId}/contests");
-                response.EnsureSuccessStatusCode();
-                var content = await response.Content.ReadAsStringAsync();
-                var contests = JsonSerializer.Deserialize<List<Contest>>(content, _jsonOptions) ?? new();
-                _logger.LogDebug("Retrieved {Count} contests for election {ElectionId}.", contests.Count, electionId);
-                return contests;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to retrieve contests for election {ElectionId}.", electionId);
-                throw;
-            }
-        }
-
-        /// <summary>
-        /// Gets referendums for a given election.
-        /// </summary>
-        public async Task<List<Referendum>> GetReferendumsAsync(int electionId)
-        {
-            _logger.LogDebug("Calling GET /api/civic/elections/{ElectionId}/referendums", electionId);
-            try
-            {
-                var response = await _httpClient.GetAsync($"/api/civic/elections/{electionId}/referendums");
-                response.EnsureSuccessStatusCode();
-                var content = await response.Content.ReadAsStringAsync();
-                var referendums = JsonSerializer.Deserialize<List<Referendum>>(content, _jsonOptions) ?? new();
-                _logger.LogDebug("Retrieved {Count} referendums for election {ElectionId}.", referendums.Count, electionId);
-                return referendums;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to retrieve referendums for election {ElectionId}.", electionId);
-                return new List<Referendum>();
-            }
-        }
-
-        /// <summary>
         /// Gets candidates for a given contest.
         /// </summary>
         public async Task<List<Candidate>> GetCandidatesAsync(int contestId)

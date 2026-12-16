@@ -118,9 +118,9 @@ namespace Coffeehouse.ViewModels
             _logger.LogInformation("Loading ballot for election ID {ElectionId}.", ElectionId);
             try
             {
-                // Fetch the election details, available contests, and the user's current favorites
+                // The election includes its contests, candidates, and referendums
                 CurrentElection = await _apiService.GetElectionAsync(ElectionId);
-                var apiContests = await _apiService.GetContestsAsync(ElectionId) ?? new();
+                var apiContests = CurrentElection?.Contests ?? new();
                 var favorites = await _apiService.GetFavoritesAsync(ElectionId) ?? new();
 
                 // Create a lookup dictionary mapping contest IDs to favorited candidate IDs
@@ -155,11 +155,6 @@ namespace Coffeehouse.ViewModels
                 // Load Referendums / Ballot Measures
                 Referendums.Clear();
                 var apiReferendums = CurrentElection?.Referendums;
-                if (apiReferendums == null || apiReferendums.Count == 0)
-                {
-                    apiReferendums = await _apiService.GetReferendumsAsync(ElectionId);
-                }
-
                 if (apiReferendums != null)
                 {
                     foreach (var r in apiReferendums)
