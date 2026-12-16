@@ -52,11 +52,11 @@ public class GooglePlacesService
     {
         if (string.IsNullOrWhiteSpace(_apiKey))
         {
-            _logger.LogWarning("Google Places API key is missing when requesting details for placeId '{PlaceId}'.", placeId);
+            _logger.LogWarning("Google Places API key is missing when requesting place details.");
             throw new HttpRequestException("Google Places API key is missing. Please configure 'GooglePlacesApiKey'.", null, System.Net.HttpStatusCode.ServiceUnavailable);
         }
 
-        _logger.LogDebug("Querying Google Places details for placeId: {PlaceId}", placeId);
+        _logger.LogDebug("Querying Google Places details.");
         var formattedPlaceId = placeId.StartsWith("places/", StringComparison.OrdinalIgnoreCase) ? placeId : $"places/{placeId}";
         var url = $"https://places.googleapis.com/v1/{formattedPlaceId}";
         
@@ -67,7 +67,7 @@ public class GooglePlacesService
         var response = await _httpClient.SendAsync(request);
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadAsStringAsync();
-        _logger.LogDebug("Google Places details succeeded for placeId '{PlaceId}'.", placeId);
+        _logger.LogDebug("Google Places details succeeded.");
         return content;
     }
 }

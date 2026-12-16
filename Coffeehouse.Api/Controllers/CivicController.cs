@@ -109,7 +109,7 @@ public class CivicController : ControllerBase
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "Failed to refresh federal races for {State}.", userState);
+                    _logger.LogWarning(ex, "Failed to refresh federal races.");
                 }
             }
         }

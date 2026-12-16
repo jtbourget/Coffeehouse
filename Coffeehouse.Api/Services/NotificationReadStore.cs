@@ -4,7 +4,8 @@ using Microsoft.Extensions.Hosting;
 namespace Coffeehouse.Api.Services;
 
 /// <summary>
-/// Thread-safe store tracking which notification IDs each user (or anonymous local user) has marked as read.
+/// Thread-safe store tracking which notification IDs each signed-in user has marked as read.
+/// Guests share no identity the server could tell apart, so their read alerts are kept on their own device instead.
 /// Persists optionally to <c>Data/NotificationReads.json</c> when hosted with an <see cref="IHostEnvironment"/>.
 /// </summary>
 public class NotificationReadStore
@@ -30,7 +31,9 @@ public class NotificationReadStore
     /// <summary>Returns <c>true</c> if the notification ID has been read by the given user.</summary>
     public bool IsRead(string? username, string notificationId)
     {
-        var key = NormalizeUserKey(username);
+        if (string.IsNullOrWhiteSpace(username)) return false;
+
+        var key = username.Trim();
         lock (_sync)
         {
             return _readByUser.TryGetValue(key, out var set) && set.Contains(notificationId);
@@ -40,9 +43,9 @@ public class NotificationReadStore
     /// <summary>Marks a single notification ID as read for the specified user.</summary>
     public void MarkRead(string? username, string notificationId)
     {
-        if (string.IsNullOrWhiteSpace(notificationId)) return;
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(notificationId)) return;
 
-        var key = NormalizeUserKey(username);
+        var key = username.Trim();
         lock (_sync)
         {
             if (!_readByUser.TryGetValue(key, out var set))
@@ -61,7 +64,9 @@ public class NotificationReadStore
     /// <summary>Marks all provided notification IDs as read for the specified user.</summary>
     public void MarkAllRead(string? username, IEnumerable<string> notificationIds)
     {
-        var key = NormalizeUserKey(username);
+        if (string.IsNullOrWhiteSpace(username)) return;
+
+        var key = username.Trim();
         lock (_sync)
         {
             if (!_readByUser.TryGetValue(key, out var set))
@@ -86,9 +91,6 @@ public class NotificationReadStore
         }
     }
 
-    private static string NormalizeUserKey(string? username) =>
-        string.IsNullOrWhiteSpace(username) ? "__anonymous__" : username.Trim();
-
     private void LoadFromDisk()
     {
         if (string.IsNullOrEmpty(_filePath) || !File.Exists(_filePath)) return;
@@ -101,6 +103,8 @@ public class NotificationReadStore
 
             foreach (var (user, ids) in parsed)
             {
+                // Older versions kept one list shared by every guest.
+                if (user == "__anonymous__") continue;
                 _readByUser[user] = new HashSet<string>(ids ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
             }
         }

@@ -74,7 +74,7 @@ public class FecCandidateService
         var cacheKey = $"fec_house_{state.ToUpperInvariant()}_{formattedDistrict}_{electionYear}";
         if (_cache.TryGetValue(cacheKey, out List<CandidateInfo>? cached) && cached != null)
         {
-            _logger.LogDebug("Returning cached FEC House candidates for {Key}", cacheKey);
+            _logger.LogDebug("Returning cached FEC House candidates.");
             return cached;
         }
 
@@ -97,7 +97,7 @@ public class FecCandidateService
         var cacheKey = $"fec_senate_{state.ToUpperInvariant()}_{electionYear}";
         if (_cache.TryGetValue(cacheKey, out List<CandidateInfo>? cached) && cached != null)
         {
-            _logger.LogDebug("Returning cached FEC Senate candidates for {Key}", cacheKey);
+            _logger.LogDebug("Returning cached FEC Senate candidates.");
             return cached;
         }
 
@@ -117,7 +117,7 @@ public class FecCandidateService
         var cacheKey = $"fec_president_{electionYear}";
         if (_cache.TryGetValue(cacheKey, out List<CandidateInfo>? cached) && cached != null)
         {
-            _logger.LogDebug("Returning cached FEC Presidential candidates for {Key}", cacheKey);
+            _logger.LogDebug("Returning cached FEC Presidential candidates.");
             return cached;
         }
 
@@ -136,7 +136,7 @@ public class FecCandidateService
 
         try
         {
-            _logger.LogInformation("Querying FEC API: {Url}", url.Replace(_apiKey, "***"));
+            _logger.LogInformation("Querying FEC API for {Year} candidates.", electionYear);
             var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Add("User-Agent", "CoffeehouseCivicApp/1.0");
 
@@ -189,7 +189,7 @@ public class FecCandidateService
                 }
             }
 
-            _logger.LogInformation("FEC API retrieved {Count} candidates for {Office} in {State}", candidateList.Count, officeLabel, state);
+            _logger.LogInformation("FEC API retrieved {Count} candidates.", candidateList.Count);
         }
         catch (Exception ex)
         {

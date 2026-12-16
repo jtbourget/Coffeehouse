@@ -153,6 +153,8 @@ sequenceDiagram
 
 - Authenticated requests scope `UserAddress.Username` to the caller's `ClaimTypes.Name`.
 - `/api/address` requires sign-in. A guest's address is kept on their device (`SecureDeviceAddressStore`) and sent in the `X-Device-Address` header with ballot and notification requests only. The server uses it for that request and never stores or logs it.
+- Read alerts are stored per signed-in user on the server (`NotificationReadStore`). A guest's read alerts are kept on their device (`GuestReadAlerts`), so guests never share them.
+- Address lookups are logged without the address, city, state or Google place ID.
 - Ballot lookup (`/api/civic/elections`) uses the caller's saved address, then the address sent by the device. It never uses another person's address.
 - Ballot lookup also stores the state's 2028 federal races and FEC candidates (`FederalRaceService`), so they have permanent IDs and can be favorited. The presidential race lists the 15 candidates who have raised the most money, and a Senate race is added only in the 34 states with a seat up in 2028. Only 2028 filings are used, so a race can have no candidates yet. Candidates who drop out of the FEC results are removed unless someone has picked them.
 - Favorites (`FavoriteCandidate`) are scoped by `Username`, with one pick per user per contest. Saving or removing a pick requires sign-in; anonymous callers get an empty list from `GET /api/elections/{id}/favorites`.
