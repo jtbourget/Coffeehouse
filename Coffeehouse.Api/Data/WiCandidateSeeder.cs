@@ -72,7 +72,7 @@ namespace Coffeehouse.Api.Data
                         {
                             Name = "Lyndsey Boon Brunette",
                             Party = "Nonpartisan",
-                            PhotoUrl = "https://picsum.photos/200",
+                            PhotoUrl = "",
                             CampaignWebsite = "",
                             Bio = "Clark County Circuit Court Judge and former Clark County District Attorney running for a 10-year term on the Wisconsin Supreme Court, focusing on judicial impartiality, constitutional law, and rural access to justice."
                         },
@@ -80,7 +80,7 @@ namespace Coffeehouse.Api.Data
                         {
                             Name = "Pedro A. Colón",
                             Party = "Nonpartisan",
-                            PhotoUrl = "https://picsum.photos/200",
+                            PhotoUrl = "",
                             CampaignWebsite = "",
                             Bio = "Wisconsin Court of Appeals Judge (District I) and former member of the Wisconsin State Assembly running for the Wisconsin Supreme Court, emphasizing equal justice under law, civil liberties, and judicial transparency."
                         }
@@ -96,7 +96,7 @@ namespace Coffeehouse.Api.Data
                         {
                             Name = "Dr. Jill Underly",
                             Party = "Nonpartisan",
-                            PhotoUrl = "https://picsum.photos/200",
+                            PhotoUrl = "",
                             CampaignWebsite = "",
                             Bio = "Incumbent Wisconsin State Superintendent of Public Instruction advocating for public school funding, early literacy initiatives, teacher retention, and mental health support."
                         }

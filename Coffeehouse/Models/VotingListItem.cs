@@ -33,6 +33,11 @@ namespace Coffeehouse.Models
         }
 
         /// <summary>
+        /// Initials shown in place of a photo, or blank if no candidate is chosen.
+        /// </summary>
+        public string Initials => HasSelection ? CandidateInitials.From(CandidateName) : string.Empty;
+
+        /// <summary>
         /// Whether a candidate has been selected or a referendum vote has been recorded.
         /// </summary>
         public bool HasSelection { get; set; }
