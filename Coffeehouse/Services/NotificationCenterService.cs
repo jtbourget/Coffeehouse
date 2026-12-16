@@ -10,6 +10,8 @@ namespace Coffeehouse.Services;
 /// </summary>
 public class NotificationCenterService : INotificationCenterService
 {
+    private const string GuestReadKey = "guest_read_notif_ids";
+
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IAuthService _authService;
     private readonly ILocalNotificationService _localNotifications;
@@ -62,7 +64,13 @@ public class NotificationCenterService : INotificationCenterService
             var feed = JsonSerializer.Deserialize<NotificationFeedResponse>(json, _jsonOptions)
                 ?? new NotificationFeedResponse();
 
-            _notifications = feed.Notifications ?? new List<NotificationItem>();
+            feed.Notifications ??= new List<NotificationItem>();
+            if (!await _authService.IsLoggedInAsync())
+            {
+                GuestReadAlerts.Apply(feed, Preferences.Default.Get(GuestReadKey, string.Empty));
+            }
+
+            _notifications = feed.Notifications;
             _unreadCount = feed.UnreadCount;
 
             if (notifyNewOnDevice)
@@ -91,8 +99,15 @@ public class NotificationCenterService : INotificationCenterService
 
         try
         {
-            var client = _httpClientFactory.CreateClient("CoffeehouseApi");
-            await client.PostAsync($"/api/notifications/{Uri.EscapeDataString(notificationId)}/read", null);
+            if (await _authService.IsLoggedInAsync())
+            {
+                var client = _httpClientFactory.CreateClient("CoffeehouseApi");
+                await client.PostAsync($"/api/notifications/{Uri.EscapeDataString(notificationId)}/read", null);
+            }
+            else
+            {
+                RememberGuestRead(new[] { notificationId });
+            }
 
             var target = _notifications.FirstOrDefault(n => string.Equals(n.Id, notificationId, StringComparison.Ordinal));
             if (target != null && !target.IsRead)
@@ -113,8 +128,15 @@ public class NotificationCenterService : INotificationCenterService
     {
         try
         {
-            var client = _httpClientFactory.CreateClient("CoffeehouseApi");
-            await client.PostAsync("/api/notifications/read-all", null);
+            if (await _authService.IsLoggedInAsync())
+            {
+                var client = _httpClientFactory.CreateClient("CoffeehouseApi");
+                await client.PostAsync("/api/notifications/read-all", null);
+            }
+            else
+            {
+                RememberGuestRead(_notifications.Select(n => n.Id));
+            }
 
             foreach (var n in _notifications)
             {
@@ -128,6 +150,9 @@ public class NotificationCenterService : INotificationCenterService
             _logger.LogWarning(ex, "Failed to mark all notifications as read.");
         }
     }
+
+    private static void RememberGuestRead(IEnumerable<string> ids) =>
+        Preferences.Default.Set(GuestReadKey, GuestReadAlerts.Add(Preferences.Default.Get(GuestReadKey, string.Empty), ids));
 
     private async Task DispatchNewDeviceNotificationsAsync(IReadOnlyList<NotificationItem> items)
     {

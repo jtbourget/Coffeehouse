@@ -19,9 +19,9 @@ public interface INotificationCenterService
     /// <summary>Fetches notifications from the API, updates badge state, and optionally dispatches native alerts for new unread items.</summary>
     Task<NotificationFeedResponse> RefreshAsync(bool notifyNewOnDevice = true);
 
-    /// <summary>Marks a specific notification as read on the API and updates local state.</summary>
+    /// <summary>Marks a specific notification as read, on the API or on this device for guests, and updates local state.</summary>
     Task MarkAsReadAsync(string notificationId);
 
-    /// <summary>Marks all current notifications as read on the API and updates local state.</summary>
+    /// <summary>Marks all current notifications as read, on the API or on this device for guests, and updates local state.</summary>
     Task MarkAllAsReadAsync();
 }

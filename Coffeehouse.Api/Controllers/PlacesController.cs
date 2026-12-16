@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
 using Coffeehouse.Api.Services;
@@ -77,10 +78,12 @@ public class PlacesController : ControllerBase
         return Ok(results);
     }
 
+    // A place ID can identify someone's exact address, so the path is left out of the request log.
+    [HttpLogging(HttpLoggingFields.RequestMethod | HttpLoggingFields.ResponseStatusCode | HttpLoggingFields.Duration)]
     [HttpGet("details/{*placeId}")]
     public async Task<IActionResult> GetDetails(string placeId)
     {
-        _logger.LogInformation("Handling GET /api/places/details/{PlaceId} request.", placeId);
+        _logger.LogInformation("Handling GET /api/places/details request.");
         if (string.IsNullOrWhiteSpace(placeId))
             return BadRequest("PlaceId is required.");
 

@@ -42,7 +42,7 @@ public class GeocodioService
 
         if (string.IsNullOrEmpty(_apiKey))
         {
-            _logger.LogInformation("No GeocodioApiKey configured. Returning country and state OCD IDs for state: {State}", stateCode);
+            _logger.LogInformation("No GeocodioApiKey configured. Returning country and state OCD IDs.");
             return ocdIds.Distinct().ToList();
         }
 
@@ -55,7 +55,7 @@ public class GeocodioService
         }
         var succeeded = false;
 
-        _logger.LogDebug("Querying Geocodio API for an address in {State}", stateCode);
+        _logger.LogDebug("Querying Geocodio API.");
         var encodedAddress = Uri.EscapeDataString(address);
         // Request cd (Congressional) and stateleg (State Senate/Assembly)
         var url = $"https://api.geocod.io/v1.7/geocode?q={encodedAddress}&fields=cd,stateleg&api_key={_apiKey}";
@@ -137,16 +137,16 @@ public class GeocodioService
                 }
 
                 succeeded = data?.Results != null;
-                _logger.LogInformation("Geocodio resolved {Count} OCD IDs for an address in {State}", ocdIds.Count, stateCode);
+                _logger.LogInformation("Geocodio resolved {Count} OCD IDs.", ocdIds.Count);
             }
             else
             {
-                _logger.LogWarning("Geocodio API returned status code {StatusCode} for an address in {State}", response.StatusCode, stateCode);
+                _logger.LogWarning("Geocodio API returned status code {StatusCode}.", response.StatusCode);
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Exception while querying Geocodio API for an address in {State}", stateCode);
+            _logger.LogError(ex, "Exception while querying Geocodio API.");
         }
 
         var resolved = ocdIds.Distinct().ToList();

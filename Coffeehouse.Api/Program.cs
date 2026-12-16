@@ -155,7 +155,8 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
 
     // HTTP client services
     services.AddMemoryCache();
-    services.AddHttpClient<Coffeehouse.Api.Services.GooglePlacesService>();
+    // The default client logs would record place IDs, which can identify someone's exact address.
+    services.AddHttpClient<Coffeehouse.Api.Services.GooglePlacesService>().RemoveAllLoggers();
     services.AddHttpClient<Coffeehouse.Api.Services.GeocodioService>();
     services.AddHttpClient<Coffeehouse.Api.Services.FecCandidateService>();
 

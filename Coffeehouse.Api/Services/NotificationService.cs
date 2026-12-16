@@ -210,6 +210,8 @@ public class NotificationService : INotificationService
     /// <inheritdoc />
     public async Task MarkAllAsReadAsync(string? username = null, UserAddress? deviceAddress = null)
     {
+        if (string.IsNullOrWhiteSpace(username)) return;
+
         var feed = await GetNotificationsAsync(username, deviceAddress: deviceAddress);
         _readStore.MarkAllRead(username, feed.Notifications.Select(n => n.Id));
     }

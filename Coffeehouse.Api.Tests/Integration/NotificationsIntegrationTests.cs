@@ -150,6 +150,25 @@ public class NotificationsIntegrationTests
         Assert.Contains("Ohio", Assert.Single(columbusFeed!.Notifications).Title);
     }
 
+    [Fact]
+    public async Task Guests_CannotMarkAlertsReadForOtherGuests()
+    {
+        using var factory = new CoffeehouseWebApplicationFactory();
+        factory.ElectionRepository.SetElections(new[]
+        {
+            new Election { Id = 1, Name = "Wisconsin General Election", ElectionDate = DateTime.UtcNow.Date.AddDays(10) }
+        });
+        using var first = factory.CreateClient();
+        using var second = factory.CreateClient();
+        var alert = Assert.Single((await first.GetFromJsonAsync<NotificationFeedResponseDto>("/api/notifications"))!.Notifications);
+
+        await first.PostAsync($"/api/notifications/{alert.Id}/read", null);
+        await first.PostAsync("/api/notifications/read-all", null);
+
+        var feed = await second.GetFromJsonAsync<NotificationFeedResponseDto>("/api/notifications");
+        Assert.Equal(1, feed!.UnreadCount);
+    }
+
     private static string Header(string city, string state) => Uri.EscapeDataString(
         JsonSerializer.Serialize(new { Street = "1 Main St", City = city, State = state, ZipCode = "00000" }));
 }

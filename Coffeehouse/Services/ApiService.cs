@@ -91,7 +91,7 @@ namespace Coffeehouse.Services
                 return true;
             }
 
-            _logger.LogInformation("Calling POST /api/address for {City}, {State}", address.City, address.State);
+            _logger.LogInformation("Calling POST /api/address.");
             try
             {
                 var json = JsonSerializer.Serialize(address, _jsonOptions);
@@ -288,13 +288,13 @@ namespace Coffeehouse.Services
 
         public async Task<UserAddress?> GetPlaceDetailsAsync(string placeId)
         {
-            _logger.LogDebug("Calling GET /api/places/details/{PlaceId}", placeId);
+            _logger.LogDebug("Calling GET /api/places/details.");
             try
             {
                 var response = await _httpClient.GetAsync($"/api/places/details/{placeId}");
                 if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
                 {
-                    _logger.LogDebug("Place details for {PlaceId} returned 404 Not Found.", placeId);
+                    _logger.LogDebug("Place details returned 404 Not Found.");
                     return null;
                 }
                 response.EnsureSuccessStatusCode();
@@ -303,7 +303,7 @@ namespace Coffeehouse.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to get place details for {PlaceId}.", placeId);
+                _logger.LogError(ex, "Failed to get place details.");
                 throw;
             }
         }

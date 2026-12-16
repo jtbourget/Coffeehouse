@@ -26,6 +26,8 @@
   <ItemGroup>
     <!-- App code with no MAUI dependency; the app itself can't be referenced from a net10.0 project. -->
     <Compile Include="..\Coffeehouse\Models\CandidateInitials.cs" Link="Client\CandidateInitials.cs" />
+    <Compile Include="..\Coffeehouse\Models\GuestReadAlerts.cs" Link="Client\GuestReadAlerts.cs" />
+    <Compile Include="..\Coffeehouse\Models\NotificationModels.cs" Link="Client\NotificationModels.cs" />
   </ItemGroup>
 
   <ItemGroup>

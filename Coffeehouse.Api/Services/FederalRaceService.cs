@@ -48,7 +48,7 @@ public class FederalRaceService
         var stateName = StateHelper.StateNameToCode.FirstOrDefault(s => s.Value == state).Key;
         if (stateName == null)
         {
-            _logger.LogWarning("Skipping federal races for unrecognized state '{State}'.", state);
+            _logger.LogWarning("Skipping federal races for an unrecognized state.");
             return;
         }
 

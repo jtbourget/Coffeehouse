@@ -232,7 +232,7 @@ namespace Coffeehouse.ViewModels
                 var address = await _apiService.GetAddressAsync();
                 if (address != null)
                 {
-                    _logger.LogInformation("Saved address loaded: {City}, {State}", address.City, address.State);
+                    _logger.LogInformation("Saved address loaded.");
                     Street = address.Street;
                     City = address.City;
                     State = address.State;
@@ -416,7 +416,7 @@ namespace Coffeehouse.ViewModels
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting place details for {PlaceId}", suggestion.PlaceId);
+                _logger.LogError(ex, "Error getting place details.");
                 if (Shell.Current != null)
                     await Shell.Current.DisplayAlert("Address Lookup Error", "Failed to retrieve full address details.", "OK");
             }
@@ -436,7 +436,7 @@ namespace Coffeehouse.ViewModels
                     return;
                 }
 
-                _logger.LogInformation("Finding ballot for an address in {State}", State);
+                _logger.LogInformation("Finding ballot for the entered address.");
 
                 // Construct a new UserAddress model with the provided details
                 var address = new UserAddress

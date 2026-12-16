@@ -16,7 +16,8 @@ public class GlobalExceptionHandler(
         logger.LogError(exception,
             "Unhandled exception while processing {Method} {Path}",
             httpContext.Request.Method,
-            httpContext.Request.Path);
+            // The route template, not the path: a place ID in the path can identify someone's exact address.
+            (httpContext.Features.Get<IExceptionHandlerFeature>()?.Endpoint as RouteEndpoint)?.RoutePattern.RawText ?? "unknown route");
 
         var statusCode = exception switch
         {
