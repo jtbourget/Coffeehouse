@@ -37,6 +37,11 @@ namespace Coffeehouse.Models
         }
 
         /// <summary>
+        /// Initials shown in place of a photo.
+        /// </summary>
+        public string Initials => CandidateInitials.From(Name);
+
+        /// <summary>
         /// URL to the candidate's campaign website.
         /// </summary>
         public string CampaignWebsite { get; set; } = string.Empty;
