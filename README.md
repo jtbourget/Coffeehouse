@@ -81,6 +81,8 @@ dotnet test Coffeehouse.Api.Tests/Coffeehouse.Api.Tests.csproj -c Release
 
 The integration tests run isolated against a temporary JSON store and in-memory repository doubles, so they require **no Docker or SQL Server connection** and leave repository data files untouched.
 
+GitHub runs these tests and builds the Android app on every pull request and every update to `main` ([checks.yml](.github/workflows/checks.yml)). No API keys or secrets are needed.
+
 ---
 
 ## CLI Maintenance Commands (`Coffeehouse.Api`)
