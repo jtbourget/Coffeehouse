@@ -63,4 +63,36 @@ public class GeocodioServiceTests
 
         Assert.Equal(new[] { "ocd-division/country:us", "ocd-division/country:us/state:wi" }, ids);
     }
+
+    [Fact]
+    public async Task RepeatLookups_UseTheSavedAnswer_PerAddress()
+    {
+        var handler = StubHttpHandler.Returning("""
+            {"results":[{"address_components":{"state":"WI"},"fields":{"congressional_districts":[{"district_number":2}]}}]}
+            """);
+        var service = BallotServices.Geocodio(handler);
+
+        var first = await service.GetOcdIdsForAddressAsync("2 E Main St, Madison, WI 53703");
+        var expected = first.ToList();
+        first.Clear(); // A caller changing its list must not affect later lookups.
+        var second = await service.GetOcdIdsForAddressAsync("2 e main st, Madison, WI 53703 ");
+
+        Assert.Equal(expected, second);
+        Assert.Single(handler.Urls);
+
+        await service.GetOcdIdsForAddressAsync("3 E Main St, Madison, WI 53703");
+        Assert.Equal(2, handler.Urls.Count);
+    }
+
+    [Fact]
+    public async Task FailedLookups_AreTriedAgain()
+    {
+        var handler = StubHttpHandler.Returning("{}", HttpStatusCode.TooManyRequests);
+        var service = BallotServices.Geocodio(handler);
+
+        await service.GetOcdIdsForAddressAsync("2 E Main St, Madison, WI 53703");
+        await service.GetOcdIdsForAddressAsync("2 E Main St, Madison, WI 53703");
+
+        Assert.Equal(2, handler.Urls.Count);
+    }
 }

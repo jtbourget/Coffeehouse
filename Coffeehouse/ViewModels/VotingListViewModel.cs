@@ -184,8 +184,9 @@ namespace Coffeehouse.ViewModels
                     return;
                 }
 
+                // The election includes its contests, candidates, and referendums
                 CurrentElection = await _apiService.GetElectionAsync(ElectionId);
-                var contests = await _apiService.GetContestsAsync(ElectionId) ?? new();
+                var contests = CurrentElection?.Contests ?? new();
                 var favorites = await _apiService.GetFavoritesAsync(ElectionId) ?? new();
 
                 var favoriteDict = favorites
@@ -218,11 +219,6 @@ namespace Coffeehouse.ViewModels
 
                 // Load Referendums / Ballot Measures
                 var referendums = CurrentElection?.Referendums;
-                if (referendums == null || referendums.Count == 0)
-                {
-                    referendums = await _apiService.GetReferendumsAsync(ElectionId);
-                }
-
                 if (referendums != null)
                 {
                     foreach (var referendum in referendums)
