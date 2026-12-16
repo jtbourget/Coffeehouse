@@ -14,5 +14,7 @@ namespace Coffeehouse.Models
         public string Description { get; set; } = string.Empty;
 
         public string OcdId { get; set; } = string.Empty;
+
+        public string SourceUrl { get; set; } = string.Empty;
     }
 }

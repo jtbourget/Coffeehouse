@@ -26,8 +26,28 @@ public static class StateHelper
             { "Oregon", "OR" }, { "Pennsylvania", "PA" }, { "Rhode Island", "RI" }, { "South Carolina", "SC" },
             { "South Dakota", "SD" }, { "Tennessee", "TN" }, { "Texas", "TX" }, { "Utah", "UT" },
             { "Vermont", "VT" }, { "Virginia", "VA" }, { "Washington", "WA" }, { "West Virginia", "WV" },
-            { "Wisconsin", "WI" }, { "Wyoming", "WY" }, { "District of Columbia", "DC" }, { "Puerto Rico", "PR" }
+            { "Wisconsin", "WI" }, { "Wyoming", "WY" }, { "District of Columbia", "DC" }, { "Puerto Rico", "PR" },
+            { "Guam", "GU" }, { "U.S. Virgin Islands", "VI" }, { "Virgin Islands", "VI" }, { "American Samoa", "AS" },
+            { "Northern Mariana Islands", "MP" }
         };
+
+    /// <summary>Territories elect a House delegate but do not vote for President.</summary>
+    public static readonly IReadOnlySet<string> Territories = new HashSet<string> { "PR", "GU", "VI", "AS", "MP" };
+
+    /// <summary>Returns the OCD ID of a state, DC or a territory.</summary>
+    public static string DivisionId(string code)
+    {
+        var upper = code.ToUpperInvariant();
+        var type = upper == "DC" ? "district" : Territories.Contains(upper) ? "territory" : "state";
+        return $"ocd-division/country:us/{type}:{upper.ToLowerInvariant()}";
+    }
+
+    /// <summary>Returns the two-letter code of the state, district or territory in an OCD ID, or null for a nationwide one.</summary>
+    public static string? FromOcdId(string? ocdId)
+    {
+        var match = Regex.Match(ocdId ?? string.Empty, "^ocd-division/country:us/(?:state|district|territory):([a-z]{2})(?:/|$)", RegexOptions.IgnoreCase);
+        return match.Success ? match.Groups[1].Value.ToUpperInvariant() : null;
+    }
 
     /// <summary>
     /// Normalizes a state name or postal abbreviation to an uppercase two-letter code when recognized.
@@ -48,25 +68,14 @@ public static class StateHelper
     /// </summary>
     public static string? GetElectionState(Election election)
     {
-        if (election.Contests != null && election.Contests.Count > 0)
+        var fromDivision = (election.Contests ?? new()).Select(c => c.OcdId)
+            .Concat((election.Referendums ?? new()).Select(r => r.OcdId))
+            .Prepend(election.OcdId)
+            .Select(FromOcdId)
+            .FirstOrDefault(code => code != null);
+        if (fromDivision != null)
         {
-            foreach (var contest in election.Contests)
-            {
-                if (!string.IsNullOrEmpty(contest.OcdId))
-                {
-                    var stIdx = contest.OcdId.IndexOf("/state:", StringComparison.OrdinalIgnoreCase);
-                    if (stIdx >= 0)
-                    {
-                        var afterState = contest.OcdId.Substring(stIdx + 7);
-                        var slashIdx = afterState.IndexOf('/');
-                        var stateCode = slashIdx >= 0 ? afterState.Substring(0, slashIdx) : afterState;
-                        if (!string.IsNullOrWhiteSpace(stateCode))
-                        {
-                            return stateCode.Trim().ToUpperInvariant();
-                        }
-                    }
-                }
-            }
+            return fromDivision;
         }
 
         if (!string.IsNullOrEmpty(election.Name))

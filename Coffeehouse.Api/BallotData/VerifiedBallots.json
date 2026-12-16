@@ -1,0 +1,286 @@
+[
+  {
+    "state": "WI",
+    "name": "2027 Wisconsin Spring Election",
+    "date": "2027-04-06",
+    "contests": [
+      {
+        "office": "JUSTICE OF THE SUPREME COURT",
+        "sourceUrl": "https://wisconsinexaminer.com/2026/12/09/brunette-drops-out-as-gop-scrambles-for-a-candidate-in-wisconsin-supreme-court-race/",
+        "checkedOn": "2026-12-15",
+        "candidates": [
+          {
+            "name": "Pedro A. Colón",
+            "party": "Nonpartisan",
+            "bio": "Wisconsin Court of Appeals judge (District I) and former member of the Wisconsin State Assembly, running for a 10-year term on the Wisconsin Supreme Court."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "state": "LA",
+    "name": "2027 Louisiana Statewide Election",
+    "date": "2027-04-17",
+    "referendums": [
+      {
+        "title": "Constitutional Amendment: Louisiana Supreme Court Discipline of Out-of-State Attorneys (Act 38)",
+        "description": "Do you support an amendment granting the Louisiana Supreme Court the authority to discipline out-of-state attorneys in certain circumstances?",
+        "sourceUrl": "https://legis.la.gov/Legis/ViewDocument.aspx?d=1474005",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "LA",
+    "name": "2027 Louisiana Primary Election",
+    "date": "2027-10-09",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2027_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "KY",
+    "name": "2027 Kentucky General Election",
+    "date": "2027-11-02",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2027_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "MS",
+    "name": "2027 Mississippi General Election",
+    "date": "2027-11-02",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2027_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "CA",
+    "name": "2028 California Statewide Primary Election",
+    "date": "2028-03-07",
+    "referendums": [
+      {
+        "title": "SB 895: California Science and Health Research Bond Act",
+        "description": "Would allow the state to sell bonds to pay for scientific and health research, and would create a California Foundation for Science and Health Research to award grants and loans to universities, companies, medical centers and other research organizations.",
+        "sourceUrl": "https://elections.cdn.sos.ca.gov/ballot-measures/pdf/sb895-ch1040.pdf",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "AL",
+    "name": "2028 Alabama General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "PUBLIC SERVICE COMMISSION PRESIDENT",
+        "sourceUrl": "https://www.sos.alabama.gov/sites/default/files/election-data/Alabama%20Election%20Chart%202026-2036%208.7.2026.pdf",
+        "checkedOn": "2026-12-15"
+      },
+      {
+        "office": "ASSOCIATE JUSTICE OF THE SUPREME COURT (PLACE 5)",
+        "sourceUrl": "https://www.sos.alabama.gov/sites/default/files/election-data/Alabama%20Election%20Chart%202026-2036%208.7.2026.pdf",
+        "checkedOn": "2026-12-15"
+      },
+      {
+        "office": "ASSOCIATE JUSTICE OF THE SUPREME COURT (PLACE 6)",
+        "sourceUrl": "https://www.sos.alabama.gov/sites/default/files/election-data/Alabama%20Election%20Chart%202026-2036%208.7.2026.pdf",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "AS",
+    "name": "2028 American Samoa General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "AZ",
+    "name": "2028 Arizona General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "CORPORATION COMMISSION (3 SEATS)",
+        "sourceUrl": "https://ballotpedia.org/Arizona_Corporation_Commission",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "CA",
+    "name": "2028 California General Election",
+    "date": "2028-11-07",
+    "referendums": [
+      {
+        "title": "ACA 7: Government Preferences (Constitutional Amendment)",
+        "description": "The California Constitution, under Proposition 209 (1996), bars the state from discriminating against or giving preferential treatment to anyone on the basis of race, sex, color, ethnicity or national origin in public employment, public education and public contracting. This measure would instead limit that ban to public employment, public higher education admissions and enrollment, and public contracting.",
+        "sourceUrl": "https://elections.cdn.sos.ca.gov/ballot-measures/pdf/aca-7.pdf",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "DE",
+    "name": "2028 Delaware General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "IN",
+    "name": "2028 Indiana General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "MO",
+    "name": "2028 Missouri General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "MT",
+    "name": "2028 Montana General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "NH",
+    "name": "2028 New Hampshire General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "NC",
+    "name": "2028 North Carolina General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "ND",
+    "name": "2028 North Dakota General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "PR",
+    "name": "2028 Puerto Rico General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "UT",
+    "name": "2028 Utah General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "VT",
+    "name": "2028 Vermont General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "WA",
+    "name": "2028 Washington General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "state": "WV",
+    "name": "2028 West Virginia General Election",
+    "date": "2028-11-07",
+    "contests": [
+      {
+        "office": "GOVERNOR",
+        "sourceUrl": "https://en.wikipedia.org/wiki/2028_United_States_gubernatorial_elections",
+        "checkedOn": "2026-12-15"
+      }
+    ]
+  }
+]

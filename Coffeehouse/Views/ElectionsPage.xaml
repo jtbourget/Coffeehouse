@@ -12,6 +12,7 @@
         <VerticalStackLayout Grid.Row="0" Padding="25,30,25,20" Spacing="5">
             <Label Text="Your Upcoming Elections" FontSize="26" FontAttributes="Bold" />
             <Label Text="Tap an election to view your localized ballot and candidates." FontSize="14" TextColor="Gray" />
+            <Label Text="State and local races and measures are added when they are published, often only a few weeks before Election Day. Check your election office for your official ballot." FontSize="13" TextColor="Gray" />
         </VerticalStackLayout>
 
         <!-- Elections List -->

@@ -95,6 +95,7 @@ namespace Coffeehouse.ViewModels
         /// Gets the command used to vote NO on a referendum.
         /// </summary>
         public ICommand VoteNoCommand { get; }
+        public ICommand OpenSourceCommand { get; }
 
         private readonly IApiService _apiService;
         private readonly Microsoft.Extensions.Logging.ILogger<BallotViewModel> _logger;
@@ -111,6 +112,7 @@ namespace Coffeehouse.ViewModels
             ViewCandidateCommand = new Command<CandidateDisplay>(async (c) => await ViewCandidateAsync(c));
             VoteYesCommand = new Command<ReferendumDisplay>((r) => VoteYes(r));
             VoteNoCommand = new Command<ReferendumDisplay>((r) => VoteNo(r));
+            OpenSourceCommand = new Command<ReferendumDisplay>(async (r) => await OpenSourceAsync(r));
         }
 
         public async Task LoadBallotAsync()
@@ -176,6 +178,19 @@ namespace Coffeehouse.ViewModels
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading ballot for election ID {ElectionId}.", ElectionId);
+            }
+        }
+
+        private async Task OpenSourceAsync(ReferendumDisplay? r)
+        {
+            if (r == null || !r.HasSource) return;
+            try
+            {
+                await Browser.Default.OpenAsync(r.Referendum.SourceUrl, BrowserLaunchMode.SystemPreferred);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not open the source for referendum {Id}.", r.Id);
             }
         }
 
