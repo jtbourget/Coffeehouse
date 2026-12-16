@@ -1,4 +1,5 @@
 using Coffeehouse.Api.DTOs;
+using Coffeehouse.Api.Models;
 
 namespace Coffeehouse.Api.Services;
 
@@ -8,12 +9,12 @@ namespace Coffeehouse.Api.Services;
 /// </summary>
 public interface INotificationService
 {
-    /// <summary>Generates the ordered notification feed for the specified user (or anonymous local session).</summary>
-    Task<NotificationFeedResponseDto> GetNotificationsAsync(string? username = null, DateTime? utcNowOverride = null);
+    /// <summary>Generates the ordered notification feed for the specified user, or for a guest using the address sent by their device.</summary>
+    Task<NotificationFeedResponseDto> GetNotificationsAsync(string? username = null, DateTime? utcNowOverride = null, UserAddress? deviceAddress = null);
 
     /// <summary>Marks a single notification as read for the user.</summary>
     Task MarkAsReadAsync(string notificationId, string? username = null);
 
     /// <summary>Marks all current notifications as read for the user.</summary>
-    Task MarkAllAsReadAsync(string? username = null);
+    Task MarkAllAsReadAsync(string? username = null, UserAddress? deviceAddress = null);
 }

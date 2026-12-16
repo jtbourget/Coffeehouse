@@ -77,14 +77,16 @@ public class LocalNotificationService : ILocalNotificationService
                 contentIntent = PendingIntent.GetActivity(context, notificationId, launchIntent, flags);
             }
 
-            var smallIcon = context.ApplicationInfo?.Icon ?? Android.Resource.Drawable.IcDialogInfo;
             var builder = new NotificationCompat.Builder(context, ChannelId);
             builder.SetContentTitle(title);
             builder.SetContentText(message);
             var bigTextStyle = new NotificationCompat.BigTextStyle();
             bigTextStyle.BigText(message);
             builder.SetStyle(bigTextStyle);
-            builder.SetSmallIcon(smallIcon);
+            // Android draws the small icon in a single color, so it is the logo's outline; the large icon is the full-color logo.
+            builder.SetSmallIcon(Resource.Drawable.ic_notification);
+            builder.SetColor(Android.Graphics.Color.Rgb(176, 135, 87));
+            builder.SetLargeIcon(Android.Graphics.BitmapFactory.DecodeResource(context.Resources, Resource.Drawable.notification_logo));
             builder.SetAutoCancel(true);
             builder.SetPriority(NotificationCompat.PriorityDefault);
 

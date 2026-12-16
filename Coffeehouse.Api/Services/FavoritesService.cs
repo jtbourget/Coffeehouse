@@ -23,22 +23,22 @@ public class FavoritesService : IFavoritesService
         _logger = logger;
     }
 
-    public async Task<IEnumerable<FavoriteCandidateResponseDto>> GetFavoritesForElectionAsync(int electionId)
+    public async Task<IEnumerable<FavoriteCandidateResponseDto>> GetFavoritesForElectionAsync(int electionId, string username)
     {
         _logger.LogDebug("Retrieving favorites for election ID {ElectionId}.", electionId);
-        var favorites = await _repository.GetFavoritesForElectionAsync(electionId);
+        var favorites = await _repository.GetFavoritesForElectionAsync(electionId, username);
         return _mapper.ToDtoList(favorites);
     }
 
-    public async Task SetFavoriteAsync(int contestId, int candidateId)
+    public async Task<bool> SetFavoriteAsync(int contestId, int candidateId, string username)
     {
         _logger.LogInformation("Setting favorite candidate {CandidateId} for contest {ContestId}.", candidateId, contestId);
-        await _repository.SetFavoriteAsync(contestId, candidateId);
+        return await _repository.SetFavoriteAsync(contestId, candidateId, username);
     }
 
-    public async Task RemoveFavoriteAsync(int contestId)
+    public async Task RemoveFavoriteAsync(int contestId, string username)
     {
         _logger.LogInformation("Removing favorite candidate for contest {ContestId}.", contestId);
-        await _repository.RemoveFavoriteAsync(contestId);
+        await _repository.RemoveFavoriteAsync(contestId, username);
     }
 }

@@ -293,6 +293,14 @@ namespace Coffeehouse.ViewModels
                     }
                 }
             }
+            catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                _logger.LogInformation("Saving favorites requires sign-in. Redirecting to login.");
+                if (Shell.Current != null)
+                {
+                    await Shell.Current.GoToAsync("LoginPage?message=Please+sign+in+to+save+your+voting+list.");
+                }
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to toggle favorite for candidate ID {CandidateId}.", CurrentCandidate.Id);

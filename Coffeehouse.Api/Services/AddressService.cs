@@ -22,23 +22,22 @@ public class AddressService : IAddressService
         _logger = logger;
     }
 
-    public async Task<AddressResponseDto?> GetAddressAsync(string? username = null)
+    public async Task<AddressResponseDto?> GetAddressAsync(string username)
     {
-        _logger.LogDebug("Retrieving saved user address for user: {Username}", username ?? "(anonymous)");
+        _logger.LogDebug("Retrieving saved user address for user: {Username}", username);
         var address = await _repository.GetAddressAsync(username);
         if (address == null)
         {
-            _logger.LogInformation("No saved address found for user: {Username}", username ?? "(anonymous)");
+            _logger.LogInformation("No saved address found for user: {Username}", username);
             return null;
         }
 
         return _mapper.ToAddressDto(address);
     }
 
-    public async Task<AddressResponseDto> SaveAddressAsync(SaveAddressRequestDto request, string? username = null)
+    public async Task<AddressResponseDto> SaveAddressAsync(SaveAddressRequestDto request, string username)
     {
-        _logger.LogInformation("Saving user address for {Username}: {Street}, {City}, {State} {ZipCode}",
-            username ?? "(anonymous)", request.Street, request.City, request.State, request.ZipCode);
+        _logger.LogInformation("Saving user address for {Username}.", username);
         var entity = _mapper.ToEntity(request);
         var savedAddress = await _repository.SaveAddressAsync(entity, username);
         _logger.LogInformation("User address saved successfully with ID {Id}.", savedAddress.Id);

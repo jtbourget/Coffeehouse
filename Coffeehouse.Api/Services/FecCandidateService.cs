@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Coffeehouse.Api.Data;
 using Coffeehouse.Api.Models;
 using Microsoft.EntityFrameworkCore;
@@ -81,20 +82,7 @@ public class FecCandidateService
 
         var result = await FetchCandidatesFromFecAsync(url, state, $"U.S. House District {district}", electionYear);
 
-        // If future cycle (e.g. 2028) has no candidate filings yet, fall back to current active cycle filings
-        if (result.Count == 0 && electionYear != "2026")
-        {
-            _logger.LogInformation("No {Year} filings found for {State}-{District}; checking active 2026 cycle", electionYear, state, district);
-            result = await FetchCandidatesFromFecAsync(
-                $"https://api.open.fec.gov/v1/candidates/?api_key={_apiKey}&election_year=2026&office=H&state={state.ToUpperInvariant()}&district={formattedDistrict}&is_active_candidate=true&per_page=50",
-                state, $"U.S. House District {district}", "2026");
-        }
-
-        if (result.Count > 0)
-        {
-            _cache.Set(cacheKey, result, TimeSpan.FromMinutes(30));
-        }
-        return result;
+        return CacheUnlessFailed(cacheKey, result);
     }
 
     /// <summary>
@@ -116,15 +104,12 @@ public class FecCandidateService
         var url = $"https://api.open.fec.gov/v1/candidates/?api_key={_apiKey}&election_year={electionYear}&office=S&state={state.ToUpperInvariant()}&is_active_candidate=true&per_page=50";
 
         var result = await FetchCandidatesFromFecAsync(url, state, "U.S. Senate", electionYear);
-        if (result.Count > 0)
-        {
-            _cache.Set(cacheKey, result, TimeSpan.FromMinutes(30));
-        }
-        return result;
+        return CacheUnlessFailed(cacheKey, result);
     }
 
     /// <summary>
-    /// Gets all declared presidential candidates filed with the FEC for an upcoming election.
+    /// Gets the declared presidential candidates filed with the FEC who have raised the most money, highest first.
+    /// Hundreds of people file, so funds raised is used to surface the active campaigns.
     /// </summary>
     /// <param name="electionYear">Presidential election cycle year (default "2028").</param>
     public async Task<List<CandidateInfo>> GetPresidentialCandidatesAsync(string electionYear = "2028")
@@ -136,20 +121,16 @@ public class FecCandidateService
             return cached;
         }
 
-        var url = $"https://api.open.fec.gov/v1/candidates/?api_key={_apiKey}&election_year={electionYear}&office=P&is_active_candidate=true&per_page=50";
+        var url = $"https://api.open.fec.gov/v1/candidates/totals/?api_key={_apiKey}&election_year={electionYear}&office=P&is_active_candidate=true&sort=-receipts&sort_nulls_last=true&per_page=50";
 
         var result = await FetchCandidatesFromFecAsync(url, "US", "President of the United States", electionYear);
-        if (result.Count > 0)
-        {
-            _cache.Set(cacheKey, result, TimeSpan.FromMinutes(30));
-        }
-        return result;
+        return CacheUnlessFailed(cacheKey, result);
     }
 
     /// <summary>
-    /// Queries the FEC API and transforms results into normalized CandidateInfo objects.
+    /// Queries the FEC API and transforms results into normalized CandidateInfo objects. Returns null if the request failed.
     /// </summary>
-    private async Task<List<CandidateInfo>> FetchCandidatesFromFecAsync(string url, string state, string officeLabel, string electionYear)
+    private async Task<List<CandidateInfo>?> FetchCandidatesFromFecAsync(string url, string state, string officeLabel, string electionYear)
     {
         var candidateList = new List<CandidateInfo>();
 
@@ -163,7 +144,7 @@ public class FecCandidateService
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogWarning("FEC API returned HTTP status {StatusCode}", response.StatusCode);
-                return candidateList;
+                return null;
             }
 
             var json = await response.Content.ReadAsStringAsync();
@@ -213,9 +194,19 @@ public class FecCandidateService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to retrieve candidates from FEC API");
+            return null;
         }
 
         return candidateList;
+    }
+
+    // "Nobody has filed" is a valid answer worth caching; a failed request should be retried next time.
+    private List<CandidateInfo> CacheUnlessFailed(string cacheKey, List<CandidateInfo>? result)
+    {
+        if (result == null) return new List<CandidateInfo>();
+
+        _cache.Set(cacheKey, result, TimeSpan.FromMinutes(30));
+        return result;
     }
 
     /// <summary>
@@ -247,6 +238,7 @@ public class FecCandidateService
                 contest.Candidates.Add(new Candidate
                 {
                     ContestId = contest.Id,
+                    FecCandidateId = string.IsNullOrWhiteSpace(fec.FecCandidateId) ? null : fec.FecCandidateId,
                     Name = fec.Name,
                     Party = fec.Party,
                     PhotoUrl = fec.PhotoUrl,
@@ -277,32 +269,54 @@ public class FecCandidateService
         return addedCount;
     }
 
+    private static readonly HashSet<string> NameTitles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "MR", "MR.", "MRS", "MRS.", "MS", "MS.", "DR", "DR.", "PROF", "PROF.", "HON", "HON.", "REV", "REV.",
+        // Only with a period, because these can also be real names.
+        "SEN.", "REP.", "GOV.", "SGT."
+    };
+
+    private static readonly HashSet<string> NameSuffixes = new(StringComparer.OrdinalIgnoreCase) { "JR", "SR", "II", "III", "IV" };
+
     /// <summary>
-    /// Converts FEC "LAST, FIRST MIDDLE SUFFIX" format into natural "First Middle Last Suffix".
+    /// Converts an FEC "LAST, FIRST MIDDLE TITLE SUFFIX" name into natural "First Middle Last Suffix", dropping titles.
     /// </summary>
     public static string FormatCandidateName(string rawName)
     {
         if (string.IsNullOrWhiteSpace(rawName)) return string.Empty;
 
-        // If no comma, return title case
-        if (!rawName.Contains(','))
+        var parts = rawName.Split(',', 2);
+        var lastWords = SplitWords(parts[0]);
+        var givenWords = parts.Length > 1 ? SplitWords(parts[1]) : new List<string>();
+
+        var suffixes = new List<string>();
+        foreach (var words in new[] { lastWords, givenWords })
         {
-            return CultureInfo.CurrentCulture.TextInfo.ToTitleCase(rawName.ToLowerInvariant());
+            // Keep the first word of each part, so nobody loses their whole first or last name.
+            foreach (var word in words.Skip(1).Where(w => NameSuffixes.Contains(w.TrimEnd('.'))).ToList())
+            {
+                words.Remove(word);
+                suffixes.Add(word.TrimEnd('.'));
+            }
         }
 
-        var parts = rawName.Split(',', 2, StringSplitOptions.TrimEntries);
-        var lastName = CultureInfo.CurrentCulture.TextInfo.ToTitleCase(parts[0].ToLowerInvariant());
-        var firstAndMiddle = parts.Length > 1 ? CultureInfo.CurrentCulture.TextInfo.ToTitleCase(parts[1].ToLowerInvariant()) : string.Empty;
+        var withoutTitles = givenWords.Where(w => !NameTitles.Contains(w)).ToList();
+        var ordered = (withoutTitles.Count > 0 ? withoutTitles : givenWords)
+            .Concat(lastWords)
+            .Select(FormatNameWord)
+            .Concat(suffixes.Select(s => s.ToUpperInvariant() switch { "JR" => "Jr", "SR" => "Sr", var numeral => numeral }));
 
-        // Clean up common suffixes like "Mr", "Ms", "Dr"
-        firstAndMiddle = firstAndMiddle
-            .Replace(" Mr", "", StringComparison.OrdinalIgnoreCase)
-            .Replace(" Ms", "", StringComparison.OrdinalIgnoreCase)
-            .Replace(" Mrs", "", StringComparison.OrdinalIgnoreCase)
-            .Trim();
-
-        return string.IsNullOrWhiteSpace(firstAndMiddle) ? lastName : $"{firstAndMiddle} {lastName}";
+        return string.Join(' ', ordered);
     }
+
+    private static List<string> SplitWords(string text) =>
+        text.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+
+    private static string FormatNameWord(string word) =>
+        Regex.Replace(
+            CultureInfo.InvariantCulture.TextInfo.ToTitleCase(word.ToLowerInvariant()),
+            @"\b(O'|Mc)([a-z])",
+            m => m.Groups[1].Value + m.Groups[2].Value.ToUpperInvariant());
 
     /// <summary>
     /// Normalizes party abbreviations into clean display names.

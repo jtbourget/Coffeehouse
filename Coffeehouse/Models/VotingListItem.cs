@@ -25,7 +25,12 @@ namespace Coffeehouse.Models
         /// <summary>
         /// The chosen candidate's photo URL.
         /// </summary>
-        public string PhotoUrl { get; set; } = string.Empty;
+        public string? PhotoUrl
+        {
+            get;
+            // Android throws when asked to load an image from a blank address.
+            set => field = string.IsNullOrWhiteSpace(value) ? null : value;
+        }
 
         /// <summary>
         /// Whether a candidate has been selected or a referendum vote has been recorded.

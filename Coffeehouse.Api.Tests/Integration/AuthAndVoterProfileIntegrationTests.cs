@@ -122,25 +122,20 @@ public class AuthAndVoterProfileIntegrationTests
     }
 
     [Fact]
-    public async Task AnonymousAddress_ReturnsNotFoundInitially_ThenSavesAndReturnsAddress()
+    public async Task Address_RequiresSignIn()
     {
         using var factory = new CoffeehouseWebApplicationFactory();
-        using var anonClient = factory.CreateClient();
+        using var guest = factory.CreateClient();
 
-        var initialGet = await anonClient.GetAsync("/api/address");
-        Assert.Equal(HttpStatusCode.NotFound, initialGet.StatusCode);
-
-        var saveResponse = await anonClient.PostAsJsonAsync("/api/address", new SaveAddressRequestDto
+        var save = await guest.PostAsJsonAsync("/api/address", new SaveAddressRequestDto
         {
             Street = "1600 Pennsylvania Ave",
             City = "Washington",
             State = "DC",
             ZipCode = "20500"
         });
-        Assert.Equal(HttpStatusCode.OK, saveResponse.StatusCode);
 
-        var afterSave = await anonClient.GetFromJsonAsync<AddressResponseDto>("/api/address");
-        Assert.NotNull(afterSave);
-        Assert.Equal("Washington", afterSave!.City);
+        Assert.Equal(HttpStatusCode.Unauthorized, save.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync("/api/address")).StatusCode);
     }
 }

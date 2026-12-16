@@ -19,7 +19,7 @@ namespace Coffeehouse.Models
         /// <summary>
         /// Pass-through property for PhotoUrl to avoid nested binding issues in MAUI CollectionView.
         /// </summary>
-        public string PhotoUrl => Candidate?.PhotoUrl ?? string.Empty;
+        public string? PhotoUrl => Candidate?.PhotoUrl;
 
         /// <summary>
         /// Indicates whether the candidate's profile is verified.

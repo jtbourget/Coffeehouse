@@ -39,7 +39,7 @@ public class GeocodioService
             return ocdIds.Distinct().ToList();
         }
 
-        _logger.LogDebug("Querying Geocodio API for address: {Address}", address);
+        _logger.LogDebug("Querying Geocodio API for an address in {State}", stateCode);
         var encodedAddress = Uri.EscapeDataString(address);
         // Request cd (Congressional) and stateleg (State Senate/Assembly)
         var url = $"https://api.geocod.io/v1.7/geocode?q={encodedAddress}&fields=cd,stateleg&api_key={_apiKey}";
@@ -120,16 +120,16 @@ public class GeocodioService
                     }
                 }
 
-                _logger.LogInformation("Geocodio resolved {Count} OCD IDs for address: {Address}", ocdIds.Count, address);
+                _logger.LogInformation("Geocodio resolved {Count} OCD IDs for an address in {State}", ocdIds.Count, stateCode);
             }
             else
             {
-                _logger.LogWarning("Geocodio API returned status code {StatusCode} for address: {Address}", response.StatusCode, address);
+                _logger.LogWarning("Geocodio API returned status code {StatusCode} for an address in {State}", response.StatusCode, stateCode);
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Exception while querying Geocodio API for address: {Address}", address);
+            _logger.LogError(ex, "Exception while querying Geocodio API for an address in {State}", stateCode);
         }
 
         return ocdIds.Distinct().ToList();
@@ -142,6 +142,19 @@ public class GeocodioService
     {
         if (string.IsNullOrWhiteSpace(address)) return string.Empty;
 
+        // Prefer a whole comma-separated segment that is a state ("WI 54601"), starting from the end,
+        // so city names such as "La Crosse" or "De Pere" are not mistaken for state codes.
+        foreach (var segment in address.Split(',').Reverse())
+        {
+            var words = segment.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Where(w => !w.Any(char.IsDigit));
+            var code = StateHelper.NormalizeStateCode(string.Join(' ', words));
+            if (code != null && StateHelper.StateNameToCode.Values.Contains(code))
+            {
+                return code;
+            }
+        }
+
         var tokens = address.Split(new[] { ' ', ',', ';', '.' }, StringSplitOptions.RemoveEmptyEntries);
         var stateMap = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -151,7 +164,8 @@ public class GeocodioService
             "WI","WY","DC","PR"
         };
 
-        foreach (var token in tokens)
+        // The state follows the street and city, so scan from the end.
+        foreach (var token in tokens.Reverse())
         {
             if (token.Length == 2 && stateMap.Contains(token))
             {

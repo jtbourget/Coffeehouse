@@ -142,6 +142,8 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddSingleton<NotificationReadStore>();
     services.AddScoped<INotificationService, NotificationService>();
 
+    services.AddScoped<FederalRaceService>();
+
     // Mappers registered as Scoped
     services.AddScoped<IAddressMapper, AddressMapper>();
     services.AddScoped<IElectionMapper, ElectionMapper>();
@@ -222,6 +224,12 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddSingleton<JwtTokenService>();
     services.AddSingleton(new LoginRateLimiter(new RateLimitOptions()));
 
+    // Keep the API reachable from physical Android devices during development.
+    if (environment.IsDevelopment() && configuration.GetValue<bool>("AndroidTunnel:Enabled"))
+    {
+        services.AddHostedService(sp => new AndroidTunnelService(sp.GetRequiredService<ILogger<AndroidTunnelService>>()));
+    }
+
     // Build the web application pipeline.
     var app = builder.Build();
 
@@ -292,8 +300,7 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     app.MapControllers();
 
     app.Logger.LogInformation("Coffeehouse API starting on environment: {Environment}", app.Environment.EnvironmentName);
-    app.Run()
-        ;
+    app.Run();
 
     return 0;
 }

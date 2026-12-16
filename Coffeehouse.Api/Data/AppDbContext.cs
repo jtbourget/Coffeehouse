@@ -65,9 +65,9 @@ namespace Coffeehouse.Api.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            // Configure unique index for FavoriteCandidate
+            // Each user may have one favorite per contest
             modelBuilder.Entity<FavoriteCandidate>()
-                .HasIndex(f => f.ContestId)
+                .HasIndex(f => new { f.Username, f.ContestId })
                 .IsUnique();
 
             // Configure relationships

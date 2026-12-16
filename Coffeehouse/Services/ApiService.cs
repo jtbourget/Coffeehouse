@@ -16,19 +16,32 @@ namespace Coffeehouse.Services
         private readonly HttpClient _httpClient;
         private readonly JsonSerializerOptions _jsonOptions;
         private readonly ILogger<ApiService> _logger;
+        private readonly ITokenStore _tokenStore;
+        private readonly IDeviceAddressStore _deviceAddressStore;
 
-        public ApiService(IHttpClientFactory factory, ILogger<ApiService> logger)
+        public ApiService(
+            IHttpClientFactory factory,
+            ITokenStore tokenStore,
+            IDeviceAddressStore deviceAddressStore,
+            ILogger<ApiService> logger)
         {
+            _tokenStore = tokenStore;
+            _deviceAddressStore = deviceAddressStore;
             _httpClient = factory.CreateClient("CoffeehouseApi");
             _jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
             _logger = logger;
         }
 
         /// <summary>
-        /// Gets the user's saved address.
+        /// Gets the saved address: from the voter profile when signed in, otherwise from this device.
         /// </summary>
         public async Task<UserAddress?> GetAddressAsync()
         {
+            if (!await _tokenStore.HasValidTokenAsync())
+            {
+                return await _deviceAddressStore.GetAsync();
+            }
+
             _logger.LogDebug("Calling GET /api/address");
             try
             {
@@ -68,10 +81,16 @@ namespace Coffeehouse.Services
         }
 
         /// <summary>
-        /// Saves or updates the user's address.
+        /// Saves the address: to the voter profile when signed in, otherwise on this device only.
         /// </summary>
         public async Task<bool> SaveAddressAsync(UserAddress address)
         {
+            if (!await _tokenStore.HasValidTokenAsync())
+            {
+                await _deviceAddressStore.SaveAsync(address);
+                return true;
+            }
+
             _logger.LogInformation("Calling POST /api/address for {City}, {State}", address.City, address.State);
             try
             {
@@ -294,7 +313,7 @@ namespace Coffeehouse.Services
         {
             if (string.IsNullOrWhiteSpace(query)) return new List<AddressSuggestion>();
 
-            _logger.LogDebug("Calling GET /api/places/autocomplete for query: {Query}", query);
+            _logger.LogDebug("Calling GET /api/places/autocomplete");
             try
             {
                 var response = await _httpClient.GetAsync($"/api/places/autocomplete?query={Uri.EscapeDataString(query)}");
@@ -306,7 +325,7 @@ namespace Coffeehouse.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to get address suggestions for query '{Query}'.", query);
+                _logger.LogError(ex, "Failed to get address suggestions.");
                 throw;
             }
         }

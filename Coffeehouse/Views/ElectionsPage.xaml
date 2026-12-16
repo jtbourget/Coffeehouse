@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
              xmlns:models="clr-namespace:Coffeehouse.Models"
              x:Class="Coffeehouse.Views.ElectionsPage"
+             x:Name="ThisElectionsPage"
              Title="Upcoming Elections">
 
     <Grid RowDefinitions="Auto,*" Padding="0" BackgroundColor="{AppThemeBinding Light=#f9f9f9, Dark=#1a1a1a}">
@@ -34,7 +34,7 @@
 
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer 
-                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ElectionsViewModel}}, Path=SelectElectionCommand}" 
+                                Command="{Binding BindingContext.SelectElectionCommand, Source={x:Reference ThisElectionsPage}}" 
                                 CommandParameter="{Binding .}" />
                         </Border.GestureRecognizers>
                         

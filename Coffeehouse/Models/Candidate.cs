@@ -27,9 +27,14 @@ namespace Coffeehouse.Models
         public string Party { get; set; } = string.Empty;
 
         /// <summary>
-        /// URL to the candidate's photo.
+        /// URL to the candidate's photo, or null if there is none.
         /// </summary>
-        public string PhotoUrl { get; set; } = string.Empty;
+        public string? PhotoUrl
+        {
+            get;
+            // Android throws when asked to load an image from a blank address.
+            set => field = string.IsNullOrWhiteSpace(value) ? null : value;
+        }
 
         /// <summary>
         /// URL to the candidate's campaign website.

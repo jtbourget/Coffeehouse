@@ -38,16 +38,14 @@ public class NotificationService : INotificationService
     }
 
     /// <inheritdoc />
-    public async Task<NotificationFeedResponseDto> GetNotificationsAsync(string? username = null, DateTime? utcNowOverride = null)
+    public async Task<NotificationFeedResponseDto> GetNotificationsAsync(string? username = null, DateTime? utcNowOverride = null, UserAddress? deviceAddress = null)
     {
         var nowUtc = utcNowOverride ?? DateTime.UtcNow;
         var todayUtc = nowUtc.Date;
 
-        var address = await _addressRepository.GetAddressAsync(username);
-        if (address == null && !string.IsNullOrWhiteSpace(username))
-        {
-            address = await _addressRepository.GetAddressAsync(null);
-        }
+        var address = string.IsNullOrWhiteSpace(username)
+            ? deviceAddress
+            : await _addressRepository.GetAddressAsync(username) ?? deviceAddress;
 
         var userState = StateHelper.NormalizeStateCode(address?.State);
         var allElections = (await _electionRepository.GetAllAsync()).ToList();
@@ -112,20 +110,28 @@ public class NotificationService : INotificationService
         var notifiedVerifiedProfileIds = new HashSet<int>();
         foreach (var election in upcomingElections)
         {
-            var favorites = (await _favoritesRepository.GetFavoritesForElectionAsync(election.Id)).ToList();
-            var favoriteCandidateIds = favorites.Select(f => f.CandidateId).ToHashSet();
+            // Favorites belong to signed-in users, so anonymous callers have none.
+            var favoriteCandidateIds = string.IsNullOrWhiteSpace(username)
+                ? new HashSet<int>()
+                : (await _favoritesRepository.GetFavoritesForElectionAsync(election.Id, username))
+                    .Select(f => f.CandidateId)
+                    .ToHashSet();
 
             if (election.Contests == null) continue;
             foreach (var contest in election.Contests)
             {
                 if (contest.Candidates == null) continue;
+                // The voter's congressional district isn't known here, so only alert on House candidates they picked.
+                var isHouseRace = contest.OcdId?.Contains("/cd:", StringComparison.OrdinalIgnoreCase) == true;
                 foreach (var cand in contest.Candidates)
                 {
                     if (string.IsNullOrWhiteSpace(cand.Name)) continue;
                     if (!verifiedByName.TryGetValue(cand.Name.Trim(), out var profile)) continue;
-                    if (!notifiedVerifiedProfileIds.Add(profile.Id)) continue;
 
                     var isFavorited = favoriteCandidateIds.Contains(cand.Id);
+                    if (isHouseRace && !isFavorited) continue;
+                    if (!notifiedVerifiedProfileIds.Add(profile.Id)) continue;
+
                     var id = $"ballot-verified-{profile.Id}";
                     notifications.Add(new NotificationItemDto
                     {
@@ -202,9 +208,9 @@ public class NotificationService : INotificationService
     }
 
     /// <inheritdoc />
-    public async Task MarkAllAsReadAsync(string? username = null)
+    public async Task MarkAllAsReadAsync(string? username = null, UserAddress? deviceAddress = null)
     {
-        var feed = await GetNotificationsAsync(username);
+        var feed = await GetNotificationsAsync(username, deviceAddress: deviceAddress);
         _readStore.MarkAllRead(username, feed.Notifications.Select(n => n.Id));
     }
 }

@@ -30,6 +30,8 @@ namespace Coffeehouse
             // --- Authentication & Token Storage Services ---
             builder.Services.AddSingleton<ITokenStore, SecureTokenStore>();
             builder.Services.AddTransient<AuthTokenHandler>();
+            builder.Services.AddSingleton<IDeviceAddressStore, SecureDeviceAddressStore>();
+            builder.Services.AddTransient<DeviceAddressHandler>();
 
             // --- HTTP Client Registrations ---
             var baseUri = new Uri(ApiSettings.BaseAddress);
@@ -53,7 +55,7 @@ namespace Coffeehouse
             {
                 client.BaseAddress = baseUri;
                 client.Timeout = ApiSettings.RequestTimeout;
-            }).AddHttpMessageHandler<AuthTokenHandler>();
+            }).AddHttpMessageHandler<AuthTokenHandler>().AddHttpMessageHandler<DeviceAddressHandler>();
 
 #if DEBUG
             authHttpBuilder.ConfigurePrimaryHttpMessageHandler(() => new DevCertificateHandler());

@@ -85,7 +85,7 @@ public class NotificationServiceTests
             }
         });
 
-        _favoritesRepoMock.Setup(r => r.GetFavoritesForElectionAsync(10)).ReturnsAsync(new List<FavoriteCandidate>
+        _favoritesRepoMock.Setup(r => r.GetFavoritesForElectionAsync(10, "alice")).ReturnsAsync(new List<FavoriteCandidate>
         {
             new() { Id = 1, ContestId = 100, CandidateId = 500 }
         });
@@ -132,7 +132,6 @@ public class NotificationServiceTests
     {
         var now = new DateTime(2027, 4, 1, 12, 0, 0, DateTimeKind.Utc);
         _addressRepoMock.Setup(r => r.GetAddressAsync("cand_user")).ReturnsAsync((UserAddress?)null);
-        _addressRepoMock.Setup(r => r.GetAddressAsync(null)).ReturnsAsync((UserAddress?)null);
         _electionRepoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Election>());
         _profileRepoMock.Setup(r => r.GetAllProfilesAsync(null)).ReturnsAsync(new List<CandidateProfile>
         {
@@ -160,5 +159,43 @@ public class NotificationServiceTests
         var afterRead = await _service.GetNotificationsAsync("cand_user", now);
         Assert.Equal(0, afterRead.UnreadCount);
         Assert.True(afterRead.Notifications[0].IsRead);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task VerifiedHouseCandidate_AlertsOnlyVotersWhoPickedThem(bool picked, int expectedAlerts)
+    {
+        var now = new DateTime(2028, 10, 1, 0, 0, 0, DateTimeKind.Utc);
+        _electionRepoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Election>
+        {
+            new()
+            {
+                Id = 10,
+                Name = "2028 Wisconsin General Election",
+                ElectionDate = new DateTime(2028, 11, 7),
+                Contests =
+                {
+                    new Contest
+                    {
+                        Id = 100,
+                        OfficeName = "Representative in Congress District 2",
+                        OcdId = "ocd-division/country:us/state:wi/cd:2",
+                        Candidates = { new Candidate { Id = 500, Name = "Ann Jones" } }
+                    }
+                }
+            }
+        });
+        _profileRepoMock.Setup(r => r.GetAllProfilesAsync(null)).ReturnsAsync(new List<CandidateProfile>
+        {
+            new() { Id = 1, Name = "Ann Jones", IsVerified = true }
+        });
+        _favoritesRepoMock.Setup(r => r.GetFavoritesForElectionAsync(10, "alice")).ReturnsAsync(picked
+            ? new[] { new FavoriteCandidate { ContestId = 100, CandidateId = 500 } }
+            : Array.Empty<FavoriteCandidate>());
+
+        var feed = await _service.GetNotificationsAsync("alice", now);
+
+        Assert.Equal(expectedAlerts, feed.Notifications.Count(n => n.Type == NotificationTypes.CandidateVerified));
     }
 }

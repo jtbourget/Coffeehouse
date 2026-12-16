@@ -24,7 +24,7 @@ public class PlacesController : ControllerBase
     [HttpGet("autocomplete")]
     public async Task<IActionResult> Autocomplete([FromQuery] string query)
     {
-        _logger.LogInformation("Handling GET /api/places/autocomplete request with query: {Query}", query);
+        _logger.LogInformation("Handling GET /api/places/autocomplete request.");
         if (string.IsNullOrWhiteSpace(query))
             return BadRequest("Query is required.");
 

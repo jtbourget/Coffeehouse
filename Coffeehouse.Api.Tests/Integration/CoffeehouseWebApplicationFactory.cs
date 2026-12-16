@@ -69,6 +69,7 @@ public class CoffeehouseWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("DataSource:JsonFilePath", JsonFilePath);
         builder.UseSetting("DataSource:AutoStartDocker", "false");
         builder.UseSetting("DataSource:MigrateOnStartup", "false");
+        builder.UseSetting("AndroidTunnel:Enabled", "false");
         builder.UseSetting("Authentication:Enabled", "true");
         builder.UseSetting("Authentication:Issuer", "CoffeehouseTeachingApi");
         builder.UseSetting("Authentication:Audience", "CoffeehouseStudents");
@@ -186,9 +187,9 @@ public class CoffeehouseWebApplicationFactory : WebApplicationFactory<Program>
         private readonly object _sync = new();
         private int _nextId = 1;
 
-        public Task<UserAddress?> GetAddressAsync(string? username = null)
+        public Task<UserAddress?> GetAddressAsync(string username)
         {
-            var key = NormalizeKey(username);
+            var key = username.Trim();
             lock (_sync)
             {
                 if (_addresses.TryGetValue(key, out var existing))
@@ -200,9 +201,9 @@ public class CoffeehouseWebApplicationFactory : WebApplicationFactory<Program>
             }
         }
 
-        public Task<UserAddress> SaveAddressAsync(UserAddress address, string? username = null)
+        public Task<UserAddress> SaveAddressAsync(UserAddress address, string username)
         {
-            var key = NormalizeKey(username);
+            var key = username.Trim();
             lock (_sync)
             {
                 if (!_addresses.TryGetValue(key, out var stored))
@@ -210,7 +211,7 @@ public class CoffeehouseWebApplicationFactory : WebApplicationFactory<Program>
                     stored = new UserAddress
                     {
                         Id = _nextId++,
-                        Username = string.IsNullOrWhiteSpace(username) ? null : username.Trim()
+                        Username = username.Trim()
                     };
                     _addresses[key] = stored;
                 }
@@ -223,9 +224,6 @@ public class CoffeehouseWebApplicationFactory : WebApplicationFactory<Program>
                 return Task.FromResult(Clone(stored));
             }
         }
-
-        private static string NormalizeKey(string? username) =>
-            string.IsNullOrWhiteSpace(username) ? "__anonymous__" : username.Trim();
 
         private static UserAddress Clone(UserAddress source) => new()
         {
@@ -240,37 +238,39 @@ public class CoffeehouseWebApplicationFactory : WebApplicationFactory<Program>
 
     public sealed class InMemoryFavoritesRepository : IFavoritesRepository
     {
-        private readonly Dictionary<int, FavoriteCandidate> _byContest = new();
+        private readonly Dictionary<(string User, int ContestId), FavoriteCandidate> _favorites = new();
         private readonly object _sync = new();
         private int _nextId = 1;
 
-        public Task<IEnumerable<FavoriteCandidate>> GetFavoritesForElectionAsync(int electionId)
+        public Task<IEnumerable<FavoriteCandidate>> GetFavoritesForElectionAsync(int electionId, string username)
         {
             lock (_sync)
             {
-                return Task.FromResult<IEnumerable<FavoriteCandidate>>(_byContest.Values.ToList());
+                return Task.FromResult<IEnumerable<FavoriteCandidate>>(
+                    _favorites.Where(f => f.Key.User == username).Select(f => f.Value).ToList());
             }
         }
 
-        public Task SetFavoriteAsync(int contestId, int candidateId)
+        public Task<bool> SetFavoriteAsync(int contestId, int candidateId, string username)
         {
             lock (_sync)
             {
-                _byContest[contestId] = new FavoriteCandidate
+                _favorites[(username, contestId)] = new FavoriteCandidate
                 {
                     Id = _nextId++,
+                    Username = username,
                     ContestId = contestId,
                     CandidateId = candidateId
                 };
             }
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
 
-        public Task RemoveFavoriteAsync(int contestId)
+        public Task RemoveFavoriteAsync(int contestId, string username)
         {
             lock (_sync)
             {
-                _byContest.Remove(contestId);
+                _favorites.Remove((username, contestId));
             }
             return Task.CompletedTask;
         }

@@ -41,7 +41,8 @@ flowchart LR
     subgraph MAUI["Coffeehouse (.NET MAUI Client)"]
         Views["Views (XAML Pages)"]
         VMs["ViewModels (MVVM)"]
-        ApiClients["ApiService / AuthService / CandidateProfileApiClient"]
+        ApiClients["ApiService / AuthService / CandidateProfileApiClient / NotificationCenterService"]
+        NativeAlerts["LocalNotificationService (Android NotificationChannel)"]
         Handlers["AuthTokenHandler + DevCertificateHandler"]
         TokenStore["SecureTokenStore"]
     end
@@ -51,6 +52,7 @@ flowchart LR
         VoterCtrl["VoterProfileController & AddressController"]
         CivicCtrl["CivicController / Elections / Contests / Favorites"]
         CandCtrl["CandidateProfilesController"]
+        NotifCtrl["NotificationsController"]
         StaticFiles["StaticFiles (/videos)"]
         Services["Business Services & Auth Policies"]
         SqlRepos["SQL Repositories (EF Core)"]
@@ -59,12 +61,13 @@ flowchart LR
 
     subgraph Storage["Persistence & External APIs"]
         SQL["SQL Server 2022 (Docker 127.0.0.1:14333)"]
-        JSON["Local JSON Stores (CandidateProfiles.json / RegisteredUsers.json)"]
+        JSON["Local JSON Stores (CandidateProfiles / RegisteredUsers / NotificationReads)"]
         VideoDisk["wwwroot/videos/*.mp4"]
         ExtApis["Geocodio + FEC APIs"]
     end
 
     Views --> VMs --> ApiClients --> Handlers
+    VMs --> NativeAlerts
     Handlers <--> TokenStore
     Handlers -->|HTTP + Bearer JWT| API
 
@@ -73,8 +76,10 @@ flowchart LR
     CivicCtrl --> SqlRepos
     CivicCtrl --> ExtApis
     CandCtrl --> Services
+    NotifCtrl --> Services
     Services --> SqlRepos
     Services --> JsonRepo
+    Services --> JSON
     CandCtrl -->|Multipart Upload| VideoDisk
     StaticFiles --> VideoDisk
     SqlRepos --> SQL
@@ -95,9 +100,9 @@ flowchart LR
 ### Authorization Policies
 | Policy | Required Role(s) | Applied Endpoints |
 |---|---|---|
-| `[Authorize]` | Any signed-in role (`Voter`, `Candidate`, `Reviewer`) | `/api/auth/me`, `/api/voterprofile`, `/api/voterprofile/address` |
+| `[Authorize]` | Any signed-in role (`Voter`, `Candidate`, `Reviewer`) | `/api/auth/me`, `/api/voterprofile`, `/api/voterprofile/address`, `/api/address`, `PUT/DELETE /api/favorites` |
 | `CandidateProfileWrite` | `Candidate`, `Reviewer` | `POST/PUT/DELETE /api/candidateprofiles`, verification requests, video URL & video uploads |
-| `CandidateProfileReview` | `Reviewer` | `POST /api/candidateprofiles/{id}/verify` |
+| `CandidateProfileReview` | `Reviewer` | `POST /api/candidateprofiles/{id}/verify`, `POST /api/candidates/federal/sync` |
 
 ---
 
@@ -117,11 +122,12 @@ stateDiagram-v2
 
 ### Server Enforcement Rules (`CandidateProfileService`)
 1. **Owner Assignment:** Creating a profile sets `OwnerUsername` from the JWT `ClaimTypes.Name`, sets `IsVerified = false`, and `VerificationStatus = "Unverified"`.
-2. **Duplicate Claim Guard:** Creating a duplicate `(Name, OcdId)` profile returns `409 Conflict` if it is already verified or owned by another user.
+2. **Duplicate Claim Guard:** Creating a duplicate `(Name, OcdId)` profile returns `409 Conflict`, regardless of who owns the existing profile or whether it is verified.
 3. **Edit & Media Guard:** `UpdateAsync`, `AddVideoAsync`, and multipart `/videos/upload` check:
    - Caller is `Reviewer` **OR** `profile.OwnerUsername == callerUsername` (else `403 Forbidden`).
-   - `profile.IsVerified == true` (unless caller is `Reviewer`; else `403 Forbidden`).
-4. **Media Serving:** Uploaded clips (`.mp4`, `.mov`, `.m4v`, `.webm`, `.mkv`, up to 100 MB) are written to `wwwroot/videos/{guid}{ext}` and served via ASP.NET Core `StaticFileMiddleware` with explicit video MIME mappings. `ApiSettings.ResolveUrl()` expands `/videos/...` against the active platform base URL for playback in `VideoPlayerPage`.
+   - `profile.IsVerified == true` (else `403 Forbidden`). Reviewers may edit an unverified profile, but nobody, including reviewers, can add or upload videos to one.
+4. **Delete Protection:** Profile deletion (`DELETE /api/candidateprofiles/{id}`) is disabled for all users (`403 Forbidden` in `CandidateProfileService`).
+5. **Media Serving:** Uploaded clips (`.mp4`, `.mov`, `.m4v`, `.webm`, `.mkv`, up to 100 MB) are written to `wwwroot/videos/{guid}{ext}` and served via ASP.NET Core `StaticFileMiddleware` with explicit video MIME mappings. `ApiSettings.ResolveUrl()` expands `/videos/...` against the active platform base URL for playback in `VideoPlayerPage`.
 
 ---
 
@@ -146,28 +152,47 @@ sequenceDiagram
 ```
 
 - Authenticated requests scope `UserAddress.Username` to the caller's `ClaimTypes.Name`.
-- Anonymous requests to `/api/address` scope to `Username == null`, preserving quick guest lookups without overwriting signed-in voter records.
+- `/api/address` requires sign-in. A guest's address is kept on their device (`SecureDeviceAddressStore`) and sent in the `X-Device-Address` header with ballot and notification requests only. The server uses it for that request and never stores or logs it.
+- Ballot lookup (`/api/civic/elections`) uses the caller's saved address, then the address sent by the device. It never uses another person's address.
+- Ballot lookup also stores the state's 2028 federal races and FEC candidates (`FederalRaceService`), so they have permanent IDs and can be favorited. The presidential race lists the 15 candidates who have raised the most money, and a Senate race is added only in the 34 states with a seat up in 2028. Only 2028 filings are used, so a race can have no candidates yet. Candidates who drop out of the FEC results are removed unless someone has picked them.
+- Favorites (`FavoriteCandidate`) are scoped by `Username`, with one pick per user per contest. Saving or removing a pick requires sign-in; anonymous callers get an empty list from `GET /api/elections/{id}/favorites`.
 
 ---
 
 ## 6. MAUI Client Navigation & Platform Behavior
 
 ### Top-Level Tabs (`AppShell.xaml`)
-1. **Address (`AddressPage`)**: Address entry with autocomplete, persistent profile icon button (navigates to `VoterProfilePage` when signed in or `LoginPage` when logged out), and saved ballot lookup.
-2. **Elections (`ElectionsPage`)**: Browse upcoming statewide elections and jump to local/state ballots.
-3. **Ballot (`BallotPage`)**: Contests and candidates matched to the active address. Clicking a candidate opens `CandidateDetailPage` (including TikTok-style campaign videos).
-4. **Favorites (`VotingListPage`)**: User's saved voting list across contests with details navigation (`VotingListDetailsPage`).
+1. **Address (`AddressPage`)**: Address entry with autocomplete, persistent Alerts bell badge (`NotificationsPage`), unread alert banner, profile chip (`VoterProfilePage` or `LoginPage`), and localized ballot lookup.
+2. **Voting List (`VotingListPage`)**: User's saved voting list across contests with details navigation (`VotingListDetailsPage`).
 
 ### Registered Push Routes (`AppShell.xaml.cs`)
+- `ElectionsPage`, `BallotPage`, `CandidateDetailPage`, `VotingListDetailsPage`
 - `LoginPage` — Combined Login / Registration mode with Voter/Candidate selector
-- `VoterProfilePage` — Signed-in account overview, saved address editor, candidate portal button (for `Candidate`/`Reviewer`), and sign out
+- `VoterProfilePage` — Signed-in account overview, saved address editor, alerts button, candidate portal button (for `Candidate`/`Reviewer`), and sign out
 - `CandidateProfilesListPage`, `CandidateProfileDetailPage`, `CandidateProfileEditPage`, `CandidateVerificationPage`
-- `CandidateDetailPage`, `VotingListDetailsPage`, `VideoPlayerPage`, `NotificationsPage`
+- `VideoPlayerPage`, `NotificationsPage`
+
+### Notifications Data Flow (`NotificationService` & `NotificationCenterService`)
+```mermaid
+sequenceDiagram
+    participant App as Address / VoterProfile / NotificationsPage
+    participant Center as NotificationCenterService
+    participant Native as LocalNotificationService
+    participant Api as NotificationsController & NotificationService
+
+    App->>Center: RefreshAsync(notifyNewOnDevice)
+    Center->>Api: GET /api/notifications
+    Api-->>Center: NotificationFeedResponseDto (UnreadCount + Items)
+    Center->>Native: ShowNotificationAsync(new unread alerts)
+    App->>Api: POST /api/notifications/{id}/read
+```
+- **Triggers:** Upcoming elections matching the user's saved state, candidates on their ballot (and favorites) who become `Verified`, and verification decisions for signed-in candidate owners.
+- **Persistence:** Read acknowledgements are stored per user (or anonymous session) in `Data/NotificationReads.json` via `NotificationReadStore`.
 
 ### Platform Networking Notes (`ApiSettings.cs`)
 - **Windows:** `http://localhost:5032/`
 - **Android Emulator:** `http://10.0.2.2:5032/`
-- **Android Physical Device:** `http://localhost:5032/` (used alongside `adb reverse tcp:5032 tcp:5032`)
+- **Android Physical Device:** `http://localhost:5032/` (tunneled to the PC by `AndroidTunnelService`, which the API runs in Development)
 - **Android Cleartext Traffic:** Enabled via `Platforms/Android/Resources/xml/network_security_config.xml` for local development HTTP (`5032`).
 
 ---
@@ -180,9 +205,15 @@ sequenceDiagram
   - `DemoUserStoreTests` — Voter/Candidate registration, Reviewer self-registration block, duplicate username check, role mapping
   - `JwtTokenServiceAndRateLimiterTests` — Token claims/signing and sliding-window IP throttling
   - `AddressAndFavoritesServiceTests` — Per-user address persistence and favorites mapping
+  - `SqlFavoritesRepositoryTests` — Per-user voting list isolation against SQLite, including the unique index
+  - `CivicControllerTests` — Address privacy, state/district filtering, and FEC/profile merging, with stubbed external APIs
+  - `FederalRaceServiceTests` — Stored federal races, candidate refresh and removal, concurrent requests, and startup cleanup
+  - `GeocodioServiceTests` / `FecCandidateServiceTests` — State parsing, district resolution, API failure fallback, candidate mapping, and caching
   - `JsonStoreStateTests` — File-locked JSON CRUD, verification transitions, video attachment
   - `DevelopmentBootstrapTests` — `.env` parsing, SA password complexity, Docker SQL connection string formatting
 - **Integration Tests (`Integration/`):**
-  - `CoffeehouseWebApplicationFactory` hosts `Program` in-memory with `DataSource:Provider=Json`, isolated temporary JSON/user files, automatic test video cleanup, and in-memory doubles for `IAddressRepository` & `IFavoritesRepository`.
-  - `AuthAndVoterProfileIntegrationTests` covers registration, duplicate/Reviewer rejection, `[Authorize]` checks, anonymous `/api/address`, and per-user `/api/voterprofile`.
-  - `CandidateVerificationAndVideoIntegrationTests` exercises the full cross-role flow: Voter create block (`403`) → Candidate create (`201`) → unverified edit/video block (`403`) → verification request (`Pending`) → self-approve block (`403`) → Reviewer approval (`Verified`) → verified owner edit (`204`) → cross-candidate block (`403`) → multipart `.mp4` upload (`200`) → static `/videos/` streaming (`200 video/mp4`).
+  - `CoffeehouseWebApplicationFactory` hosts `Program` in-memory with `DataSource:Provider=Json`, isolated temporary JSON/user/read-state files, automatic test video cleanup, and in-memory doubles for `IAddressRepository`, `IFavoritesRepository`, and `IElectionRepository`.
+  - `AuthAndVoterProfileIntegrationTests` covers registration, duplicate/Reviewer rejection, `[Authorize]` checks (including `/api/address`), and per-user `/api/voterprofile`.
+  - `CandidateVerificationAndVideoIntegrationTests` exercises the full cross-role flow: Voter create block (`403`) → Candidate create (`201`) → unverified edit/video block (`403`) → verification request (`Pending`) → self-approve block (`403`) → Reviewer approval (`Verified`) → verified owner edit (`204`) → cross-candidate block (`403`) → multipart `.mp4` upload (`200`) → static `/videos/` streaming (`200 video/mp4`) → delete blocked (`403`).
+  - `FavoritesIntegrationTests` verifies sign-in enforcement and per-user voting lists.
+  - `NotificationsIntegrationTests` verifies `GET /api/notifications` (upcoming elections + newly verified ballot candidates), `POST /api/notifications/{id}/read`, and `POST /api/notifications/read-all`.

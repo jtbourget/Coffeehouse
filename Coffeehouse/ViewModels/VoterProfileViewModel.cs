@@ -219,7 +219,7 @@ public class VoterProfileViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is HttpRequestException || ex.Message.Contains("unexpected end of stream", StringComparison.OrdinalIgnoreCase))
         {
-            ErrorMessage = "Can't reach the Coffeehouse API. Make sure Coffeehouse.Api is running (and run RestoreApiTunnels.ps1 for USB Android devices).";
+            ErrorMessage = "Can't reach the Coffeehouse API. Make sure Coffeehouse.Api is running. On an Android phone, also check that it is connected for debugging, then wait a few seconds and try again.";
         }
         catch (Exception ex)
         {
