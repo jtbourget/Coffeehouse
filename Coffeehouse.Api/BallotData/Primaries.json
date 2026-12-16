@@ -1,0 +1,665 @@
+[
+  {
+    "state": "AK",
+    "name": "2028 Alaska State Primary",
+    "date": "2028-08-15",
+    "presidential": false,
+    "congressional": true,
+    "allPartiesTogether": true,
+    "rule": "Third Tuesday in August",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "AL",
+    "name": "2028 Alabama Primary Election",
+    "date": "2028-03-07",
+    "presidential": true,
+    "congressional": true,
+    "rule": "First Tuesday in March in presidential years",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2024-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "AR",
+    "name": "2028 Arkansas Primary Election",
+    "date": "2028-03-07",
+    "presidential": true,
+    "congressional": true,
+    "rule": "First Tuesday in March",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "AZ",
+    "name": "2028 Arizona Presidential Primary",
+    "date": "2028-03-21",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "AZ",
+    "name": "2028 Arizona State Primary",
+    "date": "2028-07-18",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Second to last Tuesday in July",
+    "sourceUrl": "https://www.azleg.gov/ars/16/00201.htm",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "CA",
+    "name": "2028 California Statewide Primary Election",
+    "date": "2028-03-07",
+    "presidential": true,
+    "congressional": true,
+    "allPartiesTogether": true,
+    "rule": "Tuesday after the first Monday in March in presidential years",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2024-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "CO",
+    "name": "2028 Colorado State Primary",
+    "date": "2028-06-27",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Last Tuesday in June",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "CT",
+    "name": "2028 Connecticut Presidential Primary",
+    "date": "2028-04-04",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "CT",
+    "name": "2028 Connecticut State Primary",
+    "date": "2028-08-08",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Second Tuesday in August",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "DC",
+    "name": "2028 District of Columbia Primary Election",
+    "date": "2028-06-06",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Same day as the presidential primary",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "DE",
+    "name": "2028 Delaware Presidential Primary",
+    "date": "2028-04-25",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "DE",
+    "name": "2028 Delaware State Primary",
+    "date": "2028-09-12",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Second Tuesday after the first Monday in September",
+    "sourceUrl": "https://delcode.delaware.gov/title15/c031/sc01/index.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "FL",
+    "name": "2028 Florida Presidential Primary",
+    "date": "2028-03-21",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "FL",
+    "name": "2028 Florida State Primary",
+    "date": "2028-08-22",
+    "presidential": false,
+    "congressional": true,
+    "rule": "11 weeks before the general election",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "GA",
+    "name": "2028 Georgia State Primary",
+    "date": "2028-05-23",
+    "presidential": false,
+    "congressional": true,
+    "rule": "24 weeks before the general election",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "HI",
+    "name": "2028 Hawaii State Primary",
+    "date": "2028-08-12",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Second Saturday in August",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "IA",
+    "name": "2028 Iowa State Primary",
+    "date": "2028-06-06",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Tuesday after the first Monday in June",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "ID",
+    "name": "2028 Idaho State Primary",
+    "date": "2028-05-16",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Third Tuesday in May",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "IL",
+    "name": "2028 Illinois Primary Election",
+    "date": "2028-03-21",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Third Tuesday in March",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "IN",
+    "name": "2028 Indiana Primary Election",
+    "date": "2028-05-02",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Tuesday after the first Monday in May",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "KS",
+    "name": "2028 Kansas State Primary",
+    "date": "2028-08-01",
+    "presidential": false,
+    "congressional": true,
+    "rule": "First Tuesday in August",
+    "sourceUrl": "https://www.ksrevisor.org/statutes/chapters/ch25/025_002_0003.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "KY",
+    "name": "2028 Kentucky Primary Election",
+    "date": "2028-05-16",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Tuesday after the third Monday in May",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "LA",
+    "name": "2028 Louisiana Presidential Primary",
+    "date": "2028-03-25",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "MA",
+    "name": "2028 Massachusetts Presidential Primary",
+    "date": "2028-03-07",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "MD",
+    "name": "2028 Maryland Primary Election",
+    "date": "2028-04-25",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Same day as the presidential primary",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2024-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "ME",
+    "name": "2028 Maine Presidential Primary",
+    "date": "2028-03-07",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "ME",
+    "name": "2028 Maine State Primary",
+    "date": "2028-06-13",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Second Tuesday in June",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "MI",
+    "name": "2028 Michigan Presidential Primary",
+    "date": "2028-02-22",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "MI",
+    "name": "2028 Michigan State Primary",
+    "date": "2028-08-08",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Tuesday after the first Monday in August",
+    "sourceUrl": "https://www.legislature.mi.gov/Laws/MCL?objectName=mcl-168-534",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "MN",
+    "name": "2028 Minnesota Presidential Primary",
+    "date": "2028-03-07",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "MN",
+    "name": "2028 Minnesota State Primary",
+    "date": "2028-08-08",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Second Tuesday in August",
+    "sourceUrl": "https://www.revisor.mn.gov/statutes/cite/204D.03",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "MO",
+    "name": "2028 Missouri State Primary",
+    "date": "2028-08-08",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Tuesday after the first Monday in August",
+    "sourceUrl": "https://revisor.mo.gov/main/OneSection.aspx?section=115.341",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "MS",
+    "name": "2028 Mississippi Primary Election",
+    "date": "2028-03-14",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Second Tuesday in March",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "MT",
+    "name": "2028 Montana Primary Election",
+    "date": "2028-06-06",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Tuesday after the first Monday in June",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "NC",
+    "name": "2028 North Carolina Primary Election",
+    "date": "2028-03-07",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Tuesday after the first Monday in March",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "ND",
+    "name": "2028 North Dakota State Primary",
+    "date": "2028-06-13",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Second Tuesday in June",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "NE",
+    "name": "2028 Nebraska Primary Election",
+    "date": "2028-05-09",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Tuesday after the second Monday in May",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "NH",
+    "name": "2028 New Hampshire State Primary",
+    "date": "2028-06-13",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Second Tuesday in June, from 2028",
+    "sourceUrl": "https://www.gencourt.state.nh.us/rsa/html/LXIII/653/653-8.htm",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "NJ",
+    "name": "2028 New Jersey Primary Election",
+    "date": "2028-06-06",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Tuesday after the first Monday in June",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "NM",
+    "name": "2028 New Mexico State Primary",
+    "date": "2028-06-06",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Tuesday after the first Monday in June",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "NV",
+    "name": "2028 Nevada Presidential Primary",
+    "date": "2028-02-01",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "NV",
+    "name": "2028 Nevada State Primary",
+    "date": "2028-06-13",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Second Tuesday in June",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "NY",
+    "name": "2028 New York State Primary",
+    "date": "2028-06-27",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Fourth Tuesday in June",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "OH",
+    "name": "2028 Ohio Primary Election",
+    "date": "2028-03-21",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Third Tuesday in March in presidential years",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2024-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "OK",
+    "name": "2028 Oklahoma Presidential Primary",
+    "date": "2028-03-07",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "OK",
+    "name": "2028 Oklahoma State Primary",
+    "date": "2028-06-20",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Third Tuesday in June",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "OR",
+    "name": "2028 Oregon Primary Election",
+    "date": "2028-05-16",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Third Tuesday in May",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "PA",
+    "name": "2028 Pennsylvania Primary Election",
+    "date": "2028-04-25",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Fourth Tuesday in April in presidential years",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2024-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "RI",
+    "name": "2028 Rhode Island Presidential Primary",
+    "date": "2028-03-07",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "RI",
+    "name": "2028 Rhode Island State Primary",
+    "date": "2028-09-12",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Eighth Tuesday before the general election",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "SC",
+    "name": "2028 South Carolina State Primary",
+    "date": "2028-06-13",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Second Tuesday in June",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "SD",
+    "name": "2028 South Dakota Primary Election",
+    "date": "2028-06-06",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Tuesday after the first Monday in June",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "TN",
+    "name": "2028 Tennessee Presidential Primary",
+    "date": "2028-03-07",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "TN",
+    "name": "2028 Tennessee State Primary",
+    "date": "2028-08-03",
+    "presidential": false,
+    "congressional": true,
+    "rule": "First Thursday in August",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "TX",
+    "name": "2028 Texas Primary Election",
+    "date": "2028-03-07",
+    "presidential": true,
+    "congressional": true,
+    "rule": "First Tuesday in March",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "UT",
+    "name": "2028 Utah Presidential Primary",
+    "date": "2028-03-07",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "UT",
+    "name": "2028 Utah State Primary",
+    "date": "2028-06-27",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Fourth Tuesday in June",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "VA",
+    "name": "2028 Virginia State Primary",
+    "date": "2028-06-20",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Third Tuesday in June",
+    "sourceUrl": "https://law.lis.virginia.gov/vacode/title24.2/chapter5/section24.2-515/",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "VT",
+    "name": "2028 Vermont Presidential Primary",
+    "date": "2028-03-07",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "VT",
+    "name": "2028 Vermont State Primary",
+    "date": "2028-08-08",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Second Tuesday in August",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "WA",
+    "name": "2028 Washington Presidential Primary",
+    "date": "2028-03-14",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "WA",
+    "name": "2028 Washington State Primary",
+    "date": "2028-08-01",
+    "presidential": false,
+    "congressional": true,
+    "allPartiesTogether": true,
+    "rule": "First Tuesday in August",
+    "sourceUrl": "https://app.leg.wa.gov/rcw/default.aspx?cite=29A.04.311",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "WI",
+    "name": "2028 Wisconsin Presidential Primary",
+    "date": "2028-04-04",
+    "presidential": true,
+    "congressional": false,
+    "rule": "Listed as set by state law",
+    "sourceUrl": "https://www.frontloadinghq.com/p/the-2028-presidential-primary-calendar.html",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "WI",
+    "name": "2028 Wisconsin State Primary",
+    "date": "2028-08-08",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Second Tuesday in August",
+    "sourceUrl": "https://docs.legis.wisconsin.gov/statutes/statutes/5/i/02",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "WV",
+    "name": "2028 West Virginia Primary Election",
+    "date": "2028-05-09",
+    "presidential": true,
+    "congressional": true,
+    "rule": "Second Tuesday in May",
+    "sourceUrl": "https://www.ncsl.org/elections-and-campaigns/2026-state-primary-election-dates",
+    "checkedOn": "2026-12-16"
+  },
+  {
+    "state": "WY",
+    "name": "2028 Wyoming State Primary",
+    "date": "2028-08-22",
+    "presidential": false,
+    "congressional": true,
+    "rule": "Tuesday after the third Monday in August",
+    "sourceUrl": "https://www.wyoleg.gov/statutes/compress/title22.pdf",
+    "checkedOn": "2026-12-16"
+  }
+]

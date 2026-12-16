@@ -139,9 +139,9 @@ public class GoogleBallotService
                 .ToList()
         };
         var party = FirstFilled(item.PrimaryParty, string.Join(", ", item.PrimaryParties ?? new()));
-        incoming.OfficeName = Limit(party == null
-            ? FederalOffice(office, incoming.OcdId, state) ?? WithArea(office, item.District)
-            : $"{WithArea(office, item.District)} ({party} primary)", 200);
+        var name = FederalOffice(office, incoming.OcdId, state) ?? WithArea(office, item.District);
+        var isPrimary = party != null || item.Type?.Contains("primary", StringComparison.OrdinalIgnoreCase) == true;
+        incoming.OfficeName = Limit(isPrimary ? PrimaryCalendar.OfficeName(name, party) : name, 200);
 
         var stored = election.Contests.FirstOrDefault(c => c.OfficeName == incoming.OfficeName && c.OcdId == incoming.OcdId)
             ?? election.Contests.FirstOrDefault(c => BallotMatching.SameContest(c, incoming));

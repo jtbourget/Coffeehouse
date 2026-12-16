@@ -25,6 +25,7 @@
     <Content Remove="BallotData\*.json" />
     <EmbeddedResource Include="BallotData\VerifiedBallots.json" LogicalName="VerifiedBallots.json" />
     <EmbeddedResource Include="BallotData\CandidatePhotos.json" LogicalName="CandidatePhotos.json" />
+    <EmbeddedResource Include="BallotData\Primaries.json" LogicalName="Primaries.json" />
   </ItemGroup>
 
   <!-- Transitive packages pinned to patched versions (GHSA-jhxf-6qff-p2jg, GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7).

@@ -38,8 +38,8 @@ public class FederalRaceService
     }
 
     /// <summary>
-    /// Creates or refreshes the federal races for a state and, when known, a congressional district.
-    /// The state's 2028 general election is created if it isn't stored yet.
+    /// Creates or refreshes the federal races for a state and, when known, a congressional district, for the 2028 general
+    /// election and the state's primaries. Elections that aren't stored yet are created.
     /// </summary>
     /// <param name="state">Two-letter state code.</param>
     /// <param name="districtOcdId">OCD ID of the congressional district, or null if unknown.</param>
@@ -57,8 +57,7 @@ public class FederalRaceService
         var races = new List<(string Office, string OcdId, List<CandidateInfo> Candidates)>();
         if (!StateHelper.Territories.Contains(state))
         {
-            races.Add((President, Country,
-                (await _fecService.GetPresidentialCandidatesAsync(Cycle)).Take(MaxPresidentialCandidates).ToList()));
+            races.Add((President, Country, await _fecService.GetPresidentialCandidatesAsync(Cycle)));
         }
 
         if (SenateStates.Contains(state))
@@ -79,43 +78,15 @@ public class FederalRaceService
         await BallotMatching.WriteGate.WaitAsync();
         try
         {
-            var division = StateHelper.DivisionId(state);
-            var election = (await _context.Elections
-                    .Include(e => e.Contests)
-                        .ThenInclude(c => c.Candidates)
-                    .Where(e => e.ElectionDate == GeneralElectionDay && (e.OcdId == null || e.OcdId == division))
-                    .OrderBy(e => e.Id)
-                    .ToListAsync())
-                .FirstOrDefault(e => string.Equals(StateHelper.GetElectionState(e), state, StringComparison.OrdinalIgnoreCase));
+            await StoreAsync(state, GeneralElectionDay, $"{Cycle} {stateName} General Election", races
+                .Select(r => (r.Office, r.OcdId, Shortlist(r.Office, r.Candidates), r.Candidates)));
 
-            if (election == null)
+            foreach (var primary in PrimaryCalendar.Upcoming(state))
             {
-                // Shared by every voter in the state, so it must not contain anyone's address.
-                election = new Election
-                {
-                    Name = $"{Cycle} {stateName} General Election",
-                    ElectionDate = GeneralElectionDay,
-                    OcdId = division
-                };
-                _context.Elections.Add(election);
-            }
-
-            foreach (var (office, ocdId, candidates) in races)
-            {
-                var contest = election.Contests.FirstOrDefault(c =>
-                    string.Equals(c.OcdId, ocdId, StringComparison.OrdinalIgnoreCase) &&
-                    (ocdId.Contains("/cd:") || string.Equals(c.OfficeName, office, StringComparison.OrdinalIgnoreCase)));
-                if (contest == null)
-                {
-                    contest = new Contest { OcdId = ocdId };
-                    election.Contests.Add(contest);
-                }
-                contest.OfficeName = office;
-
-                // Once election officials publish the ballot, it replaces the list of everyone who filed.
-                if (contest.Source == BallotSources.Google) continue;
-
-                await SyncCandidatesAsync(contest, candidates);
+                await StoreAsync(state, primary.Date, primary.Name, races
+                    .Where(r => r.Office == President ? primary.Presidential : primary.Congressional)
+                    .SelectMany(r => PrimaryCalendar.Ballots(primary, r.Office).Select(b =>
+                        (b.Office, r.OcdId, Shortlist(r.Office, r.Candidates.Where(c => b.Includes(c.Party))), r.Candidates))));
             }
 
             await _context.SaveChangesAsync();
@@ -125,6 +96,54 @@ public class FederalRaceService
             BallotMatching.WriteGate.Release();
         }
     }
+
+    /// <summary>
+    /// Creates or refreshes one election. Each race comes with its candidates and everyone who filed for the office,
+    /// which is empty when the FEC couldn't be reached.
+    /// </summary>
+    private async Task StoreAsync(string state, DateTime date, string name,
+        IEnumerable<(string Office, string OcdId, List<CandidateInfo> Candidates, List<CandidateInfo> AllFilings)> races)
+    {
+        var division = StateHelper.DivisionId(state);
+        var election = (await _context.Elections
+                .Include(e => e.Contests)
+                    .ThenInclude(c => c.Candidates)
+                .Where(e => e.ElectionDate == date && (e.OcdId == null || e.OcdId == division))
+                .OrderBy(e => e.Id)
+                .ToListAsync())
+            .FirstOrDefault(e => string.Equals(StateHelper.GetElectionState(e), state, StringComparison.OrdinalIgnoreCase));
+
+        if (election == null)
+        {
+            // Shared by every voter in the state, so it must not contain anyone's address.
+            election = new Election { Name = name, ElectionDate = date, OcdId = division };
+            _context.Elections.Add(election);
+        }
+
+        foreach (var (office, ocdId, candidates, allFilings) in races)
+        {
+            var contest = election.Contests.FirstOrDefault(c =>
+                string.Equals(c.OcdId, ocdId, StringComparison.OrdinalIgnoreCase) &&
+                (string.Equals(c.OfficeName, office, StringComparison.OrdinalIgnoreCase) ||
+                 (date == GeneralElectionDay && ocdId.Contains("/cd:"))));
+            if (contest == null)
+            {
+                contest = new Contest { OcdId = ocdId };
+                election.Contests.Add(contest);
+            }
+            contest.OfficeName = office;
+
+            // Once election officials publish the ballot, it replaces the list of everyone who filed.
+            if (contest.Source == BallotSources.Google) continue;
+
+            // An empty list usually means the FEC API was unavailable, so keep what is already stored.
+            if (allFilings.Count > 0) await SyncCandidatesAsync(contest, candidates);
+        }
+    }
+
+    /// <summary>Hundreds of people file for President, so each ballot lists only those who have raised the most money.</summary>
+    private static List<CandidateInfo> Shortlist(string office, IEnumerable<CandidateInfo> candidates) =>
+        (office == President ? candidates.Take(MaxPresidentialCandidates) : candidates).ToList();
 
     /// <summary>Office name used for a state's U.S. Senate race.</summary>
     public static string SenateOffice(string state) => $"U.S. Senator ({state.ToUpperInvariant()})";
@@ -138,9 +157,6 @@ public class FederalRaceService
 
     private async Task SyncCandidatesAsync(Contest contest, List<CandidateInfo> filings)
     {
-        // An empty list usually means the FEC API was unavailable, so keep what is already stored.
-        if (filings.Count == 0) return;
-
         var current = new HashSet<Candidate>();
         foreach (var filing in filings.DistinctBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
         {

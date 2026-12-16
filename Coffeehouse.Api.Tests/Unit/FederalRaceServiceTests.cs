@@ -13,6 +13,8 @@ public sealed class FederalRaceServiceTests : IDisposable
     private const string Baker = """{"candidate_id":"H1","name":"BAKER, THOMAS","party":"DEM"}""";
     private const string Jones = """{"candidate_id":"H2","name":"JONES, ANN","party":"REP"}""";
 
+    private static readonly DateTime GeneralElection = new(2028, 11, 7);
+
     private readonly SqliteDatabase _database = new();
 
     [Fact]
@@ -55,9 +57,10 @@ public sealed class FederalRaceServiceTests : IDisposable
         await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => Task.Run(() => EnsureAsync(Baker))));
 
         using var context = _database.CreateContext();
-        Assert.Single(context.Elections);
-        Assert.Equal(3, context.Contests.Count());
-        Assert.Single(context.Candidates);
+        var general = Assert.Single(context.Elections.Include(e => e.Contests).ThenInclude(c => c.Candidates), e => e.ElectionDate == GeneralElection);
+        Assert.Equal(3, general.Contests.Count);
+        Assert.Single(general.Contests.SelectMany(c => c.Candidates));
+        Assert.All(context.Elections.Select(e => e.ElectionDate).ToList().GroupBy(d => d), day => Assert.Single(day));
     }
 
     [Fact]
@@ -84,7 +87,7 @@ public sealed class FederalRaceServiceTests : IDisposable
         var handler = new StubHttpHandler(url => (HttpStatusCode.OK, url.Contains("office=P") ? Results(Jones) : Results()));
         await Service(context, handler).EnsureRacesAsync("AL", null);
 
-        Assert.Equal("President of the United States", Assert.Single(context.Candidates.Include(c => c.Contest)).Contest!.OfficeName);
+        Assert.Equal("President of the United States", Assert.Single(context.Candidates.Include(c => c.Contest), c => c.Contest!.Election!.ElectionDate == GeneralElection).Contest!.OfficeName);
     }
 
     [Theory]
@@ -98,7 +101,8 @@ public sealed class FederalRaceServiceTests : IDisposable
         await Service(context, handler).EnsureRacesAsync(state, null);
         await Service(context, handler).EnsureRacesAsync(state, null);
 
-        Assert.Single(context.Elections);
+        Assert.Single(context.Elections, e => e.ElectionDate == GeneralElection);
+        Assert.Equal(context.Elections.Count(), context.Elections.Select(e => e.ElectionDate).Distinct().Count());
         Assert.Equal(expected, context.Contests.Any(c => c.OfficeName.StartsWith("U.S. Senator")));
         Assert.DoesNotContain(handler.Urls, url => url.Contains("office=S") && url.Contains("election_year=2026"));
     }
@@ -118,9 +122,70 @@ public sealed class FederalRaceServiceTests : IDisposable
             await Service(context, handler).EnsureRacesAsync(state, $"ocd-division/country:us/{division}/cd:at-large");
         }
 
-        Assert.Single(context.Elections);
-        Assert.Equal(office, Assert.Single(context.Candidates.Include(c => c.Contest)).Contest!.OfficeName);
+        Assert.Single(context.Elections, e => e.ElectionDate == GeneralElection);
+        Assert.Equal(context.Elections.Count(), context.Elections.Select(e => e.ElectionDate).Distinct().Count());
+        Assert.Equal(office, Assert.Single(context.Candidates.Include(c => c.Contest), c => c.Contest!.Election!.ElectionDate == GeneralElection).Contest!.OfficeName);
         Assert.Equal(votesForPresident, context.Contests.Any(c => c.OfficeName == FederalRaceService.President));
+    }
+
+    [Fact]
+    public async Task Primaries_ListEachPartysOwnCandidates()
+    {
+        await EnsureAsync(Baker, Jones);
+
+        using var context = _database.CreateContext();
+        var elections = context.Elections.Include(e => e.Contests).ThenInclude(c => c.Candidates).OrderBy(e => e.ElectionDate).ToList();
+        Assert.Equal(new[] { "2028 Wisconsin Presidential Primary", "2028 Wisconsin State Primary", "2028 Wisconsin General Election" }, elections.Select(e => e.Name));
+        Assert.Equal(new[] { new DateTime(2028, 4, 4), new DateTime(2028, 8, 8), GeneralElection }, elections.Select(e => e.ElectionDate));
+        Assert.All(elections[0].Contests, c => Assert.StartsWith(FederalRaceService.President, c.OfficeName));
+        Assert.Equal("Thomas Baker", Assert.Single(elections[1].Contests.Single(c => c.OfficeName == "Representative in Congress District 2 (Democratic primary)").Candidates).Name);
+        Assert.Equal("Ann Jones", Assert.Single(elections[1].Contests.Single(c => c.OfficeName == "Representative in Congress District 2 (Republican primary)").Candidates).Name);
+    }
+
+    [Fact]
+    public async Task PresidentialShortlist_IsAppliedToEachPartySeparately()
+    {
+        using var context = _database.CreateContext();
+        var filers = Enumerable.Range(0, 40).Select(i =>
+            $$"""{"candidate_id":"P{{i}}","name":"PERSON{{(char)('A' + i / 26)}}{{(char)('A' + i % 26)}}, SAM","party":"{{(i < 20 ? "DEM" : "REP")}}"}""").ToArray();
+        var handler = new StubHttpHandler(url => (HttpStatusCode.OK, url.Contains("office=P") ? Results(filers) : Results()));
+        await Service(context, handler).EnsureRacesAsync("WI", null);
+
+        var races = context.Contests.Include(c => c.Candidates).Where(c => c.OfficeName.StartsWith(FederalRaceService.President)).ToList();
+        Assert.Equal(3, races.Count);
+        Assert.All(races, r => Assert.Equal(15, r.Candidates.Count));
+    }
+
+    [Fact]
+    public async Task OpenPrimaries_ListAllPartiesTogether()
+    {
+        using var context = _database.CreateContext();
+        var handler = new StubHttpHandler(url => (HttpStatusCode.OK, url.Contains("office=H") ? Results(Baker, Jones) : Results()));
+        for (var i = 0; i < 2; i++) await Service(context, handler).EnsureRacesAsync("WA", "ocd-division/country:us/state:wa/cd:7");
+
+        var primary = context.Elections.Include(e => e.Contests).ThenInclude(c => c.Candidates).Single(e => e.Name == "2028 Washington State Primary");
+        Assert.Equal(2, Assert.Single(primary.Contests, c => c.OcdId.EndsWith("/cd:7")).Candidates.Count);
+    }
+
+    [Fact]
+    public async Task PrimaryPicks_SurviveStartup_UnlessThePrimaryMoved()
+    {
+        await EnsureAsync(Baker);
+        using (var context = _database.CreateContext())
+        {
+            context.Elections.Add(new Election
+            {
+                Name = "2028 Wisconsin State Primary", ElectionDate = new DateTime(2028, 8, 9), OcdId = "ocd-division/country:us/state:wi",
+                Contests = { new Contest { OfficeName = "U.S. Senator (WI) (Democratic primary)", OcdId = "ocd-division/country:us/state:wi" } }
+            });
+            context.SaveChanges();
+            SeedData.PurgeMockData(context);
+            await VerifiedBallotSeeder.SeedAsync(context);
+        }
+
+        using var stored = _database.CreateContext();
+        Assert.DoesNotContain(stored.Elections, e => e.ElectionDate == new DateTime(2028, 8, 9));
+        Assert.Contains(stored.Contests, c => c.OfficeName == "Representative in Congress District 2 (Democratic primary)");
     }
 
     [Fact]
@@ -132,7 +197,7 @@ public sealed class FederalRaceServiceTests : IDisposable
             : Results()));
         await Service(context, handler).EnsureRacesAsync("WY", null);
 
-        var candidate = context.Candidates.Single(c => c.FecCandidateId == "P00013524");
+        var candidate = context.Candidates.First(c => c.FecCandidateId == "P00013524");
         Assert.Equal("/photos/jo-jorgensen.jpg", candidate.PhotoUrl);
         Assert.Contains("Gage Skidmore", candidate.PhotoCredit);
         Assert.StartsWith("https://commons.wikimedia.org/", candidate.PhotoSourceUrl);
@@ -195,7 +260,7 @@ public sealed class FederalRaceServiceTests : IDisposable
     private Contest House()
     {
         using var context = _database.CreateContext();
-        return context.Contests.Include(c => c.Candidates).Single(c => c.OcdId == District);
+        return context.Contests.Include(c => c.Candidates).Single(c => c.OcdId == District && c.Election!.ElectionDate == GeneralElection);
     }
 
     public void Dispose() => _database.Dispose();

@@ -1,8 +1,8 @@
 """
 Records where the app's ballot data comes from in US_Districts_Comprehensive.xlsx.
 
-Rebuilds the "Ballot Data Sources", "Verified Ballot Items" and "Candidate Photos" sheets and updates the source columns on the others.
-Run it after editing Coffeehouse.Api/BallotData/VerifiedBallots.json or running build_full_districts_catalog.py:
+Rebuilds the "Ballot Data Sources", "Primary Dates", "Verified Ballot Items" and "Candidate Photos" sheets and updates the source columns on the others.
+Run it after editing VerifiedBallots.json or Primaries.json in Coffeehouse.Api/BallotData, or running build_full_districts_catalog.py:
 
     python ExcelGen/update_ballot_sources.py
 """
@@ -18,8 +18,10 @@ from openpyxl.styles import Alignment
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 WORKBOOK = os.path.join(ROOT, "US_Districts_Comprehensive.xlsx")
 PHOTOS = os.path.join(ROOT, "Coffeehouse.Api", "BallotData", "CandidatePhotos.json")
+PRIMARIES = os.path.join(ROOT, "Coffeehouse.Api", "BallotData", "Primaries.json")
 VERIFIED = os.path.join(ROOT, "Coffeehouse.Api", "BallotData", "VerifiedBallots.json")
 CHECKED = date(2026, 12, 15)
+PRIMARIES_CHECKED = date(2026, 12, 16)
 
 GOOGLE = "Google Civic Information API"
 GOOGLE_URL = "https://developers.google.com/civic-information/docs/v2/elections/voterInfoQuery"
@@ -35,6 +37,15 @@ SOURCES = [
     ("U.S. House and delegates", "Federal", "Federal Election Commission (FEC) API", "Connected",
      "Everyone who has filed for 2028 in the voter's district. The FEC lists at-large districts as district 00.",
      "All districts, DC and territories. Most have no 2028 filings yet.", "https://api.open.fec.gov/developers/", CHECKED),
+    ("2028 federal primaries: dates", "Federal", "State election laws, NCSL and Frontloading HQ (Primaries.json)", "Connected",
+     "Entered by hand from the source listed on the Primary Dates sheet. Dates are calculated from each state's law.",
+     "Dates can change if a state changes its law. Unsettled and party-run contests are left out.", "See the Primary Dates sheet", PRIMARIES_CHECKED),
+    ("2028 federal primaries: candidates", "Federal", "Federal Election Commission (FEC) API", "Connected",
+     "FEC filers grouped by party (up to 15 per party for President). Alaska, California and Washington list all parties together, except for President.",
+     "Filing with the FEC does not guarantee a place on a state's ballot. Replaced by the official ballot once Google publishes it.", "https://api.open.fec.gov/developers/", PRIMARIES_CHECKED),
+    ("2027 state primaries", "State", "Hand-checked list (VerifiedBallots.json)", "Connected",
+     "Declared candidates entered by hand from the source listed on the Verified Ballot Items sheet.",
+     "Kentucky, Louisiana, Minnesota (U.S. Senate special), Mississippi and Wisconsin. Recheck after each filing deadline.", "See the Verified Ballot Items sheet", PRIMARIES_CHECKED),
     ("Governor, state offices and legislature", "State", GOOGLE, "Connected",
      "Looked up by address for each upcoming election (elections and voterinfo requests).",
      "Added when published, often a few weeks before Election Day. Not every state or race is included.", GOOGLE_URL, CHECKED),
@@ -95,6 +106,16 @@ GUIDE_FIXES = {
 }
 
 
+def primary_rows():
+    yield ("State", "Election", "Election Date", "President", "Congress", "Ballot Type", "Date Rule", "Source", "Last Checked")
+    with open(PRIMARIES, encoding="utf-8") as f:
+        for p in json.load(f):
+            yield (p["state"], p["name"], date.fromisoformat(p["date"]), "Yes" if p["presidential"] else "No",
+                   "Yes" if p["congressional"] else "No",
+                   "All parties together (except President)" if p.get("allPartiesTogether") else "Separate by party",
+                   p["rule"], p["sourceUrl"], date.fromisoformat(p["checkedOn"]))
+
+
 def verified_rows():
     yield ("State", "Election", "Election Date", "Type", "Race or Measure", "Candidates", "Source", "Last Checked")
     with open(VERIFIED, encoding="utf-8") as f:
@@ -113,6 +134,15 @@ def photo_rows():
     with open(PHOTOS, encoding="utf-8") as f:
         for photo in json.load(f)["checked"]:
             yield (photo["name"], ", ".join(photo["fecIds"]), photo["url"], photo["credit"], photo["sourceUrl"], CHECKED)
+    people = {}
+    with open(VERIFIED, encoding="utf-8") as f:
+        for election in json.load(f):
+            for contest in election.get("contests", []):
+                for person in contest.get("candidates", []):
+                    if person.get("photoUrl"):
+                        people[person["name"]] = (person, contest["checkedOn"])
+    for name, (person, checked) in sorted(people.items()):
+        yield (name, "Not applicable", person["photoUrl"], person["photoCredit"], person["photoSourceUrl"], date.fromisoformat(checked))
 
 
 def write_sheet(wb, title, rows, widths, position):
@@ -132,7 +162,7 @@ def write_sheet(wb, title, rows, widths, position):
             if r > 1 and isinstance(value, str) and value.startswith("https://"):
                 cell.hyperlink = value
                 cell.font = copy(guide.cell(2, 3).font)
-    for letter, width in zip("ABCDEFGH", widths):
+    for letter, width in zip("ABCDEFGHI", widths):
         ws.column_dimensions[letter].width = width
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
@@ -162,8 +192,9 @@ def main():
     assert fixed == set(GUIDE_FIXES), f"Guide rows not found: {set(GUIDE_FIXES) - fixed}"
 
     write_sheet(wb, "Ballot Data Sources", SOURCES, (34, 16, 34, 22, 48, 48, 48, 15), 0)
-    write_sheet(wb, "Verified Ballot Items", verified_rows(), (9, 42, 16, 13, 52, 28, 60, 15), 1)
-    write_sheet(wb, "Candidate Photos", photo_rows(), (28, 20, 48, 36, 70, 15), 2)
+    write_sheet(wb, "Primary Dates", primary_rows(), (9, 42, 16, 12, 12, 24, 44, 60, 15), 1)
+    write_sheet(wb, "Verified Ballot Items", verified_rows(), (9, 42, 16, 13, 52, 28, 60, 15), 2)
+    write_sheet(wb, "Candidate Photos", photo_rows(), (28, 20, 48, 36, 70, 15), 3)
     for ws in wb:
         ws.sheet_view.tabSelected = ws.title == wb.worksheets[0].title
     wb.active = 0

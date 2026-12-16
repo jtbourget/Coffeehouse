@@ -157,8 +157,9 @@ sequenceDiagram
 - Address lookups are logged without the address, city, state or Google place ID.
 - Ballot lookup (`/api/civic/elections`) uses the caller's saved address, then the address sent by the device. It never uses another person's address.
 - Ballot lookup also stores the state's 2028 federal races and FEC candidates (`FederalRaceService`), so they have permanent IDs and can be favorited. The presidential race lists the 15 candidates who have raised the most money, and a Senate race is added only in the 34 states with a seat up in 2028. Only 2028 filings are used, so a race can have no candidates yet. Candidates who drop out of the FEC results are removed unless someone has picked them.
+- The same service stores each state's 2028 primaries from `BallotData/Primaries.json` (`PrimaryCalendar`), with one race per major party. Alaska, California and Washington get one race for all parties, except for President. Each presidential primary lists up to 15 candidates. Unsettled dates and party-run contests are left out. Google's primary races use the same names, so they update the stored race.
 - State and local races and referendums come from Google Civic (`GoogleBallotService`) once they are published for the voter's address. Google's list replaces the FEC filers and hand-checked entries for the same race. The address is sent to Google for the lookup but is never stored or logged. Answers are cached for 30 minutes under a hash of the address.
-- `VerifiedBallotSeeder` loads `BallotData/VerifiedBallots.json` at startup. Hand-entered races and referendums that are not in that file are removed, along with any picks for them.
+- `VerifiedBallotSeeder` loads `BallotData/VerifiedBallots.json` at startup. Hand-entered races and referendums that are not in that file are removed, along with any picks for them. So are federal primaries stored under a date that is no longer in `Primaries.json`, and elections left with nothing on them.
 - Favorites (`FavoriteCandidate`) are scoped by `Username`, with one pick per user per contest. Saving or removing a pick requires sign-in; anonymous callers get an empty list from `GET /api/elections/{id}/favorites`.
 
 ---
@@ -212,6 +213,7 @@ sequenceDiagram
   - `SqlFavoritesRepositoryTests` — Per-user voting list isolation against SQLite, including the unique index
   - `CivicControllerTests` — Address privacy, state/district filtering, and FEC/profile merging, with stubbed external APIs
   - `FederalRaceServiceTests` — Stored federal races, candidate refresh and removal, concurrent requests, and startup cleanup
+  - `PrimaryCalendarTests` — A source and valid date for every primary, and consistent party names
   - `GoogleBallotServiceTests` — Local races and referendums, address privacy, refreshes, retries, and merging with FEC races
   - `VerifiedBallotSeederTests` — Cleanup of unlisted entries, repeat runs, and a source for every entry
   - `GeocodioServiceTests` / `FecCandidateServiceTests` — State parsing, district resolution, API failure fallback, candidate mapping, and caching
