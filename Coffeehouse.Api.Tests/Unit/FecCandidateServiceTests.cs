@@ -52,6 +52,19 @@ public class FecCandidateServiceTests
         Assert.Contains("sort=-receipts", handler.Urls[0]);
     }
 
+    [Theory]
+    [InlineData("I", "Incumbent candidate for U.S. Senate in the 2028 election, filed with the Federal Election Commission (FEC ID: S1). Party: Republican.")]
+    [InlineData("O", "Candidate for U.S. Senate in the 2028 election, filed with the Federal Election Commission (FEC ID: S1). Party: Republican.")]
+    public async Task Bio_OnlyClaimsWhatTheFilingSays(string status, string expected)
+    {
+        var handler = StubHttpHandler.Returning(
+            $$"""{"results":[{"candidate_id":"S1","name":"DOE, JANE","party_full":"REPUBLICAN PARTY","incumbent_challenge":"{{status}}"}]}""");
+
+        var candidate = Assert.Single(await BallotServices.Fec(handler).GetSenateCandidatesAsync("WI", "2028"));
+
+        Assert.Equal(expected, candidate.Bio);
+    }
+
     [Fact]
     public async Task ApiFailure_ReturnsEmpty_AndIsNotCached()
     {

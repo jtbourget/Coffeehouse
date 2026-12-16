@@ -170,8 +170,8 @@ public class FecCandidateService
                     }
 
                     // Build biographical summary
-                    var statusDesc = isIncumbent ? "Incumbent" : "Challenger";
-                    var bio = $"{statusDesc} candidate filed with the Federal Election Commission (FEC ID: {fec.CandidateId}) for the {electionYear} election for {officeLabel}. Affiliated with the {cleanParty}.";
+                    var statusDesc = isIncumbent ? "Incumbent candidate" : "Candidate";
+                    var bio = $"{statusDesc} for {officeLabel} in the {electionYear} election, filed with the Federal Election Commission (FEC ID: {fec.CandidateId}). Party: {cleanParty}.";
 
                     candidateList.Add(new CandidateInfo
                     {
