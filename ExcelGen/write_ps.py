@@ -5,7 +5,8 @@ import json
 # Or test using SqlClient in PowerShell via file
 ps_code = """
 Add-Type -Path "C:\\Users\\joshu\\source\\repos\\Coffeehouse\\Coffeehouse.Api\\bin\\Debug\\net10.0\\Microsoft.Data.SqlClient.dll"
-$cs = "Server=tcp:127.0.0.1,14333;Database=Coffeehouse;User Id=sa;Password=fg!F+UTIds_qU+Og*6plUYSG;TrustServerCertificate=True;Encrypt=True;"
+if (-not $env:MSSQL_SA_PASSWORD) { throw "Set MSSQL_SA_PASSWORD to the database password first." }
+$cs = "Server=tcp:127.0.0.1,14333;Database=Coffeehouse;User Id=sa;Password=$env:MSSQL_SA_PASSWORD;TrustServerCertificate=True;Encrypt=True;"
 $conn = New-Object Microsoft.Data.SqlClient.SqlConnection($cs)
 try {
     $conn.Open()
