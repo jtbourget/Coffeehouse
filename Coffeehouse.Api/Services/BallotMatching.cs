@@ -59,7 +59,12 @@ public static class BallotMatching
 
             stored.Name = update.Name;
             if (update.Party.Length > 0) stored.Party = update.Party;
-            if (update.PhotoUrl.Length > 0) stored.PhotoUrl = update.PhotoUrl;
+            if (update.PhotoUrl.Length > 0)
+            {
+                stored.PhotoUrl = update.PhotoUrl;
+                stored.PhotoCredit = update.PhotoCredit;
+                stored.PhotoSourceUrl = update.PhotoSourceUrl;
+            }
             if (update.CampaignWebsite.Length > 0) stored.CampaignWebsite = update.CampaignWebsite;
             if (update.Bio.Length > 0) stored.Bio = update.Bio;
             current.Add(stored);

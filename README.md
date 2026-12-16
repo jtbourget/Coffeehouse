@@ -17,6 +17,7 @@ A civic engagement mobile/desktop app (**.NET MAUI**) paired with an **ASP.NET C
   - Save and update your registered address with place autocomplete; signed-in addresses are scoped per username in SQL Server (`UserAddress.Username`).
 - **Elections, Ballots & Voting List (`ElectionsPage`, `BallotPage`, `VotingListPage`)**
   - Works for addresses in all 50 states, DC and the territories: Geocodio finds the districts, the FEC supplies 2028 federal candidates, and Google Civic supplies state and local races and referendums once they are published (often a few weeks before Election Day; not every local race is included).
+  - Candidate photos are matched by FEC candidate ID in `Coffeehouse.Api/BallotData/CandidatePhotos.json`, with credits. Run `python DataSourcesScripts/update_congress_photos.py` after members of Congress change.
   - Statewide races and referendums known further ahead are listed, with sources, in `Coffeehouse.Api/BallotData/VerifiedBallots.json`. After editing it, run `python ExcelGen/update_ballot_sources.py` to update the source list in `US_Districts_Comprehensive.xlsx`.
   - Select favorite candidates per contest to build a personal voting list (requires sign-in; each account has its own list).
 - **Candidate Verification Workflow (`CandidateVerificationPage`, `CandidateProfilesController`)**

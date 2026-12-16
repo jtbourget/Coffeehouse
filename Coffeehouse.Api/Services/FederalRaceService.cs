@@ -162,6 +162,8 @@ public class FederalRaceService
             if (!string.IsNullOrEmpty(filing.PhotoUrl))
             {
                 candidate.PhotoUrl = filing.PhotoUrl;
+                candidate.PhotoCredit = filing.PhotoCredit;
+                candidate.PhotoSourceUrl = filing.PhotoSourceUrl;
             }
             current.Add(candidate);
         }

@@ -1,7 +1,7 @@
 """
 Records where the app's ballot data comes from in US_Districts_Comprehensive.xlsx.
 
-Rebuilds the "Ballot Data Sources" and "Verified Ballot Items" sheets and updates the source columns on the others.
+Rebuilds the "Ballot Data Sources", "Verified Ballot Items" and "Candidate Photos" sheets and updates the source columns on the others.
 Run it after editing Coffeehouse.Api/BallotData/VerifiedBallots.json or running build_full_districts_catalog.py:
 
     python ExcelGen/update_ballot_sources.py
@@ -17,6 +17,7 @@ from openpyxl.styles import Alignment
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 WORKBOOK = os.path.join(ROOT, "US_Districts_Comprehensive.xlsx")
+PHOTOS = os.path.join(ROOT, "Coffeehouse.Api", "BallotData", "CandidatePhotos.json")
 VERIFIED = os.path.join(ROOT, "Coffeehouse.Api", "BallotData", "VerifiedBallots.json")
 CHECKED = date(2026, 12, 15)
 
@@ -49,6 +50,12 @@ SOURCES = [
     ("Voter's districts", "All", "Geocodio API", "Connected",
      "Turns an address into congressional and state legislative districts.",
      "All states, DC and territories.", "https://www.geocod.io/docs/", CHECKED),
+    ("Photos of members of Congress", "Federal", "unitedstates/images (official portraits)", "Connected",
+     "Matched by FEC candidate ID. Refresh with DataSourcesScripts/update_congress_photos.py.",
+     "Current members with a portrait.", "https://github.com/unitedstates/images", CHECKED),
+    ("Photos of other candidates", "Federal", "Wikimedia Commons", "Connected",
+     "Freely licensed photos, each checked against the person's FEC filing and shown with a credit.",
+     "Only the people on the Candidate Photos sheet. Most new candidates have no free photo.", "https://commons.wikimedia.org/", CHECKED),
     ("Complete local races and referendums", "Local", "BallotReady (CivicEngine) API", "Not connected: paid",
      "Would fill in local races that Google does not list.",
      "Federal, state and local. Price must be confirmed with the company.", "https://organizations.ballotready.org/data-products", CHECKED),
@@ -101,6 +108,13 @@ def verified_rows():
                            item["sourceUrl"], date.fromisoformat(item["checkedOn"]))
 
 
+def photo_rows():
+    yield ("Candidate", "FEC Candidate ID", "Photo", "Credit and License", "Source", "Last Checked")
+    with open(PHOTOS, encoding="utf-8") as f:
+        for photo in json.load(f)["checked"]:
+            yield (photo["name"], ", ".join(photo["fecIds"]), photo["url"], photo["credit"], photo["sourceUrl"], CHECKED)
+
+
 def write_sheet(wb, title, rows, widths, position):
     """Creates a sheet that looks like the guide sheet."""
     guide = wb[GUIDE]
@@ -149,6 +163,7 @@ def main():
 
     write_sheet(wb, "Ballot Data Sources", SOURCES, (34, 16, 34, 22, 48, 48, 48, 15), 0)
     write_sheet(wb, "Verified Ballot Items", verified_rows(), (9, 42, 16, 13, 52, 28, 60, 15), 1)
+    write_sheet(wb, "Candidate Photos", photo_rows(), (28, 20, 48, 36, 70, 15), 2)
     for ws in wb:
         ws.sheet_view.tabSelected = ws.title == wb.worksheets[0].title
     wb.active = 0

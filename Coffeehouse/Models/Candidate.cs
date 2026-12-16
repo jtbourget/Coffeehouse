@@ -1,3 +1,5 @@
+using Coffeehouse.Services;
+
 namespace Coffeehouse.Models
 {
     /// <summary>
@@ -33,8 +35,20 @@ namespace Coffeehouse.Models
         {
             get;
             // Android throws when asked to load an image from a blank address.
-            set => field = string.IsNullOrWhiteSpace(value) ? null : value;
+            set => field = string.IsNullOrWhiteSpace(value) ? null : ApiSettings.ResolveUrl(value);
         }
+
+        /// <summary>
+        /// Photographer and license for the photo, or empty if none is needed.
+        /// </summary>
+        public string PhotoCredit { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Page the photo came from.
+        /// </summary>
+        public string PhotoSourceUrl { get; set; } = string.Empty;
+
+        public bool HasPhotoCredit => PhotoUrl != null && !string.IsNullOrWhiteSpace(PhotoCredit);
 
         /// <summary>
         /// Initials shown in place of a photo.

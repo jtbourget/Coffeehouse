@@ -124,6 +124,22 @@ public sealed class FederalRaceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Photos_AreStoredWithTheirCredit()
+    {
+        using var context = _database.CreateContext();
+        var handler = new StubHttpHandler(url => (HttpStatusCode.OK, url.Contains("office=P")
+            ? """{"results":[{"candidate_id":"P00013524","name":"JORGENSEN, JO DR.","party":"LIB"},{"candidate_id":"P99999999","name":"JORGENSEN, JO","party":"IND"}]}"""
+            : Results()));
+        await Service(context, handler).EnsureRacesAsync("WY", null);
+
+        var candidate = context.Candidates.Single(c => c.FecCandidateId == "P00013524");
+        Assert.Equal("/photos/jo-jorgensen.jpg", candidate.PhotoUrl);
+        Assert.Contains("Gage Skidmore", candidate.PhotoCredit);
+        Assert.StartsWith("https://commons.wikimedia.org/", candidate.PhotoSourceUrl);
+        Assert.Null(CandidatePhotos.Find("P99999999"));
+    }
+
+    [Fact]
     public async Task StartupCleanup_KeepsFecCandidates_WhoShareAMockName()
     {
         await EnsureAsync(Baker);

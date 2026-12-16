@@ -25,7 +25,7 @@ public sealed class CivicControllerTests : IDisposable
           "congressional_districts":[{"district_number":2,"ocd_id":"ocd-division/country:us/state:wi/cd:2"}]}}]}
         """);
     private readonly StubHttpHandler _fec = new(url => (HttpStatusCode.OK, url.Contains("office=H")
-        ? """{"results":[{"candidate_id":"H2WI02128","name":"POCAN, MARK","party":"DEM"}]}"""
+        ? """{"results":[{"candidate_id":"H2WI02124","name":"POCAN, MARK","party":"DEM"}]}"""
         : StubHttpHandler.EmptyResults));
 
     private StubHttpHandler _google = StubHttpHandler.Returning("""{"elections":[]}""");

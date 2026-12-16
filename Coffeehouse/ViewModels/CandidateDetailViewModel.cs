@@ -147,6 +147,9 @@ namespace Coffeehouse.ViewModels
         /// </summary>
         public ICommand OpenWebsiteCommand { get; }
 
+        /// <summary>Opens the page the candidate's photo came from.</summary>
+        public ICommand OpenPhotoSourceCommand { get; }
+
         /// <summary>
         /// Gets the command used to play a campaign video.
         /// </summary>
@@ -172,6 +175,7 @@ namespace Coffeehouse.ViewModels
             _logger = logger;
             ToggleFavoriteCommand = new Command(async () => await ToggleFavoriteAsync());
             OpenWebsiteCommand = new Command(async () => await OpenWebsiteAsync());
+            OpenPhotoSourceCommand = new Command(async () => await OpenPhotoSourceAsync());
             PlayVideoCommand = new Command<Video>(async (v) => await PlayVideoAsync(v));
             ClaimProfileCommand = new Command(async () => await ClaimOrVerifyProfileAsync());
         }
@@ -304,6 +308,19 @@ namespace Coffeehouse.ViewModels
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to toggle favorite for candidate ID {CandidateId}.", CurrentCandidate.Id);
+            }
+        }
+
+        private async Task OpenPhotoSourceAsync()
+        {
+            if (string.IsNullOrEmpty(CurrentCandidate?.PhotoSourceUrl)) return;
+            try
+            {
+                await Launcher.Default.OpenAsync(new Uri(CurrentCandidate.PhotoSourceUrl));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to open the photo source for candidate {Id}.", CurrentCandidate.Id);
             }
         }
 

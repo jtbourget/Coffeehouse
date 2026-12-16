@@ -13,7 +13,8 @@ public static class VerifiedBallotSeeder
 {
     private record VerifiedElection(string State, string Name, DateTime Date, List<VerifiedContest>? Contests, List<VerifiedReferendum>? Referendums);
     private record VerifiedContest(string Office, List<VerifiedCandidate>? Candidates);
-    private record VerifiedCandidate(string Name, string? Party, string? Bio, string? Website);
+    private record VerifiedCandidate(string Name, string? Party, string? Bio, string? Website,
+        string? PhotoUrl, string? PhotoCredit, string? PhotoSourceUrl);
     private record VerifiedReferendum(string Title, string Description, string SourceUrl);
 
     /// <summary>
@@ -58,7 +59,16 @@ public static class VerifiedBallotSeeder
                     OcdId = StateHelper.DivisionId(entry.State),
                     Source = BallotSources.Verified,
                     Candidates = (item.Candidates ?? new())
-                        .Select(c => new Candidate { Name = c.Name, Party = c.Party ?? "", Bio = c.Bio ?? "", CampaignWebsite = c.Website ?? "" })
+                        .Select(c => new Candidate
+                        {
+                            Name = c.Name,
+                            Party = c.Party ?? "",
+                            Bio = c.Bio ?? "",
+                            CampaignWebsite = c.Website ?? "",
+                            PhotoUrl = c.PhotoUrl ?? "",
+                            PhotoCredit = c.PhotoCredit ?? "",
+                            PhotoSourceUrl = c.PhotoSourceUrl ?? ""
+                        })
                         .ToList()
                 };
 
