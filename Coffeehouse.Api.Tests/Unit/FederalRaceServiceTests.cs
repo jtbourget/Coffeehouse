@@ -103,6 +103,42 @@ public sealed class FederalRaceServiceTests : IDisposable
         Assert.DoesNotContain(handler.Urls, url => url.Contains("office=S") && url.Contains("election_year=2026"));
     }
 
+    [Theory]
+    [InlineData("WY", "state:wy", "Representative in Congress (At-Large)", true)]
+    [InlineData("DC", "district:dc", "Delegate to the U.S. House of Representatives", true)]
+    [InlineData("PR", "territory:pr", "Resident Commissioner of Puerto Rico", false)]
+    [InlineData("GU", "territory:gu", "Delegate to the U.S. House of Representatives", false)]
+    public async Task AtLargeDistricts_GetTheirHouseCandidates(string state, string division, string office, bool votesForPresident)
+    {
+        using var context = _database.CreateContext();
+        var handler = new StubHttpHandler(url =>
+            (HttpStatusCode.OK, url.Contains("office=H") && url.Contains("district=00") ? Results(Jones) : Results()));
+        for (var i = 0; i < 2; i++)
+        {
+            await Service(context, handler).EnsureRacesAsync(state, $"ocd-division/country:us/{division}/cd:at-large");
+        }
+
+        Assert.Single(context.Elections);
+        Assert.Equal(office, Assert.Single(context.Candidates.Include(c => c.Contest)).Contest!.OfficeName);
+        Assert.Equal(votesForPresident, context.Contests.Any(c => c.OfficeName == FederalRaceService.President));
+    }
+
+    [Fact]
+    public async Task Photos_AreStoredWithTheirCredit()
+    {
+        using var context = _database.CreateContext();
+        var handler = new StubHttpHandler(url => (HttpStatusCode.OK, url.Contains("office=P")
+            ? """{"results":[{"candidate_id":"P00013524","name":"JORGENSEN, JO DR.","party":"LIB"},{"candidate_id":"P99999999","name":"JORGENSEN, JO","party":"IND"}]}"""
+            : Results()));
+        await Service(context, handler).EnsureRacesAsync("WY", null);
+
+        var candidate = context.Candidates.Single(c => c.FecCandidateId == "P00013524");
+        Assert.Equal("/photos/jo-jorgensen.jpg", candidate.PhotoUrl);
+        Assert.Contains("Gage Skidmore", candidate.PhotoCredit);
+        Assert.StartsWith("https://commons.wikimedia.org/", candidate.PhotoSourceUrl);
+        Assert.Null(CandidatePhotos.Find("P99999999"));
+    }
+
     [Fact]
     public async Task StartupCleanup_KeepsFecCandidates_WhoShareAMockName()
     {

@@ -8,6 +8,7 @@ using Coffeehouse.Api.Models;
 using Coffeehouse.Api.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Coffeehouse.Api.Tests.Unit;
@@ -24,8 +25,10 @@ public sealed class CivicControllerTests : IDisposable
           "congressional_districts":[{"district_number":2,"ocd_id":"ocd-division/country:us/state:wi/cd:2"}]}}]}
         """);
     private readonly StubHttpHandler _fec = new(url => (HttpStatusCode.OK, url.Contains("office=H")
-        ? """{"results":[{"candidate_id":"H2WI02128","name":"POCAN, MARK","party":"DEM"}]}"""
+        ? """{"results":[{"candidate_id":"H2WI02124","name":"POCAN, MARK","party":"DEM"}]}"""
         : StubHttpHandler.EmptyResults));
+
+    private StubHttpHandler _google = StubHttpHandler.Returning("""{"elections":[]}""");
 
     public CivicControllerTests()
     {
@@ -162,6 +165,24 @@ public sealed class CivicControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task PublishedLocalRaces_AreShownOnlyToVotersWhoHaveThem()
+    {
+        var day = DateTime.Today.AddDays(20).ToString("yyyy-MM-dd");
+        _google = new StubHttpHandler(url => (HttpStatusCode.OK, !url.Contains("voterinfo")
+            ? $$"""{"elections":[{"id":"9","name":"Wisconsin Local Election","electionDay":"{{day}}","ocdDivisionId":"ocd-division/country:us/state:wi"}]}"""
+            : url.Contains("Madison")
+                ? """{"contests":[{"type":"General","office":"Mayor","district":{"name":"Madison","scope":"citywide","id":"1"},"candidates":[{"name":"Ann Jones"}]},{"type":"Referendum","referendumTitle":"School Bonds","district":{"name":"Madison Schools","scope":"schoolBoard","id":"2"}}]}"""
+                : "{}"));
+
+        var madison = (await GetElectionsAsync(deviceAddress: DeviceHeader("Madison", "WI"))).Single(e => e.Name == "Wisconsin Local Election");
+        Assert.Equal("Ann Jones", Assert.Single(Assert.Single(madison.Contests).Candidates).Name);
+        Assert.Equal("School Bonds", Assert.Single(madison.Referendums).Title);
+
+        var racine = await GetElectionsAsync(deviceAddress: DeviceHeader("Racine", "WI"));
+        Assert.DoesNotContain(racine, e => e.Name == "Wisconsin Local Election");
+    }
+
+    [Fact]
     public async Task PastElections_AreOnlyReturnedOnRequest()
     {
         AddElection("Old Election", 2020, Wisconsin);
@@ -179,7 +200,8 @@ public sealed class CivicControllerTests : IDisposable
             ? new ClaimsIdentity()
             : new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, username) }, "Test");
         var controller = new CivicController(
-            _context, BallotServices.Geocodio(_geocodio), _federalRaces, NullLogger<CivicController>.Instance)
+            _context, BallotServices.Geocodio(_geocodio), _federalRaces,
+            new GoogleBallotService(_context, BallotServices.Google(_google), new MemoryCache(new MemoryCacheOptions())), NullLogger<CivicController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };

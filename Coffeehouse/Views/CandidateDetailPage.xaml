@@ -37,6 +37,17 @@
                     </Grid>
                 </Border>
 
+                <Label Text="{Binding CurrentCandidate.PhotoCredit, StringFormat='Photo: {0}'}"
+                       IsVisible="{Binding CurrentCandidate.HasPhotoCredit, FallbackValue=False}"
+                       FontSize="11"
+                       TextColor="Gray"
+                       TextDecorations="Underline"
+                       HorizontalTextAlignment="Center">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenPhotoSourceCommand}" />
+                    </Label.GestureRecognizers>
+                </Label>
+
                 <!-- Candidate Name + Inline Verified Check -->
                 <HorizontalStackLayout Spacing="6" HorizontalOptions="Center" VerticalOptions="Center">
                     <Label Text="{Binding CurrentCandidate.Name}"

@@ -6,7 +6,7 @@ namespace Coffeehouse.Api.Tests.Unit;
 public class FecCandidateServiceTests
 {
     private const string Pocan = """
-        {"results":[{"candidate_id":"H2WI02128","name":"POCAN, MARK","party":"DEM","incumbent_challenge":"I"}]}
+        {"results":[{"candidate_id":"H2WI02124","name":"POCAN, MARK","party":"DEM","incumbent_challenge":"I"}]}
         """;
 
     [Fact]
@@ -22,6 +22,7 @@ public class FecCandidateServiceTests
         Assert.Equal("Democratic", candidate.Party);
         Assert.True(candidate.IsIncumbent);
         Assert.Contains("P000607", candidate.PhotoUrl);
+        Assert.NotEmpty(candidate.PhotoCredit);
         var url = Assert.Single(handler.Urls);
         Assert.Contains("state=WI&district=02", url);
     }

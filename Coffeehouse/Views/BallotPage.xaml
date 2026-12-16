@@ -146,6 +146,18 @@
                                            TextColor="{AppThemeBinding Light=#4A4A4A, Dark=#CCCCCC}"
                                            LineHeight="1.25" />
 
+                                    <Label Text="Read the official measure"
+                                           IsVisible="{Binding HasSource}"
+                                           FontSize="13.5"
+                                           TextDecorations="Underline"
+                                           Padding="0,6"
+                                           TextColor="{StaticResource Primary}">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding BindingContext.OpenSourceCommand, Source={x:Reference ThisBallotPage}}"
+                                                                  CommandParameter="{Binding .}" />
+                                        </Label.GestureRecognizers>
+                                    </Label>
+
                                     <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#EBEBEB, Dark=#333333}" Margin="0,2,0,2" />
 
                                     <!-- Vote Action Buttons -->

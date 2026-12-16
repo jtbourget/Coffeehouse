@@ -37,7 +37,7 @@ public class GeocodioService
         var stateCode = ExtractStateFromAddress(address);
         if (!string.IsNullOrEmpty(stateCode))
         {
-            ocdIds.Add($"ocd-division/country:us/state:{stateCode.ToLowerInvariant()}");
+            ocdIds.Add(StateHelper.DivisionId(stateCode));
         }
 
         if (string.IsNullOrEmpty(_apiKey))
@@ -79,7 +79,7 @@ public class GeocodioService
                     if (!string.IsNullOrWhiteSpace(geoState))
                     {
                         stateCode = geoState.Trim().ToLowerInvariant();
-                        ocdIds.Add($"ocd-division/country:us/state:{stateCode}");
+                        ocdIds.Add(StateHelper.DivisionId(stateCode));
                     }
 
                     var fields = result.Fields;
@@ -96,7 +96,7 @@ public class GeocodioService
                                 }
                                 else if (!string.IsNullOrEmpty(stateCode))
                                 {
-                                    ocdIds.Add($"ocd-division/country:us/state:{stateCode}/cd:{cd.DistrictNumber}");
+                                    ocdIds.Add($"{StateHelper.DivisionId(stateCode)}/cd:{cd.DistrictNumber}");
                                 }
                             }
                         }
@@ -114,7 +114,7 @@ public class GeocodioService
                                     }
                                     else if (!string.IsNullOrEmpty(stateCode))
                                     {
-                                        ocdIds.Add($"ocd-division/country:us/state:{stateCode}/sldl:{house.DistrictNumber}");
+                                        ocdIds.Add($"{StateHelper.DivisionId(stateCode)}/sldl:{house.DistrictNumber}");
                                     }
                                 }
                             }
@@ -128,7 +128,7 @@ public class GeocodioService
                                     }
                                     else if (!string.IsNullOrEmpty(stateCode))
                                     {
-                                        ocdIds.Add($"ocd-division/country:us/state:{stateCode}/sldu:{senate.DistrictNumber}");
+                                        ocdIds.Add($"{StateHelper.DivisionId(stateCode)}/sldu:{senate.DistrictNumber}");
                                     }
                                 }
                             }
@@ -184,7 +184,7 @@ public class GeocodioService
             "AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS",
             "KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY",
             "NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV",
-            "WI","WY","DC","PR"
+            "WI","WY","DC","PR","GU","VI","AS","MP"
         };
 
         // The state follows the street and city, so scan from the end.

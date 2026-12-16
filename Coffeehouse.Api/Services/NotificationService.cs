@@ -51,6 +51,8 @@ public class NotificationService : INotificationService
         var allElections = (await _electionRepository.GetAllAsync()).ToList();
         var upcomingElections = allElections
             .Where(e => e.ElectionDate.Date >= todayUtc)
+            // The voter's city and county aren't known here, so skip elections held by only part of a state.
+            .Where(e => StateHelper.FromOcdId(e.OcdId) is not { } code || e.OcdId == StateHelper.DivisionId(code))
             .OrderBy(e => e.ElectionDate)
             .ToList();
 
@@ -121,15 +123,17 @@ public class NotificationService : INotificationService
             foreach (var contest in election.Contests)
             {
                 if (contest.Candidates == null) continue;
-                // The voter's congressional district isn't known here, so only alert on House candidates they picked.
-                var isHouseRace = contest.OcdId?.Contains("/cd:", StringComparison.OrdinalIgnoreCase) == true;
+                // The voter's districts aren't known here, so for races that aren't statewide only alert on candidates they picked.
+                var isLocalRace = !string.IsNullOrEmpty(contest.OcdId)
+                    && contest.OcdId != "ocd-division/country:us"
+                    && (StateHelper.FromOcdId(contest.OcdId) is not { } contestState || contest.OcdId != StateHelper.DivisionId(contestState));
                 foreach (var cand in contest.Candidates)
                 {
                     if (string.IsNullOrWhiteSpace(cand.Name)) continue;
                     if (!verifiedByName.TryGetValue(cand.Name.Trim(), out var profile)) continue;
 
                     var isFavorited = favoriteCandidateIds.Contains(cand.Id);
-                    if (isHouseRace && !isFavorited) continue;
+                    if (isLocalRace && !isFavorited) continue;
                     if (!notifiedVerifiedProfileIds.Add(profile.Id)) continue;
 
                     var id = $"ballot-verified-{profile.Id}";

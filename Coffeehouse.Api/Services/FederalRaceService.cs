@@ -13,6 +13,10 @@ public class FederalRaceService
     private const string Country = "ocd-division/country:us";
     private const string Cycle = "2028";
     private const int MaxPresidentialCandidates = 15;
+    private static readonly DateTime GeneralElectionDay = new(2028, 11, 7);
+
+    /// <summary>Office name used for the presidential race.</summary>
+    public const string President = "President of the United States";
 
     // States electing a Class III senator in 2028 (source: unitedstates/congress-legislators).
     // Add a state here if a vacancy puts another seat on the 2028 ballot.
@@ -21,9 +25,6 @@ public class FederalRaceService
         "AK", "AL", "AR", "AZ", "CA", "CO", "CT", "FL", "GA", "HI", "IA", "ID", "IL", "IN", "KS", "KY", "LA",
         "MD", "MO", "NC", "ND", "NH", "NV", "NY", "OH", "OK", "OR", "PA", "SC", "SD", "UT", "VT", "WA", "WI"
     };
-
-    // Ballot requests often arrive together; one at a time keeps them from inserting the same race twice.
-    private static readonly SemaphoreSlim Gate = new(1, 1);
 
     private readonly AppDbContext _context;
     private readonly FecCandidateService _fecService;
@@ -38,7 +39,7 @@ public class FederalRaceService
 
     /// <summary>
     /// Creates or refreshes the federal races for a state and, when known, a congressional district.
-    /// If the state has no upcoming election, a 2028 general election is created to hold them.
+    /// The state's 2028 general election is created if it isn't stored yet.
     /// </summary>
     /// <param name="state">Two-letter state code.</param>
     /// <param name="districtOcdId">OCD ID of the congressional district, or null if unknown.</param>
@@ -53,73 +54,87 @@ public class FederalRaceService
         }
 
         // Call the FEC before taking the gate so a slow response doesn't hold up other ballots.
-        var races = new List<(string Office, string OcdId, List<CandidateInfo> Candidates)>
+        var races = new List<(string Office, string OcdId, List<CandidateInfo> Candidates)>();
+        if (!StateHelper.Territories.Contains(state))
         {
-            ("President of the United States", Country,
-                (await _fecService.GetPresidentialCandidatesAsync(Cycle)).Take(MaxPresidentialCandidates).ToList())
-        };
+            races.Add((President, Country,
+                (await _fecService.GetPresidentialCandidatesAsync(Cycle)).Take(MaxPresidentialCandidates).ToList()));
+        }
 
         if (SenateStates.Contains(state))
         {
-            races.Add(($"U.S. Senator ({state})", $"{Country}/state:{state.ToLowerInvariant()}",
+            races.Add((SenateOffice(state), StateHelper.DivisionId(state),
                 await _fecService.GetSenateCandidatesAsync(state, Cycle)));
         }
 
         if (!string.IsNullOrEmpty(districtOcdId))
         {
             var district = districtOcdId[(districtOcdId.LastIndexOf(':') + 1)..];
-            races.Add(($"Representative in Congress District {district}", districtOcdId,
-                await _fecService.GetHouseCandidatesAsync(state, district, Cycle)));
+            // The FEC files single-district states, DC and the territories under district 00.
+            var fecDistrict = int.TryParse(district, out _) ? district : "00";
+            races.Add((HouseOffice(state, district), districtOcdId,
+                await _fecService.GetHouseCandidatesAsync(state, fecDistrict, Cycle)));
         }
 
-        await Gate.WaitAsync();
+        await BallotMatching.WriteGate.WaitAsync();
         try
         {
-            var today = DateTime.Today;
-            var elections = (await _context.Elections
+            var division = StateHelper.DivisionId(state);
+            var election = (await _context.Elections
                     .Include(e => e.Contests)
                         .ThenInclude(c => c.Candidates)
-                    .Where(e => e.ElectionDate >= today)
+                    .Where(e => e.ElectionDate == GeneralElectionDay && (e.OcdId == null || e.OcdId == division))
+                    .OrderBy(e => e.Id)
                     .ToListAsync())
-                .Where(e => string.Equals(StateHelper.GetElectionState(e), state, StringComparison.OrdinalIgnoreCase))
-                .ToList();
+                .FirstOrDefault(e => string.Equals(StateHelper.GetElectionState(e), state, StringComparison.OrdinalIgnoreCase));
 
-            if (elections.Count == 0)
+            if (election == null)
             {
                 // Shared by every voter in the state, so it must not contain anyone's address.
-                var election = new Election
+                election = new Election
                 {
                     Name = $"{Cycle} {stateName} General Election",
-                    ElectionDate = new DateTime(2028, 11, 7)
+                    ElectionDate = GeneralElectionDay,
+                    OcdId = division
                 };
                 _context.Elections.Add(election);
-                elections.Add(election);
             }
 
-            foreach (var election in elections.Where(e => e.ElectionDate.Year == 2028))
+            foreach (var (office, ocdId, candidates) in races)
             {
-                foreach (var (office, ocdId, candidates) in races)
+                var contest = election.Contests.FirstOrDefault(c =>
+                    string.Equals(c.OcdId, ocdId, StringComparison.OrdinalIgnoreCase) &&
+                    (ocdId.Contains("/cd:") || string.Equals(c.OfficeName, office, StringComparison.OrdinalIgnoreCase)));
+                if (contest == null)
                 {
-                    var contest = election.Contests.FirstOrDefault(c =>
-                        string.Equals(c.OcdId, ocdId, StringComparison.OrdinalIgnoreCase) &&
-                        string.Equals(c.OfficeName, office, StringComparison.OrdinalIgnoreCase));
-                    if (contest == null)
-                    {
-                        contest = new Contest { OfficeName = office, OcdId = ocdId };
-                        election.Contests.Add(contest);
-                    }
-
-                    await SyncCandidatesAsync(contest, candidates);
+                    contest = new Contest { OcdId = ocdId };
+                    election.Contests.Add(contest);
                 }
+                contest.OfficeName = office;
+
+                // Once election officials publish the ballot, it replaces the list of everyone who filed.
+                if (contest.Source == BallotSources.Google) continue;
+
+                await SyncCandidatesAsync(contest, candidates);
             }
 
             await _context.SaveChangesAsync();
         }
         finally
         {
-            Gate.Release();
+            BallotMatching.WriteGate.Release();
         }
     }
+
+    /// <summary>Office name used for a state's U.S. Senate race.</summary>
+    public static string SenateOffice(string state) => $"U.S. Senator ({state.ToUpperInvariant()})";
+
+    /// <summary>Office name used for a U.S. House race.</summary>
+    public static string HouseOffice(string state, string district) =>
+        int.TryParse(district, out _) ? $"Representative in Congress District {district}"
+        : state == "PR" ? "Resident Commissioner of Puerto Rico"
+        : state == "DC" || StateHelper.Territories.Contains(state) ? "Delegate to the U.S. House of Representatives"
+        : "Representative in Congress (At-Large)";
 
     private async Task SyncCandidatesAsync(Contest contest, List<CandidateInfo> filings)
     {
@@ -147,6 +162,8 @@ public class FederalRaceService
             if (!string.IsNullOrEmpty(filing.PhotoUrl))
             {
                 candidate.PhotoUrl = filing.PhotoUrl;
+                candidate.PhotoCredit = filing.PhotoCredit;
+                candidate.PhotoSourceUrl = filing.PhotoSourceUrl;
             }
             current.Add(candidate);
         }

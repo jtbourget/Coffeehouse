@@ -19,7 +19,7 @@ Coffeehouse.slnx
 │   ├── Authentication/          # DemoUserStore, JwtTokenService, LoginRateLimiter
 │   ├── Configuration/           # AuthenticationOptions, DataSourceOptions
 │   ├── Controllers/             # REST endpoints (Auth, VoterProfile, Address, Civic, CandidateProfiles, Favorites)
-│   ├── Data/                    # AppDbContext, EF Migrations, SeedData, State Seeders, JsonStoreState
+│   ├── Data/                    # AppDbContext, EF Migrations, SeedData, VerifiedBallotSeeder, JsonStoreState
 │   ├── DTOs/                    # Request/Response payloads with DataAnnotations validation
 │   ├── Infrastructure/          # GlobalExceptionHandler (RFC 7807 ProblemDetails)
 │   ├── Models/                  # EF Core & domain entities
@@ -63,7 +63,7 @@ flowchart LR
         SQL["SQL Server 2022 (Docker 127.0.0.1:14333)"]
         JSON["Local JSON Stores (CandidateProfiles / RegisteredUsers / NotificationReads)"]
         VideoDisk["wwwroot/videos/*.mp4"]
-        ExtApis["Geocodio + FEC APIs"]
+        ExtApis["Geocodio + FEC + Google Civic APIs"]
     end
 
     Views --> VMs --> ApiClients --> Handlers
@@ -157,6 +157,8 @@ sequenceDiagram
 - Address lookups are logged without the address, city, state or Google place ID.
 - Ballot lookup (`/api/civic/elections`) uses the caller's saved address, then the address sent by the device. It never uses another person's address.
 - Ballot lookup also stores the state's 2028 federal races and FEC candidates (`FederalRaceService`), so they have permanent IDs and can be favorited. The presidential race lists the 15 candidates who have raised the most money, and a Senate race is added only in the 34 states with a seat up in 2028. Only 2028 filings are used, so a race can have no candidates yet. Candidates who drop out of the FEC results are removed unless someone has picked them.
+- State and local races and referendums come from Google Civic (`GoogleBallotService`) once they are published for the voter's address. Google's list replaces the FEC filers and hand-checked entries for the same race. The address is sent to Google for the lookup but is never stored or logged. Answers are cached for 30 minutes under a hash of the address.
+- `VerifiedBallotSeeder` loads `BallotData/VerifiedBallots.json` at startup. Hand-entered races and referendums that are not in that file are removed, along with any picks for them.
 - Favorites (`FavoriteCandidate`) are scoped by `Username`, with one pick per user per contest. Saving or removing a pick requires sign-in; anonymous callers get an empty list from `GET /api/elections/{id}/favorites`.
 
 ---
@@ -210,6 +212,8 @@ sequenceDiagram
   - `SqlFavoritesRepositoryTests` — Per-user voting list isolation against SQLite, including the unique index
   - `CivicControllerTests` — Address privacy, state/district filtering, and FEC/profile merging, with stubbed external APIs
   - `FederalRaceServiceTests` — Stored federal races, candidate refresh and removal, concurrent requests, and startup cleanup
+  - `GoogleBallotServiceTests` — Local races and referendums, address privacy, refreshes, retries, and merging with FEC races
+  - `VerifiedBallotSeederTests` — Cleanup of unlisted entries, repeat runs, and a source for every entry
   - `GeocodioServiceTests` / `FecCandidateServiceTests` — State parsing, district resolution, API failure fallback, candidate mapping, and caching
   - `JsonStoreStateTests` — File-locked JSON CRUD, verification transitions, video attachment
   - `DevelopmentBootstrapTests` — `.env` parsing, SA password complexity, Docker SQL connection string formatting

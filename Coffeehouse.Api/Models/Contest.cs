@@ -36,6 +36,13 @@ namespace Coffeehouse.Api.Models
         public string OcdId { get; set; } = string.Empty;
 
         /// <summary>
+        /// Where the data came from (see <see cref="BallotSources"/>). Null for federal races from the FEC.
+        /// </summary>
+        [JsonIgnore]
+        [MaxLength(20)]
+        public string? Source { get; set; }
+
+        /// <summary>
         /// Navigation property — the parent election this contest belongs to.
         /// JsonIgnore prevents circular reference during serialization.
         /// </summary>

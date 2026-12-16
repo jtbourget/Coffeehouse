@@ -143,6 +143,7 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddScoped<INotificationService, NotificationService>();
 
     services.AddScoped<FederalRaceService>();
+    services.AddScoped<GoogleBallotService>();
 
     // Mappers registered as Scoped
     services.AddScoped<IAddressMapper, AddressMapper>();
@@ -159,6 +160,7 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddHttpClient<Coffeehouse.Api.Services.GooglePlacesService>().RemoveAllLoggers();
     services.AddHttpClient<Coffeehouse.Api.Services.GeocodioService>();
     services.AddHttpClient<Coffeehouse.Api.Services.FecCandidateService>();
+    services.AddHttpClient<Coffeehouse.Api.Services.GoogleCivicService>(client => client.Timeout = TimeSpan.FromSeconds(15));
 
     // --- Authentication and Authorization ---
     if (authenticationOptions.Enabled)

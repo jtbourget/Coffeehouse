@@ -27,6 +27,19 @@ namespace Coffeehouse.Api.Models
         [MaxLength(200)]
         public string OcdId { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Link to the official text or the source of this measure.
+        /// </summary>
+        [MaxLength(500)]
+        public string SourceUrl { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Where the data came from (see <see cref="BallotSources"/>).
+        /// </summary>
+        [JsonIgnore]
+        [MaxLength(20)]
+        public string? Source { get; set; }
+
         [JsonIgnore]
         [ForeignKey(nameof(ElectionId))]
         public Election? Election { get; set; }

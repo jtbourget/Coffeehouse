@@ -16,6 +16,7 @@ namespace Coffeehouse.Models
         public string Title => Referendum.Title;
         public string Description => Referendum.Description;
         public string OcdId => Referendum.OcdId;
+        public bool HasSource => !string.IsNullOrWhiteSpace(Referendum.SourceUrl);
 
         private string? _selectedStance;
         /// <summary>

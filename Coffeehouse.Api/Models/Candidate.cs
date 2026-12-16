@@ -41,6 +41,18 @@ namespace Coffeehouse.Api.Models
         public string PhotoUrl { get; set; } = string.Empty;
 
         /// <summary>
+        /// Photographer and license for the photo, shown with it. Empty if none is needed.
+        /// </summary>
+        [MaxLength(300)]
+        public string PhotoCredit { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Page the photo came from.
+        /// </summary>
+        [MaxLength(500)]
+        public string PhotoSourceUrl { get; set; } = string.Empty;
+
+        /// <summary>
         /// URL to the candidate's campaign website.
         /// </summary>
         [MaxLength(500)]

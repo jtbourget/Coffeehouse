@@ -1,98 +1,82 @@
+using System.Net;
 using System.Text.Json;
 using Coffeehouse.Api.Models;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Coffeehouse.Api.Services;
 
 /// <summary>
-/// Service for interacting with the Google Civic Information API to look up Open Civic Data identifiers for addresses.
+/// Reads upcoming elections and voters' ballots from the Google Civic Information API. Google receives ballots from
+/// election officials through the Voting Information Project, usually a few weeks before Election Day.
 /// </summary>
 public class GoogleCivicService
 {
+    private const string BaseUrl = "https://www.googleapis.com/civicinfo/v2";
+    private const string ElectionsCacheKey = "google_civic_elections";
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     private readonly HttpClient _httpClient;
+    private readonly IMemoryCache _cache;
     private readonly string _apiKey;
     private readonly ILogger<GoogleCivicService> _logger;
 
-    public GoogleCivicService(HttpClient httpClient, IConfiguration configuration, ILogger<GoogleCivicService> logger)
+    public GoogleCivicService(HttpClient httpClient, IMemoryCache cache, IConfiguration configuration, ILogger<GoogleCivicService> logger)
     {
         _httpClient = httpClient;
-        _logger = logger;
+        _cache = cache;
         _apiKey = configuration["GoogleCivicApiKey"] ?? string.Empty;
+        _logger = logger;
     }
 
-    public async Task<List<string>> GetOcdIdsForAddressAsync(string address)
+    /// <summary>Returns the real elections Google lists, or null if the list could not be read.</summary>
+    public async Task<List<GoogleElection>?> GetElectionsAsync()
     {
-        // Add statewide OCD-ID by default
-        var ocdIds = new List<string> { "ocd-division/country:us/state:wi" };
+        if (string.IsNullOrEmpty(_apiKey)) return null;
+        if (_cache.TryGetValue(ElectionsCacheKey, out List<GoogleElection>? cached) && cached != null) return cached;
 
-        if (string.IsNullOrEmpty(_apiKey))
+        var (status, data) = await GetAsync<GoogleElectionsResponse>($"{BaseUrl}/elections?key={Uri.EscapeDataString(_apiKey)}");
+        if (status != HttpStatusCode.OK || data == null) return null;
+
+        // Google also lists made-up elections for testing.
+        var elections = (data.Elections ?? new())
+            .Where(e => e.VoterInfoStatus != "v2Test" && e.Name?.Contains("Test Election", StringComparison.OrdinalIgnoreCase) != true)
+            .ToList();
+        _cache.Set(ElectionsCacheKey, elections, TimeSpan.FromHours(1));
+        return elections;
+    }
+
+    /// <summary>Returns the contests on an address's ballot (empty if it has none), or null if the request should be retried.</summary>
+    public async Task<List<GoogleContest>?> GetContestsAsync(string electionId, string address)
+    {
+        var (status, data) = await GetAsync<GoogleVoterInfoResponse>(
+            $"{BaseUrl}/voterinfo?electionId={Uri.EscapeDataString(electionId)}&address={Uri.EscapeDataString(address)}&key={Uri.EscapeDataString(_apiKey)}");
+
+        return status switch
         {
-            _logger.LogInformation("No GoogleCivicApiKey configured. Using mock fallback.");
-        }
-        else
+            HttpStatusCode.OK => data?.Contests ?? new(),
+            // The address isn't part of this election, or no ballot has been published for it.
+            HttpStatusCode.BadRequest or HttpStatusCode.NotFound => new(),
+            _ => null
+        };
+    }
+
+    private async Task<(HttpStatusCode? Status, T? Data)> GetAsync<T>(string url) where T : class
+    {
+        try
         {
-            var encodedAddress = Uri.EscapeDataString(address);
-            var url = $"https://www.googleapis.com/civicinfo/v2/representatives?address={encodedAddress}&key={_apiKey}";
-            
-            try
+            using var response = await _httpClient.GetAsync(url);
+            if (!response.IsSuccessStatusCode)
             {
-                var request = new HttpRequestMessage(HttpMethod.Get, url);
-                var response = await _httpClient.SendAsync(request);
-                
-                if (response.IsSuccessStatusCode)
-                {
-                    var content = await response.Content.ReadAsStringAsync();
-                    var civicData = JsonSerializer.Deserialize<GoogleCivicInfoResponse>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                    
-                    if (civicData?.Divisions != null)
-                    {
-                        ocdIds.AddRange(civicData.Divisions.Keys);
-                        _logger.LogInformation("Google Civic API resolved {Count} OCD IDs.", ocdIds.Count);
-                        return ocdIds.Distinct().ToList();
-                    }
-                }
-                else
-                {
-                    _logger.LogWarning("Google Civic API returned status code {StatusCode}", response.StatusCode);
-                }
+                _logger.LogWarning("Google Civic API returned status code {StatusCode}.", response.StatusCode);
+                return (response.StatusCode, null);
             }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Exception querying Google Civic API. Falling back to mock districts.");
-            }
+            return (response.StatusCode, JsonSerializer.Deserialize<T>(await response.Content.ReadAsStringAsync(), JsonOptions));
         }
-
-        // MOCK FALLBACK:
-        // Google discontinued the representatives endpoint in early 2025.
-        // As a fallback for this demo, we will assign districts based on the city/zip.
-        var addressLower = address.ToLower();
-        
-        if (addressLower.Contains("madison") || addressLower.Contains("537"))
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
         {
-            ocdIds.Add("ocd-division/country:us/state:wi/cd:2");
-            ocdIds.Add("ocd-division/country:us/state:wi/sldu:26");
-            ocdIds.Add("ocd-division/country:us/state:wi/sldl:77");
+            _logger.LogWarning(ex, "Could not read from the Google Civic API.");
+            return (null, null);
         }
-        else if (addressLower.Contains("milwaukee") || addressLower.Contains("532"))
-        {
-            ocdIds.Add("ocd-division/country:us/state:wi/cd:4");
-            ocdIds.Add("ocd-division/country:us/state:wi/sldu:4");
-            ocdIds.Add("ocd-division/country:us/state:wi/sldl:10");
-        }
-        else if (addressLower.Contains("green bay") || addressLower.Contains("543"))
-        {
-            ocdIds.Add("ocd-division/country:us/state:wi/cd:8");
-            ocdIds.Add("ocd-division/country:us/state:wi/sldu:30");
-            ocdIds.Add("ocd-division/country:us/state:wi/sldl:90");
-        }
-        else
-        {
-            // Generic fallback districts
-            ocdIds.Add("ocd-division/country:us/state:wi/cd:1");
-            ocdIds.Add("ocd-division/country:us/state:wi/sldu:11");
-            ocdIds.Add("ocd-division/country:us/state:wi/sldl:31");
-        }
-
-        return ocdIds.Distinct().ToList();
     }
 }

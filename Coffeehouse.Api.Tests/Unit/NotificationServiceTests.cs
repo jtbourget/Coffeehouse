@@ -161,6 +161,22 @@ public class NotificationServiceTests
         Assert.True(afterRead.Notifications[0].IsRead);
     }
 
+    [Fact]
+    public async Task ElectionsHeldByPartOfAState_DoNotAlertTheWholeState()
+    {
+        var now = new DateTime(2027, 1, 5, 0, 0, 0, DateTimeKind.Utc);
+        _electionRepoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Election>
+        {
+            new() { Id = 1, Name = "Chicago Election", ElectionDate = new DateTime(2027, 2, 23), OcdId = "ocd-division/country:us/state:il/place:chicago" },
+            new() { Id = 2, Name = "Illinois Election", ElectionDate = new DateTime(2027, 4, 6), OcdId = "ocd-division/country:us/state:il" }
+        });
+        _profileRepoMock.Setup(r => r.GetAllProfilesAsync(null)).ReturnsAsync(new List<CandidateProfile>());
+
+        var feed = await _service.GetNotificationsAsync(null, now);
+
+        Assert.Equal(2, Assert.Single(feed.Notifications).ElectionId);
+    }
+
     [Theory]
     [InlineData(false, 0)]
     [InlineData(true, 1)]

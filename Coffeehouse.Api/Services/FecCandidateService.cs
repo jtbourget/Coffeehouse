@@ -14,7 +14,7 @@ namespace Coffeehouse.Api.Services;
 /// <summary>
 /// Free, real-time service connecting to the Federal Election Commission (FEC) API 
 /// to retrieve declared and upcoming federal candidates (President, U.S. Senate, U.S. House).
-/// Enriches incumbent candidates with free official headshots from the @unitedstates open-source CDN.
+/// Adds photos matched by FEC candidate ID (see <see cref="CandidatePhotos"/>).
 /// </summary>
 public class FecCandidateService
 {
@@ -22,33 +22,6 @@ public class FecCandidateService
     private readonly IMemoryCache _cache;
     private readonly ILogger<FecCandidateService> _logger;
     private readonly string _apiKey;
-
-    // Embedded mapping of known FEC IDs to Bioguide IDs for free high-res photos from GitHub CDN
-    private static readonly Dictionary<string, string> FecToBioguideMap = new(StringComparer.OrdinalIgnoreCase)
-    {
-        // Wisconsin Delegation
-        { "H8WI01156", "S001213" }, // Bryan Steil (WI-01)
-        { "H2WI02128", "P000607" }, // Mark Pocan (WI-02)
-        { "H2WI03142", "V000135" }, // Derrick Van Orden (WI-03)
-        { "H4WI04076", "M001160" }, // Gwen Moore (WI-04)
-        { "H0WI05115", "F000471" }, // Scott Fitzgerald (WI-05)
-        { "H4WI06071", "G000576" }, // Glenn Grothman (WI-06)
-        { "H0WI07095", "T000165" }, // Tom Tiffany (WI-07)
-        { "S8WI00072", "B001230" }, // Tammy Baldwin (WI Senate)
-        { "S0WI00197", "J000293" }, // Ron Johnson (WI Senate)
-
-        // Leadership & Common Federal Figures
-        { "H8CA08083", "P000197" }, // Nancy Pelosi
-        { "H6LA01060", "S001176" }, // Steve Scalise
-        { "H6LA04084", "J000299" }, // Mike Johnson
-        { "H2NY08119", "J000294" }, // Hakeem Jeffries
-        { "H8NY15148", "O000172" }, // Alexandria Ocasio-Cortez
-        { "S8KY00011", "M000355" }, // Mitch McConnell
-        { "S8NY00044", "S000148" }, // Chuck Schumer
-        { "S6TX00244", "C001098" }, // Ted Cruz
-        { "S4SC00085", "G000359" }, // Lindsey Graham
-        { "S0VT00018", "S000033" }, // Bernie Sanders
-    };
 
     public FecCandidateService(HttpClient httpClient, IMemoryCache cache, IConfiguration configuration, ILogger<FecCandidateService> logger)
     {
@@ -161,13 +134,7 @@ public class FecCandidateService
                     var isIncumbent = string.Equals(fec.IncumbentChallenge, "I", StringComparison.OrdinalIgnoreCase) ||
                                       string.Equals(fec.IncumbentChallengeFull, "Incumbent", StringComparison.OrdinalIgnoreCase);
 
-                    // Determine headshot URL
-                    string photoUrl = string.Empty;
-                    if (FecToBioguideMap.TryGetValue(fec.CandidateId ?? string.Empty, out var bioguideId))
-                    {
-                        // Free CDN headshot from @unitedstates project
-                        photoUrl = $"https://raw.githubusercontent.com/unitedstates/images/gh-pages/congress/225x275/{bioguideId}.jpg";
-                    }
+                    var photo = CandidatePhotos.Find(fec.CandidateId);
 
                     // Build biographical summary
                     var statusDesc = isIncumbent ? "Incumbent candidate" : "Candidate";
@@ -178,7 +145,9 @@ public class FecCandidateService
                         FecCandidateId = fec.CandidateId ?? string.Empty,
                         Name = cleanName,
                         Party = cleanParty,
-                        PhotoUrl = photoUrl,
+                        PhotoUrl = photo?.Url ?? string.Empty,
+                        PhotoCredit = photo?.Credit ?? string.Empty,
+                        PhotoSourceUrl = photo?.SourceUrl ?? string.Empty,
                         Bio = bio,
                         IsIncumbent = isIncumbent,
                         Office = fec.OfficeFull ?? officeLabel,
@@ -242,6 +211,8 @@ public class FecCandidateService
                     Name = fec.Name,
                     Party = fec.Party,
                     PhotoUrl = fec.PhotoUrl,
+                    PhotoCredit = fec.PhotoCredit,
+                    PhotoSourceUrl = fec.PhotoSourceUrl,
                     CampaignWebsite = string.Empty,
                     Bio = fec.Bio
                 });
@@ -253,6 +224,8 @@ public class FecCandidateService
                 if (string.IsNullOrEmpty(existing.PhotoUrl) && !string.IsNullOrEmpty(fec.PhotoUrl))
                 {
                     existing.PhotoUrl = fec.PhotoUrl;
+                    existing.PhotoCredit = fec.PhotoCredit;
+                    existing.PhotoSourceUrl = fec.PhotoSourceUrl;
                 }
                 if (string.IsNullOrEmpty(existing.Bio))
                 {
@@ -350,6 +323,8 @@ public class CandidateInfo
     public string Name { get; set; } = string.Empty;
     public string Party { get; set; } = string.Empty;
     public string PhotoUrl { get; set; } = string.Empty;
+    public string PhotoCredit { get; set; } = string.Empty;
+    public string PhotoSourceUrl { get; set; } = string.Empty;
     public string Bio { get; set; } = string.Empty;
     public bool IsIncumbent { get; set; }
     public string Office { get; set; } = string.Empty;

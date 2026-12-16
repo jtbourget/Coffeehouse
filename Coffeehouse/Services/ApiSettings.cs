@@ -32,7 +32,8 @@ public static class ApiSettings
     {
         if (string.IsNullOrWhiteSpace(url)) return string.Empty;
         var trimmed = url.Trim();
-        if (Uri.TryCreate(trimmed, UriKind.Absolute, out _))
+        // Android treats a path that starts with "/" as an absolute file address, so check for that first.
+        if (!trimmed.StartsWith('/') && Uri.TryCreate(trimmed, UriKind.Absolute, out _))
         {
             return trimmed;
         }

@@ -16,7 +16,9 @@ A civic engagement mobile/desktop app (**.NET MAUI**) paired with an **ASP.NET C
   - Profile icon on the Address screen opens your **Voter Profile** when signed in (or prompts sign-in when logged out).
   - Save and update your registered address with place autocomplete; signed-in addresses are scoped per username in SQL Server (`UserAddress.Username`).
 - **Elections, Ballots & Voting List (`ElectionsPage`, `BallotPage`, `VotingListPage`)**
-  - Geocodio + FEC civic lookup paired with seeded statewide election data.
+  - Works for addresses in all 50 states, DC and the territories: Geocodio finds the districts, the FEC supplies 2028 federal candidates, and Google Civic supplies state and local races and referendums once they are published (often a few weeks before Election Day; not every local race is included).
+  - Candidate photos are matched by FEC candidate ID in `Coffeehouse.Api/BallotData/CandidatePhotos.json`, with credits. Run `python DataSourcesScripts/update_congress_photos.py` after members of Congress change.
+  - Statewide races and referendums known further ahead are listed, with sources, in `Coffeehouse.Api/BallotData/VerifiedBallots.json`. After editing it, run `python ExcelGen/update_ballot_sources.py` to update the source list in `US_Districts_Comprehensive.xlsx`.
   - Select favorite candidates per contest to build a personal voting list (requires sign-in; each account has its own list).
 - **Candidate Verification Workflow (`CandidateVerificationPage`, `CandidateProfilesController`)**
   - Candidate accounts can create/claim candidate profiles (`Unverified`), submit an official campaign email & filing ID (`Pending`), and wait for a `Reviewer` approval (`Verified`) or rejection (`Rejected`).
@@ -102,7 +104,7 @@ GitHub runs these tests and builds the Android app on every pull request and eve
 - **`DataSource:AutoStartDocker`**: When `true`, starts `compose.yaml` (`coffeehouse-sqlserver` on `127.0.0.1:14333`) automatically on Development startup.
 - **`DataSource:MigrateOnStartup`**: Applies pending EF Core migrations and invokes `SeedData.Initialize` on startup.
 - **`Authentication:Enabled`**: Enforces JWT Bearer authentication and role policies (`CandidateProfileWrite`, `CandidateProfileReview`).
-- **User Secrets ID**: `d5fec6e5-142e-4b3d-b0b3-e833d11ce073` (stores `ConnectionStrings:DefaultConnection`, `Authentication:SigningKey`, and optional `GeocodioApiKey` / `FecApiKey`).
+- **User Secrets ID**: `d5fec6e5-142e-4b3d-b0b3-e833d11ce073` (stores `ConnectionStrings:DefaultConnection`, `Authentication:SigningKey`, and optional `GeocodioApiKey` / `FecApiKey` / `GoogleCivicApiKey`).
 
 ---
 

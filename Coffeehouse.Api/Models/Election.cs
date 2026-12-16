@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Coffeehouse.Api.Models
 {
@@ -25,6 +26,20 @@ namespace Coffeehouse.Api.Models
         /// The date when voting takes place.
         /// </summary>
         public DateTime ElectionDate { get; set; }
+
+        /// <summary>
+        /// Identifies the election at its source, such as "google:12020:AR". Null for elections that did not come from Google.
+        /// </summary>
+        [JsonIgnore]
+        [MaxLength(100)]
+        public string? ExternalId { get; set; }
+
+        /// <summary>
+        /// OCD ID of the area holding the election, when the source provides it.
+        /// </summary>
+        [JsonIgnore]
+        [MaxLength(200)]
+        public string? OcdId { get; set; }
 
         /// <summary>
         /// Name of the voting location (e.g., "Lincoln Community Center").

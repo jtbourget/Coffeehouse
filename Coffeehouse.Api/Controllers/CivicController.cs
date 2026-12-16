@@ -18,15 +18,17 @@ public class CivicController : ControllerBase
     private readonly AppDbContext _context;
     private readonly Services.GeocodioService _civicService;
     private readonly Services.FederalRaceService _federalRaces;
+    private readonly Services.GoogleBallotService _googleBallots;
     private readonly ILogger<CivicController> _logger;
 
     private static string? GetElectionState(Election election) => Services.StateHelper.GetElectionState(election);
 
-    public CivicController(AppDbContext context, Services.GeocodioService civicService, Services.FederalRaceService federalRaces, ILogger<CivicController> logger)
+    public CivicController(AppDbContext context, Services.GeocodioService civicService, Services.FederalRaceService federalRaces, Services.GoogleBallotService googleBallots, ILogger<CivicController> logger)
     {
         _context = context;
         _civicService = civicService;
         _federalRaces = federalRaces;
+        _googleBallots = googleBallots;
         _logger = logger;
     }
 
@@ -53,6 +55,7 @@ public class CivicController : ControllerBase
 
         var userOcdIds = new List<string>();
         var userState = string.Empty;
+        var published = Services.BallotItems.None;
         if (address != null)
         {
             var addressString = $"{address.Street}, {address.City}, {address.State} {address.ZipCode}";
@@ -61,29 +64,10 @@ public class CivicController : ControllerBase
             userOcdIds = await _civicService.GetOcdIdsForAddressAsync(addressString);
 
             // Determine user state and Congressional District from resolved OCD IDs
-            string userCdOcdId = string.Empty;
-
-            foreach (var ocdId in userOcdIds)
-            {
-                if (ocdId.Contains("/cd:"))
-                {
-                    userCdOcdId = ocdId;
-                    var cdIdx = ocdId.IndexOf("/cd:", StringComparison.OrdinalIgnoreCase);
-                    var stIdx = ocdId.IndexOf("state:", StringComparison.OrdinalIgnoreCase);
-                    if (cdIdx > stIdx && stIdx >= 0)
-                    {
-                        userState = ocdId.Substring(stIdx + 6, cdIdx - (stIdx + 6)).Trim().ToUpperInvariant();
-                    }
-                }
-                else if (ocdId.Contains("/state:") && string.IsNullOrEmpty(userState))
-                {
-                    var stIdx = ocdId.IndexOf("state:", StringComparison.OrdinalIgnoreCase);
-                    if (stIdx >= 0 && ocdId.Length >= stIdx + 8)
-                    {
-                        userState = ocdId.Substring(stIdx + 6, 2).Trim().ToUpperInvariant();
-                    }
-                }
-            }
+            var userCdOcdId = userOcdIds.FirstOrDefault(id => id.Contains("/cd:")) ?? string.Empty;
+            userState = Services.StateHelper.FromOcdId(userCdOcdId)
+                ?? userOcdIds.Select(Services.StateHelper.FromOcdId).FirstOrDefault(code => code != null)
+                ?? string.Empty;
 
             if (string.IsNullOrEmpty(userState) && !string.IsNullOrWhiteSpace(address.State))
             {
@@ -111,6 +95,19 @@ public class CivicController : ControllerBase
                 {
                     _logger.LogWarning(ex, "Failed to refresh federal races.");
                 }
+
+                // Add the state and local races and referendums that election officials have published
+                if (Services.StateHelper.StateNameToCode.Values.Contains(userState))
+                {
+                    try
+                    {
+                        published = await _googleBallots.EnsureBallotAsync(addressString, userState);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Failed to refresh published ballots.");
+                    }
+                }
             }
         }
 
@@ -122,12 +119,22 @@ public class CivicController : ControllerBase
             query = query.Where(e => e.ElectionDate >= today);
         }
 
+        // Load only this voter's state and races; every other state's ballots are in the same tables.
+        if (address != null && Services.StateHelper.StateNameToCode.Values.Contains(userState))
+        {
+            var division = Services.StateHelper.DivisionId(userState);
+            query = query.Where(e => e.OcdId == null || e.OcdId == division || e.OcdId.StartsWith(division + "/"));
+        }
+        var anyRace = address == null;
+        var contestIds = published.ContestIds.ToList();
+
         var elections = await query
-            .Include(e => e.Contests)
+            .Include(e => e.Contests.Where(c => anyRace || userOcdIds.Contains(c.OcdId) || contestIds.Contains(c.Id)))
                 .ThenInclude(c => c.Candidates)
                     .ThenInclude(c => c.Videos)
             .Include(e => e.Referendums)
             .OrderBy(e => e.ElectionDate)
+            .AsSplitQuery()
             .ToListAsync();
 
         if (address != null)
@@ -145,31 +152,15 @@ public class CivicController : ControllerBase
 
             foreach (var election in elections)
             {
-                if (election.Name.Contains("2028") || election.ElectionDate.Year == 2028)
-                {
-                    // Adapt primary date if user state is known (e.g., OH March 14, WI April 4)
-                    if (election.Name.Contains("Primary", StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (userState == "OH")
-                        {
-                            election.ElectionDate = new DateTime(2028, 3, 14);
-                        }
-                        else if (userState == "WI")
-                        {
-                            election.ElectionDate = new DateTime(2028, 4, 4);
-                        }
-                    }
-                }
-
                 // Strict filter: only keep contests and referendums that explicitly match userOcdIds
                 election.Contests = election.Contests
-                    .Where(c => !string.IsNullOrEmpty(c.OcdId) && userOcdIds.Contains(c.OcdId))
+                    .Where(c => published.ContestIds.Contains(c.Id) || (!string.IsNullOrEmpty(c.OcdId) && userOcdIds.Contains(c.OcdId)))
                     .ToList();
 
                 if (election.Referendums != null)
                 {
                     election.Referendums = election.Referendums
-                        .Where(r => !string.IsNullOrEmpty(r.OcdId) && userOcdIds.Contains(r.OcdId))
+                        .Where(r => published.ReferendumIds.Contains(r.Id) || (!string.IsNullOrEmpty(r.OcdId) && userOcdIds.Contains(r.OcdId)))
                         .ToList();
                 }
             }

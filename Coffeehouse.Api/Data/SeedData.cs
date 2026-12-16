@@ -22,15 +22,8 @@ namespace Coffeehouse.Api.Data
             // 1. Purge all past 2026 elections, legacy mock elections, contests, candidates, and profiles
             PurgeMockData(context);
 
-            // 2. Seed authentic state-by-state upcoming (2027/2028+) statewide races alphabetically:
-            AlCandidateSeeder.SeedAlabamaElections(context);    // AL - Alabama (2028)
-            AkCandidateSeeder.SeedAlaskaElections(context);     // AK - Alaska (2028)
-            AzCandidateSeeder.SeedArizonaElections(context);    // AZ - Arizona (2028)
-            ArCandidateSeeder.SeedArkansasElections(context);   // AR - Arkansas (2028)
-            CaCandidateSeeder.SeedCaliforniaElections(context); // CA - California (2028)
-            CoCandidateSeeder.SeedColoradoElections(context);   // CO - Colorado (2028)
-            DeCandidateSeeder.SeedDelawareElections(context);   // DE - Delaware (2028 Governor, Lt Gov, Insurance)
-            WiCandidateSeeder.SeedWisconsinElections(context);  // WI - Wisconsin (2027 Spring Supreme Court)
+            // 2. Store the statewide races and measures checked against an official source
+            VerifiedBallotSeeder.SeedAsync(context).GetAwaiter().GetResult();
 
             // 3. Clean candidate profiles
             SeedCandidateProfiles(context);
@@ -57,7 +50,6 @@ namespace Coffeehouse.Api.Data
                 "2028 Primary",
                 "2028 General",
                 "Presidential Preference",
-                "2028 Alabama General Election",
                 "Municipal"
             };
 
@@ -95,9 +87,10 @@ namespace Coffeehouse.Api.Data
                 .Include(e => e.Contests)
                     .ThenInclude(c => c.Candidates)
                 .Include(e => e.Referendums)
-                .Where(e => e.ElectionDate < new DateTime(2027, 1, 1) ||
-                            e.Name.Contains("2026") ||
-                            mockElectionPatterns.Any(p => e.Name.Contains(p)))
+                .Where(e => e.ExternalId == null && // Elections from Google are real, whatever their name
+                            (e.ElectionDate < new DateTime(2027, 1, 1) ||
+                             e.Name.Contains("2026") ||
+                             mockElectionPatterns.Any(p => e.Name.Contains(p))))
                 .ToList();
 
             // Also find any election that contains mock candidate names. Real FEC filers may share one, so skip those.
@@ -105,6 +98,7 @@ namespace Coffeehouse.Api.Data
                 .Include(e => e.Contests)
                     .ThenInclude(c => c.Candidates)
                 .Include(e => e.Referendums)
+                .Where(e => e.ExternalId == null)
                 .ToList();
 
             foreach (var e in allElections)
@@ -151,7 +145,7 @@ namespace Coffeehouse.Api.Data
 
             // Remove any standalone mock candidates
             var orphanMockCandidates = context.Candidates
-                .Where(c => c.FecCandidateId == null && mockCandidates.Contains(c.Name))
+                .Where(c => c.FecCandidateId == null && c.Contest!.Source != BallotSources.Google && mockCandidates.Contains(c.Name))
                 .ToList();
             if (orphanMockCandidates.Count > 0)
             {
