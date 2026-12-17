@@ -16,21 +16,21 @@ public sealed class GoogleBallotServiceTests : IDisposable
 
     private static readonly string Soon = DateTime.Today.AddDays(20).ToString("yyyy-MM-dd");
 
-    private const string Mayor = """
-        {"type":"General","office":"Mayor","district":{"name":"Chicago","scope":"citywide","id":"ocd-division/country:us/state:il/place:chicago"},
+    private const string StateSenate = """
+        {"type":"General","office":"State Senator","district":{"name":"District 5","scope":"stateUpper","id":"ocd-division/country:us/state:il/sldu:5"},
          "candidates":[{"name":"Ann Jones","party":"Nonpartisan","candidateUrl":"ann.example.com"},{"name":"Bob Lee"}]}
         """;
-    private const string Parks = """
-        {"type":"Referendum","referendumTitle":"Park District Bonds","referendumSubtitle":"Shall bonds be issued?",
-         "referendumUrl":"https://parks.example.com/measure","district":{"name":"North Park","scope":"special","id":"7"}}
+    private const string Bonds = """
+        {"type":"Referendum","referendumTitle":"State Park Bonds","referendumSubtitle":"Shall bonds be issued?",
+         "referendumUrl":"https://parks.example.com/measure","district":{"name":"Illinois","scope":"statewide"}}
         """;
 
     private readonly SqliteDatabase _database = new();
 
     [Fact]
-    public async Task StoresLocalRacesAndReferendums_WithoutTheAddress()
+    public async Task StoresStateRacesAndReferendums_WithoutTheAddress()
     {
-        var items = await EnsureAsync(Google(Elections(("9", "2099 Municipal Election", Illinois)), Mayor, Parks));
+        var items = await EnsureAsync(Google(Elections(("9", "2099 Municipal Election", Illinois)), StateSenate, Bonds));
 
         using var context = _database.CreateContext();
         var election = Assert.Single(context.Elections.Include(e => e.Contests).ThenInclude(c => c.Candidates).Include(e => e.Referendums));
@@ -38,10 +38,10 @@ public sealed class GoogleBallotServiceTests : IDisposable
         var referendum = Assert.Single(election.Referendums);
 
         Assert.Equal("Illinois: 2099 Municipal Election", election.Name);
-        Assert.Equal("Mayor – Chicago", contest.OfficeName);
+        Assert.Equal("State Senator – District 5", contest.OfficeName);
         Assert.Equal(new[] { "Ann Jones", "Bob Lee" }, contest.Candidates.Select(c => c.Name));
         Assert.Equal("https://ann.example.com", contest.Candidates[0].CampaignWebsite);
-        Assert.Equal("Park District Bonds", referendum.Title);
+        Assert.Equal("State Park Bonds", referendum.Title);
         Assert.Equal("Shall bonds be issued?", referendum.Description);
         Assert.Equal("https://parks.example.com/measure", referendum.SourceUrl);
         Assert.Equal(contest.Id, Assert.Single(items.ContestIds));
@@ -49,12 +49,32 @@ public sealed class GoogleBallotServiceTests : IDisposable
         Assert.DoesNotContain("Secret", JsonSerializer.Serialize(election));
     }
 
+    [Theory]
+    [InlineData("""{"name":"Chicago","scope":"citywide","id":"ocd-division/country:us/state:il/place:chicago"}""")]
+    [InlineData("""{"name":"Cook","scope":"countywide","id":"ocd-division/country:us/state:il/county:cook"}""")]
+    [InlineData("""{"name":"Ward 3","scope":"cityCouncil","id":"3"}""")]
+    [InlineData("""{"name":"North Park","scope":"special","id":"7"}""")]
+    [InlineData("null")]
+    public async Task LocalRacesAndReferendums_AreNotTakenFromGoogle(string district)
+    {
+        var google = Google(Elections(("9", "Illinois Election", Illinois)),
+            """{"type":"General","office":"Mayor","district":DISTRICT,"candidates":[{"name":"Ann Jones"}]}""".Replace("DISTRICT", district),
+            """{"type":"Referendum","referendumTitle":"Local Bonds","district":DISTRICT}""".Replace("DISTRICT", district));
+
+        var items = await EnsureAsync(google);
+
+        using var context = _database.CreateContext();
+        Assert.Empty(items.ContestIds);
+        Assert.Empty(items.ReferendumIds);
+        Assert.Empty(context.Elections);
+    }
+
     [Fact]
     public async Task Refresh_KeepsIds_AndReflectsWithdrawals()
     {
         var elections = Elections(("9", "Illinois Election", Illinois));
-        var before = await EnsureAsync(Google(elections, Mayor));
-        var after = await EnsureAsync(Google(elections, Mayor.Replace(",{\"name\":\"Bob Lee\"}", "")));
+        var before = await EnsureAsync(Google(elections, StateSenate));
+        var after = await EnsureAsync(Google(elections, StateSenate.Replace(",{\"name\":\"Bob Lee\"}", "")));
 
         using var context = _database.CreateContext();
         Assert.Equal(before.ContestIds, after.ContestIds);
@@ -69,7 +89,7 @@ public sealed class GoogleBallotServiceTests : IDisposable
               {"id":"1","name":"Ohio Election","electionDay":"SOON","ocdDivisionId":"ocd-division/country:us/state:oh"},
               {"id":"2","name":"VIP Test Election","electionDay":"SOON","ocdDivisionId":"ocd-division/country:us","voterInfoStatus":"v2Test"},
               {"id":"3","name":"Illinois Election","electionDay":"2020-11-03","ocdDivisionId":"ocd-division/country:us/state:il"}]}
-            """.Replace("SOON", Soon), Mayor);
+            """.Replace("SOON", Soon), StateSenate);
 
         Assert.Empty((await EnsureAsync(google)).ContestIds);
         Assert.DoesNotContain(google.Urls, url => url.Contains("voterinfo"));
@@ -86,7 +106,7 @@ public sealed class GoogleBallotServiceTests : IDisposable
         await EnsureAsync(failing, cache);
         Assert.Equal(2, failing.Urls.Count(url => url.Contains("voterinfo")));
 
-        var working = Google(Elections(("9", "Illinois Election", Illinois)), Mayor);
+        var working = Google(Elections(("9", "Illinois Election", Illinois)), StateSenate);
         var first = await EnsureAsync(working, cache);
         Assert.Equal(first.ContestIds, (await EnsureAsync(working, cache)).ContestIds);
         Assert.Single(working.Urls, url => url.Contains("voterinfo"));
@@ -117,7 +137,7 @@ public sealed class GoogleBallotServiceTests : IDisposable
         Assert.Single(stored.Elections);
         var contest = stored.Contests.Include(c => c.Candidates).Single(c => c.Id == senateId);
         Assert.Equal("S1", Assert.Single(contest.Candidates).FecCandidateId);
-        Assert.Contains(stored.Contests, c => c.OfficeName == "City Council President – Chicago");
+        Assert.Single(stored.Contests);
     }
 
     [Fact]
@@ -148,7 +168,7 @@ public sealed class GoogleBallotServiceTests : IDisposable
     [Fact]
     public async Task StartupCleanup_KeepsPublishedElections_WhateverTheirName()
     {
-        await EnsureAsync(Google(Elections(("9", "2027 Illinois Municipal Election", Illinois)), Mayor.Replace("Bob Lee", "Thomas Baker"), Parks));
+        await EnsureAsync(Google(Elections(("9", "2027 Illinois Municipal Election", Illinois)), StateSenate.Replace("Bob Lee", "Thomas Baker"), Bonds));
 
         using (var context = _database.CreateContext())
         {
@@ -157,9 +177,9 @@ public sealed class GoogleBallotServiceTests : IDisposable
         }
 
         using var stored = _database.CreateContext();
-        Assert.Contains(stored.Contests, c => c.OfficeName == "Mayor – Chicago");
+        Assert.Contains(stored.Contests, c => c.OfficeName == "State Senator – District 5");
         Assert.Contains(stored.Candidates, c => c.Name == "Thomas Baker");
-        Assert.Contains(stored.Referendums, r => r.Title == "Park District Bonds");
+        Assert.Contains(stored.Referendums, r => r.Title == "State Park Bonds");
     }
 
     private async Task<BallotItems> EnsureAsync(StubHttpHandler google, IMemoryCache? cache = null)

@@ -58,7 +58,7 @@ public class GeocodioService
         _logger.LogDebug("Querying Geocodio API.");
         var encodedAddress = Uri.EscapeDataString(address);
         // Request cd (Congressional) and stateleg (State Senate/Assembly)
-        var url = $"https://api.geocod.io/v1.7/geocode?q={encodedAddress}&fields=cd,stateleg&api_key={_apiKey}";
+        var url = $"https://api.geocod.io/v1.7/geocode?q={encodedAddress}&fields=cd,stateleg{LocalAreas.GeocodioFields(stateCode)}&api_key={_apiKey}";
         
         try
         {
@@ -85,6 +85,8 @@ public class GeocodioService
                     var fields = result.Fields;
                     if (fields != null)
                     {
+                        ocdIds.AddRange(LocalAreas.ForAddress(stateCode, result));
+
                         // Parse Congressional Districts
                         if (fields.CongressionalDistricts != null)
                         {
@@ -224,6 +226,22 @@ public class GeocodioResult
 
     [JsonPropertyName("fields")]
     public GeocodioFields? Fields { get; set; }
+
+    [JsonPropertyName("location")]
+    public GeocodioLocation? Location { get; set; }
+
+    /// <summary>How exact the location is, such as "rooftop" or "range_interpolation" (estimated along the street).</summary>
+    [JsonPropertyName("accuracy_type")]
+    public string? AccuracyType { get; set; }
+}
+
+public class GeocodioLocation
+{
+    [JsonPropertyName("lat")]
+    public double Latitude { get; set; }
+
+    [JsonPropertyName("lng")]
+    public double Longitude { get; set; }
 }
 
 public class GeocodioAddressComponents
@@ -245,6 +263,48 @@ public class GeocodioFields
 
     [JsonPropertyName("state_legislative_districts")]
     public GeocodioStateLeg? StateLegislativeDistricts { get; set; }
+
+    /// <summary>Census areas by year.</summary>
+    [JsonPropertyName("census")]
+    public Dictionary<string, GeocodioCensus>? Census { get; set; }
+
+    [JsonPropertyName("school_districts")]
+    public GeocodioSchoolDistricts? SchoolDistricts { get; set; }
+}
+
+public class GeocodioCensus
+{
+    /// <summary>State and county code, such as 27053.</summary>
+    [JsonPropertyName("county_fips")]
+    public string? CountyFips { get; set; }
+
+    /// <summary>The city or township.</summary>
+    [JsonPropertyName("county_subdivision")]
+    public GeocodioCensusArea? CountySubdivision { get; set; }
+}
+
+public class GeocodioCensusArea
+{
+    [JsonPropertyName("fips")]
+    public string? Fips { get; set; }
+}
+
+public class GeocodioSchoolDistricts
+{
+    [JsonPropertyName("unified")]
+    public GeocodioSchoolDistrict? Unified { get; set; }
+
+    [JsonPropertyName("elementary")]
+    public GeocodioSchoolDistrict? Elementary { get; set; }
+
+    [JsonPropertyName("secondary")]
+    public GeocodioSchoolDistrict? Secondary { get; set; }
+}
+
+public class GeocodioSchoolDistrict
+{
+    [JsonPropertyName("lea_code")]
+    public string? LeaCode { get; set; }
 }
 
 public class GeocodioStateLeg

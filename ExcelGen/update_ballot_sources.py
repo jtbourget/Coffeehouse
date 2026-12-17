@@ -22,9 +22,17 @@ PRIMARIES = os.path.join(ROOT, "Coffeehouse.Api", "BallotData", "Primaries.json"
 VERIFIED = os.path.join(ROOT, "Coffeehouse.Api", "BallotData", "VerifiedBallots.json")
 CHECKED = date(2026, 12, 15)
 PRIMARIES_CHECKED = date(2026, 12, 16)
+PROVIDERS_CHECKED = date(2026, 12, 16)
+MINNESOTA_CHECKED = date(2026, 12, 17)
+WISCONSIN_CHECKED = date(2026, 12, 17)
 
 GOOGLE = "Google Civic Information API"
 GOOGLE_URL = "https://developers.google.com/civic-information/docs/v2/elections/voterInfoQuery"
+
+MINNESOTA = "Minnesota Secretary of State election files"
+MINNESOTA_FILES = "https://electionresultsfiles.sos.mn.gov/20261103/"
+
+WISCONSIN = "Wisconsin Department of Public Instruction (DPI)"
 
 SOURCES = [
     ("Ballot Item", "Level", "Source", "Status in the App", "How the App Gets It", "Coverage and Limits", "Official URL", "Last Checked"),
@@ -49,30 +57,63 @@ SOURCES = [
     ("Governor, state offices and legislature", "State", GOOGLE, "Connected",
      "Looked up by address for each upcoming election (elections and voterinfo requests).",
      "Added when published, often a few weeks before Election Day. Not every state or race is included.", GOOGLE_URL, CHECKED),
-    ("County, city, school board, judicial and special district races", "Local", GOOGLE, "Connected",
+    ("Statewide referendums", "State", GOOGLE, "Connected",
      "Looked up by address for each upcoming election.",
-     "Added when published. Small local elections are often missing.", GOOGLE_URL, CHECKED),
-    ("State and local referendums", "State and Local", GOOGLE, "Connected",
-     "Looked up by address for each upcoming election.",
-     "Added when published. Not every local measure is included.", GOOGLE_URL, CHECKED),
+     "Added when published. Not every measure is included.", GOOGLE_URL, PROVIDERS_CHECKED),
+    ("Minnesota: city, township, school and hospital board races", "Local", MINNESOTA, "Connected",
+     "Read from localcandtbl.txt in the folder for each election day (MinnesotaElectionFiles). Matched to the voter by the state's own area codes.",
+     "Includes city wards. Left out: school board districts, a few combined wards and hospital districts that can't be matched, and townships that vote in March. No 2027 files are posted yet; the link is the November 2026 file.",
+     MINNESOTA_FILES + "localcandtbl.txt", MINNESOTA_CHECKED),
+    ("Minnesota: county offices", "Local", MINNESOTA, "Connected",
+     "Read from cand.txt in the same folder: countywide offices, county commissioners, park commissioners, and soil and water supervisors.",
+     "All 87 counties. The link is the November 2026 file.",
+     MINNESOTA_FILES + "cand.txt", MINNESOTA_CHECKED),
+    ("Minnesota: city, township, school and county referendums", "Local", MINNESOTA, "Connected",
+     "Read from BallotQuestions.txt in the same folder, with the official wording.",
+     "The app shows the first 2,000 characters and links to the full file. The link is the November 2026 file.",
+     MINNESOTA_FILES + "BallotQuestions.txt", MINNESOTA_CHECKED),
+    ("Minnesota: ward and district boundaries", "Local", "Voting Districts, Minnesota (Secretary of State, Minnesota Geospatial Commons)", "Connected",
+     "Precinct map included with the app (MinnesotaPrecincts.json.gz). Gives the voter's ward and their commissioner, park, hospital, and soil and water districts. Refresh with DataSourcesScripts/update_minnesota_areas.py.",
+     "4,105 precincts as of September 18, 2026. Near a boundary, the race is left out if the address can't be placed exactly.",
+     "https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_sos/bdry_votingdistricts/FeatureServer", MINNESOTA_CHECKED),
+    ("Minnesota: school district codes", "Local", "NCES Common Core of Data 2023, through the Urban Institute Education Data API", "Connected",
+     "Links the federal district code from Geocodio to the state's district number (MinnesotaSchoolDistricts.json).",
+     "329 districts. Districts 2913 and 2918 are missing from the 2023 data, so their races are not shown.",
+     "https://educationdata.urban.org/api/v1/school-districts/ccd/directory/2023/?fips=27", MINNESOTA_CHECKED),
+    ("Wisconsin: school referendums", "Local", WISCONSIN, "Connected",
+     "Read from the School District Referenda Report (WisconsinSchoolReferendums), with the wording each district reported.",
+     "Every school district. Five are scheduled for February 16 and April 6, 2027 so far. Districts must report a new one within 10 days.",
+     "https://sfs.dpi.wi.gov/wisfpr/SchoolDistrictReferendaReport?moduleId=11", WISCONSIN_CHECKED),
+    ("Wisconsin: school district codes", "Local", "NCES Common Core of Data 2023, through the Urban Institute Education Data API", "Connected",
+     "Links the federal district code from Geocodio to the state's district number (WisconsinSchoolDistricts.json).",
+     "420 districts. Refresh with DataSourcesScripts/update_wisconsin_areas.py.",
+     "https://educationdata.urban.org/api/v1/school-districts/ccd/directory/2023/?fips=55", WISCONSIN_CHECKED),
+    ("Wisconsin: county, city, village, town and school board candidates; other local referendums", "Local", "None yet", "Not connected",
+     "Candidates file with about 1,900 county and local clerks, and no statewide list was found. The state election sites and the Dane and Milwaukee clerk sites block automated requests.",
+     "Filing for April 6, 2027 closes January 5, 2027. Some counties, such as Brown, post their own candidate lists.",
+     "https://www.browncountywi.gov/departments/county-clerk/elections/spring-2027-brown-county-candidate-tracking/", WISCONSIN_CHECKED),
+    ("Other states: county, city, school board, judicial and special district races and referendums", "Local", "None yet", "Not connected",
+     "Google is not used for local races because its coverage is incomplete. Each state needs its own importer, or a paid provider below.",
+     "No local races are shown outside Minnesota and Wisconsin.", "See the provider rows below", PROVIDERS_CHECKED),
     ("Statewide races and referendums far in advance", "State", "Hand-checked list (VerifiedBallots.json)", "Connected",
      "Entered by hand from the source listed on the Verified Ballot Items sheet.",
      "Only the items on that sheet. It must be updated by hand.", "See the Verified Ballot Items sheet", CHECKED),
     ("Voter's districts", "All", "Geocodio API", "Connected",
-     "Turns an address into congressional and state legislative districts.",
-     "All states, DC and territories.", "https://www.geocod.io/docs/", CHECKED),
+     "Turns an address into congressional and state legislative districts. In Minnesota, also the county, city or township, school district, and map location. In Wisconsin, also the school districts.",
+     "All states, DC and territories. Minnesota addresses use two extra lookups each, and Wisconsin addresses one.", "https://www.geocod.io/docs/", MINNESOTA_CHECKED),
     ("Photos of members of Congress", "Federal", "unitedstates/images (official portraits)", "Connected",
      "Matched by FEC candidate ID. Refresh with DataSourcesScripts/update_congress_photos.py.",
      "Current members with a portrait.", "https://github.com/unitedstates/images", CHECKED),
     ("Photos of other candidates", "Federal", "Wikimedia Commons", "Connected",
      "Freely licensed photos, each checked against the person's FEC filing and shown with a credit.",
      "Only the people on the Candidate Photos sheet. Most new candidates have no free photo.", "https://commons.wikimedia.org/", CHECKED),
-    ("Complete local races and referendums", "Local", "BallotReady (CivicEngine) API", "Not connected: paid",
-     "Would fill in local races that Google does not list.",
-     "Federal, state and local. Price must be confirmed with the company.", "https://organizations.ballotready.org/data-products", CHECKED),
-    ("Complete local races and referendums", "Local", "Ballotpedia data", "Not connected: paid",
-     "Would fill in candidates and measures that Google does not list.",
-     "Data packages start at $500, according to Ballotpedia.", "https://ballotpedia.org/Ballotpedia:Buy_Political_Data", CHECKED),
+    ("Local races and referendums", "Local", "BallotReady (CivicEngine) API", "Not connected: paid",
+     "Would supply local races, candidates and measures by address.",
+     "BallotReady says it covers all levels of government. Price and test key on request.", "https://organizations.ballotready.org/data-products", PROVIDERS_CHECKED),
+    ("Local races and referendums", "Local", "Ballotpedia API", "Not connected: paid",
+     "Would supply local races, candidates and measures by map location (elections_by_point).",
+     "For 2027: the 100 largest cities, plus 38 states with all county-run elections and elections run by cities of at least 5,000 people. Lists are typically ready about 4 weeks before each election. Packages start at $500.",
+     "https://ballotpedia.org/Ballotpedia:Buy_Political_Data", PROVIDERS_CHECKED),
     ("Larger cities and school districts", "Local", "Democracy Works Elections API", "Not connected: pricing on request",
      "Would add races and measures, which it gets from Ballotpedia.",
      "Local coverage focuses on the 100 largest cities and about 475 school districts.", "https://data.democracy.works/api-ballot-info", CHECKED),
@@ -84,10 +125,16 @@ ROW_SOURCES = {
     "State – Executive": f"{GOOGLE} (when published); hand-checked list",
     "State – Upper Chamber": f"{GOOGLE} (when published); Geocodio (districts)",
     "State – Lower Chamber": f"{GOOGLE} (when published); Geocodio (districts)",
-    "Local – County": f"{GOOGLE} (when published)",
-    "Local – Municipal": f"{GOOGLE} (when published)",
-    "Local – Township": f"{GOOGLE} (when published)",
-    "Local – School District": f"{GOOGLE} (when published)",
+    "Local – County": "Not connected yet",
+    "Local – Municipal": "Not connected yet",
+    "Local – Township": "Not connected yet",
+    "Local – School District": "Not connected yet",
+}
+
+# The same for local rows in states with a local source, by state and level.
+STATE_SOURCES = {
+    **{("Minnesota", level): f"{MINNESOTA} (when published)" for level in ROW_SOURCES if level.startswith("Local")},
+    ("Wisconsin", "Local – School District"): f"{WISCONSIN}: referendums only",
 }
 
 # Outdated text on the guide sheet, as {source: {column: text}}.
@@ -95,13 +142,16 @@ GUIDE = "Data Sources & Geocodio Guide"
 GUIDE_FIXES = {
     GOOGLE: {
         "Key Capabilities & Endpoints": "Endpoints:\n  - /v2/elections: Returns active election dates/IDs\n  - /v2/voterinfo: Returns candidate ballot lines and referenda for a specific voter address & election\n  - /v2/representatives: Shut down by Google in 2025; no longer used",
-        "Coffeehouse App Integration Strategy": "CONNECTED in Coffeehouse.Api (GoogleBallotService).\nSupplies state and local races and referenda for the voter's address once they are published, often a few weeks before Election Day.\nSee the Ballot Data Sources sheet.",
+        "Coffeehouse App Integration Strategy": "CONNECTED in Coffeehouse.Api (GoogleBallotService).\nSupplies federal and state races and referenda for the voter's address once they are published, often a few weeks before Election Day. Not used for local races.\nSee the Ballot Data Sources sheet.",
     },
     "Federal Election Commission (FEC) API": {
         "Coffeehouse App Integration Strategy": "CONNECTED in Coffeehouse.Api (FederalRaceService).\nSupplies the 2028 candidates for President, U.S. Senate and U.S. House.",
     },
+    "State Secretary of State & County Clerks": {
+        "Coffeehouse App Integration Strategy": "CONNECTED for Minnesota in Coffeehouse.Api (MinnesotaElectionFiles).\nSupplies local races and referenda from the state's election files. Other states are not connected yet.\nSee the Ballot Data Sources sheet.",
+    },
     "Ballotpedia API & Editorial Data": {
-        "Coffeehouse App Integration Strategy": "NOT CONNECTED: requires a paid agreement.\nWould fill in school boards, county commissioners, municipal ballot measures and judicial elections that Google does not list.",
+        "Coffeehouse App Integration Strategy": "NOT CONNECTED: requires a paid agreement.\nWould fill in school boards, county commissioners, municipal ballot measures and judicial elections.",
     },
 }
 
@@ -179,7 +229,7 @@ def main():
         for row in range(2, ws.max_row + 1):
             level = ws.cell(row, 1).value
             if level:
-                ws.cell(row, column).value = ROW_SOURCES[level]
+                ws.cell(row, column).value = STATE_SOURCES.get((ws.cell(row, 2).value, level), ROW_SOURCES[level])
 
     guide = wb[GUIDE]
     header = [cell.value for cell in guide[1]]

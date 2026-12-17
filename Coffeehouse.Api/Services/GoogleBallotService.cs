@@ -16,7 +16,8 @@ public record BallotItems(IReadOnlySet<int> ContestIds, IReadOnlySet<int> Refere
 }
 
 /// <summary>
-/// Stores the federal, state and local races and referendums that Google lists for an address, so they have permanent IDs.
+/// Stores the federal and state races and referendums that Google lists for an address, so they have permanent IDs.
+/// Local ones are skipped because Google's local coverage is incomplete.
 /// Races are shared by every voter in their area. The address itself is never stored.
 /// </summary>
 public class GoogleBallotService
@@ -58,7 +59,8 @@ public class GoogleBallotService
         {
             for (var i = 0; i < upcoming.Count; i++)
             {
-                if (ballots[i] is not { Count: > 0 } items) continue;
+                var items = (ballots[i] ?? new()).Where(item => IsFederalOrState(item.District, state)).ToList();
+                if (items.Count == 0) continue;
 
                 var election = await FindOrAddElectionAsync(upcoming[i].Election, upcoming[i].Date!.Value, state);
                 foreach (var item in items)
@@ -209,6 +211,19 @@ public class GoogleBallotService
             return FederalRaceService.President;
         }
         return null;
+    }
+
+    /// <summary>
+    /// Returns true for nationwide, statewide, congressional and state legislative areas.
+    /// Anything else, including an unnamed area, is treated as local.
+    /// </summary>
+    private static bool IsFederalOrState(GoogleDistrict? district, string state)
+    {
+        if (district == null || FirstFilled(district.Scope, district.OcdId, district.Id) == null) return false;
+        if (district.Scope is "congressional" or "stateUpper" or "stateLower") return true;
+
+        var ocdId = DivisionId(district, state);
+        return ocdId == "ocd-division/country:us" || ocdId == StateHelper.DivisionId(state) || Regex.IsMatch(ocdId, "/(cd|sldu|sldl):[^/]+$");
     }
 
     private static string DivisionId(GoogleDistrict? district, string state)

@@ -19,16 +19,18 @@ public class CivicController : ControllerBase
     private readonly Services.GeocodioService _civicService;
     private readonly Services.FederalRaceService _federalRaces;
     private readonly Services.GoogleBallotService _googleBallots;
+    private readonly Services.LocalBallotService _localBallots;
     private readonly ILogger<CivicController> _logger;
 
     private static string? GetElectionState(Election election) => Services.StateHelper.GetElectionState(election);
 
-    public CivicController(AppDbContext context, Services.GeocodioService civicService, Services.FederalRaceService federalRaces, Services.GoogleBallotService googleBallots, ILogger<CivicController> logger)
+    public CivicController(AppDbContext context, Services.GeocodioService civicService, Services.FederalRaceService federalRaces, Services.GoogleBallotService googleBallots, Services.LocalBallotService localBallots, ILogger<CivicController> logger)
     {
         _context = context;
         _civicService = civicService;
         _federalRaces = federalRaces;
         _googleBallots = googleBallots;
+        _localBallots = localBallots;
         _logger = logger;
     }
 
@@ -96,7 +98,7 @@ public class CivicController : ControllerBase
                     _logger.LogWarning(ex, "Failed to refresh federal races.");
                 }
 
-                // Add the state and local races and referendums that election officials have published
+                // Add the state races and referendums that election officials have published
                 if (Services.StateHelper.StateNameToCode.Values.Contains(userState))
                 {
                     try
@@ -107,6 +109,16 @@ public class CivicController : ControllerBase
                     {
                         _logger.LogWarning(ex, "Failed to refresh published ballots.");
                     }
+                }
+
+                // Add local races and referendums in the states that have a source for them
+                try
+                {
+                    await _localBallots.EnsureBallotAsync(userOcdIds);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to refresh local ballots.");
                 }
             }
         }

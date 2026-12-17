@@ -109,7 +109,7 @@ public static class VerifiedBallotSeeder
         foreach (var election in elections)
         {
             foreach (var contest in election.Contests
-                .Where(c => c.Source != BallotSources.Google && !current.Contains(c)
+                .Where(c => !BallotSources.Published.Contains(c.Source) && !current.Contains(c)
                     && (c.Source == BallotSources.Verified || !BallotMatching.IsFederal(c) || IsMovedPrimary(election, c)))
                 .ToList())
             {
@@ -117,7 +117,7 @@ public static class VerifiedBallotSeeder
                 election.Contests.Remove(contest);
                 context.Contests.Remove(contest);
             }
-            foreach (var referendum in election.Referendums.Where(r => r.Source != BallotSources.Google && !current.Contains(r)).ToList())
+            foreach (var referendum in election.Referendums.Where(r => !BallotSources.Published.Contains(r.Source) && !current.Contains(r)).ToList())
             {
                 election.Referendums.Remove(referendum);
                 context.Referendums.Remove(referendum);
