@@ -132,7 +132,7 @@ public class NorthCarolinaElectionFiles : ILocalElectionSource
             var isPrimary = row[primary] == "TRUE";
             if (NorthCarolinaAreas.ForContest(row[contest], row[county], isPrimary) is not { } area) continue;
 
-            var office = DisplayName(row[contest]);
+            var office = OfficeNames.Display(row[contest]);
             if (isPrimary) office = PrimaryCalendar.OfficeName(office, PartyName(row[contestParty]));
             entries.Add((DateTime.ParseExact(row[day], "MM/dd/yyyy", CultureInfo.InvariantCulture), office, area,
                 new LocalCandidate(row[name].Trim(), PartyName(row[party]) ?? "Nonpartisan")));
@@ -193,7 +193,7 @@ public class NorthCarolinaElectionFiles : ILocalElectionSource
             // Every choice usually repeats the question.
             var texts = choices.Select(c => c.Text.ToString().Trim()).ToList();
             var text = texts.Distinct().Count() == 1 ? texts[0] : string.Join("\n", choices.Zip(texts, (c, t) => $"{c.Choice}: {t}"));
-            questions.Add(new LocalQuestion(DisplayName(title), text, area, url));
+            questions.Add(new LocalQuestion(OfficeNames.Display(title), text, area, url));
         }
         return questions.DistinctBy(q => (q.Title, q.AreaId)).ToList();
     }
@@ -202,14 +202,4 @@ public class NorthCarolinaElectionFiles : ILocalElectionSource
         .GroupBy(w => Math.Round(w.Letters[0].StartBaseLine.Y))
         .OrderByDescending(g => g.Key)
         .Select(g => g.OrderBy(w => w.BoundingBox.Left).ToList());
-
-    /// <summary>"CITY OF CHARLOTTE CITY COUNCIL DISTRICT 04" becomes "City of Charlotte City Council District 4".</summary>
-    private static string DisplayName(string title)
-    {
-        var name = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(title.Trim().ToLowerInvariant());
-        name = Regex.Replace(name, @"(?<=\s)(Of|And|The|To)(?=\s)", m => m.Value.ToLowerInvariant());
-        name = Regex.Replace(name, @"\bMc([a-z])", m => "Mc" + m.Groups[1].Value.ToUpperInvariant());
-        name = Regex.Replace(name, @"\b(Abc|I{2,3}|Iv|Vi{0,3})\b", m => m.Value.ToUpperInvariant());
-        return Regex.Replace(name, @"\b0+(?=\d)", "");
-    }
 }

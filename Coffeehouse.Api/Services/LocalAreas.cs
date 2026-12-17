@@ -20,7 +20,7 @@ public static class LocalAreas
 
     /// <summary>
     /// The extra Geocodio fields needed to find an address's local areas. Each one costs a lookup, so they are only used
-    /// in states with a local source.
+    /// in states with a local source. Washington needs none, because its map has every local district.
     /// </summary>
     public static string GeocodioFields(string state) => state.ToUpperInvariant() switch
     {
@@ -35,6 +35,7 @@ public static class LocalAreas
     {
         "MN" => MinnesotaAreas.ForAddress(result),
         "NC" => NorthCarolinaAreas.ForAddress(result),
+        "WA" => WashingtonAreas.ForAddress(result),
         "WI" => SchoolNumbers(result.Fields, WisconsinSchools.Value).Select(WisconsinSchool),
         _ => []
     };
