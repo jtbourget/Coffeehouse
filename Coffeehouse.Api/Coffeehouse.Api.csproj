@@ -31,6 +31,8 @@
     <EmbeddedResource Include="BallotData\MinnesotaPrecincts.json.gz" LogicalName="MinnesotaPrecincts.json.gz" />
     <EmbeddedResource Include="BallotData\NorthCarolinaContests.json" LogicalName="NorthCarolinaContests.json" />
     <EmbeddedResource Include="BallotData\NorthCarolinaPrecincts.json.gz" LogicalName="NorthCarolinaPrecincts.json.gz" />
+    <EmbeddedResource Include="BallotData\WashingtonDistricts.json" LogicalName="WashingtonDistricts.json" />
+    <EmbeddedResource Include="BallotData\WashingtonPrecincts.json.gz" LogicalName="WashingtonPrecincts.json.gz" />
     <EmbeddedResource Include="BallotData\WisconsinSchoolDistricts.json" LogicalName="WisconsinSchoolDistricts.json" />
   </ItemGroup>
 

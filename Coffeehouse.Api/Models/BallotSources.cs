@@ -12,11 +12,14 @@ public static class BallotSources
     /// <summary>Candidate and referendum lists from the North Carolina State Board of Elections.</summary>
     public const string NorthCarolina = "North Carolina";
 
+    /// <summary>Candidate lists and voters' guides from the Washington Secretary of State.</summary>
+    public const string Washington = "Washington";
+
     /// <summary>School referendums from the Wisconsin Department of Public Instruction.</summary>
     public const string Wisconsin = "Wisconsin";
 
     /// <summary>Sources that update their own items, so startup cleanup must leave them alone.</summary>
-    public static readonly string[] Published = [Google, Minnesota, NorthCarolina, Wisconsin];
+    public static readonly string[] Published = [Google, Minnesota, NorthCarolina, Washington, Wisconsin];
 
     /// <summary>BallotData/VerifiedBallots.json, checked by hand against the source listed there.</summary>
     public const string Verified = "Verified";

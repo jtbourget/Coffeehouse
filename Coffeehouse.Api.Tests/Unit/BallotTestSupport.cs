@@ -17,6 +17,8 @@ internal sealed class StubHttpHandler(Func<string, (HttpStatusCode Status, strin
 
     public List<string> Urls { get; } = new();
 
+    public (HttpStatusCode Status, string Body) Respond(string url) => respond(url);
+
     /// <summary>Files that aren't text, by the end of their URL.</summary>
     public Dictionary<string, byte[]> Files { get; } = new();
 
@@ -25,7 +27,7 @@ internal sealed class StubHttpHandler(Func<string, (HttpStatusCode Status, strin
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var url = request.RequestUri!.AbsoluteUri;
-        Urls.Add(url);
+        lock (Urls) Urls.Add(url);
         if (Files.FirstOrDefault(f => url.EndsWith(f.Key)).Value is { } file)
         {
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(file) });
@@ -56,6 +58,12 @@ internal static class BallotServices
 
     public static NorthCarolinaElectionFiles NorthCarolina(HttpMessageHandler handler) =>
         new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), NullLogger<NorthCarolinaElectionFiles>.Instance);
+
+    public static WashingtonElections Washington(HttpMessageHandler handler, IMemoryCache? cache = null, TimeSpan? patience = null) =>
+        new(new HttpClient(handler), cache ?? new MemoryCache(new MemoryCacheOptions()), NullLogger<WashingtonElections>.Instance)
+        {
+            Patience = patience ?? TimeSpan.FromMinutes(1)
+        };
 
     public static WisconsinSchoolReferendums Wisconsin(HttpMessageHandler handler) =>
         new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), NullLogger<WisconsinSchoolReferendums>.Instance);

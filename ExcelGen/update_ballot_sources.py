@@ -26,6 +26,7 @@ PROVIDERS_CHECKED = date(2026, 12, 16)
 MINNESOTA_CHECKED = date(2026, 12, 17)
 WISCONSIN_CHECKED = date(2026, 12, 17)
 NORTH_CAROLINA_CHECKED = date(2026, 12, 17)
+WASHINGTON_CHECKED = date(2026, 12, 17)
 
 GOOGLE = "Google Civic Information API"
 GOOGLE_URL = "https://developers.google.com/civic-information/docs/v2/elections/voterInfoQuery"
@@ -37,6 +38,8 @@ WISCONSIN = "Wisconsin Department of Public Instruction (DPI)"
 
 NORTH_CAROLINA = "North Carolina State Board of Elections"
 NORTH_CAROLINA_FILES = "https://www.ncsbe.gov/results-data/candidate-lists"
+
+WASHINGTON = "Washington Secretary of State (VoteWA)"
 
 SOURCES = [
     ("Ballot Item", "Level", "Source", "Status in the App", "How the App Gets It", "Coverage and Limits", "Official URL", "Last Checked"),
@@ -112,14 +115,26 @@ SOURCES = [
      "Links city and school board names in the state's lists to the codes Geocodio returns (NorthCarolinaContests.json).",
      "552 cities, towns and villages and 115 school districts.",
      "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/2025_gaz_place_37.txt", NORTH_CAROLINA_CHECKED),
+    ("Washington: county, city, school board and special district races", "Local", WASHINGTON, "Connected",
+     "Read from the statewide candidate list with its Export to CSV button, one county at a time (WashingtonElections).",
+     "All 39 counties, including fire, hospital, port, water, park and cemetery districts. Loaded 2,934 local races for November 2025. Left out: court of appeals and superior court judges, party precinct officers, and a few races listed without a district. No 2027 candidates are listed yet.",
+     "https://voter.votewa.gov/CandidateList.aspx", WASHINGTON_CHECKED),
+    ("Washington: local measures", "Local", WASHINGTON, "Connected",
+     "Read from the state's online voters' guide for each election, with the ballot title.",
+     "Added when counties enter them. In November 2025 the guide left out some counties, including King and Clark; in November 2026 both were included. No February 9, 2027 measures are posted yet.",
+     "https://voter.votewa.gov/genericvoterguide.aspx?e=903", WASHINGTON_CHECKED),
+    ("Washington: district boundaries", "Local", "Washington Secretary of State: Districts with Precinct Associations, and Statewide Splits map", "Connected",
+     "Map and district list included with the app (WashingtonPrecincts.json.gz, WashingtonDistricts.json). Refresh with DataSourcesScripts/update_washington_areas.py after each primary and general election.",
+     "13,774 precinct pieces from the 2026 general election map, with districts as of August 3, 2026. 71 pieces have no district list, so no local races are shown there.",
+     "https://www.sos.wa.gov/elections/data-research/election-data-and-maps/precinct-shapefiles", WASHINGTON_CHECKED),
     ("Other states: county, city, school board, judicial and special district races and referendums", "Local", "None yet", "Not connected",
      "Google is not used for local races because its coverage is incomplete. Each state needs its own importer, or a paid provider below.",
-     "No local races are shown outside Minnesota, North Carolina and Wisconsin.", "See the provider rows below", PROVIDERS_CHECKED),
+     "No local races are shown outside Minnesota, North Carolina, Washington and Wisconsin.", "See the provider rows below", PROVIDERS_CHECKED),
     ("Statewide races and referendums far in advance", "State", "Hand-checked list (VerifiedBallots.json)", "Connected",
      "Entered by hand from the source listed on the Verified Ballot Items sheet.",
      "Only the items on that sheet. It must be updated by hand.", "See the Verified Ballot Items sheet", CHECKED),
     ("Voter's districts", "All", "Geocodio API", "Connected",
-     "Turns an address into congressional and state legislative districts. In Minnesota and North Carolina, also the county, city or township, school district, and map location. In Wisconsin, also the school districts.",
+     "Turns an address into congressional and state legislative districts. In Minnesota and North Carolina, also the county, city or township, school district, and map location. In Washington, also the map location. In Wisconsin, also the school districts.",
      "All states, DC and territories. Minnesota and North Carolina addresses use two extra lookups each, and Wisconsin addresses one.", "https://www.geocod.io/docs/", MINNESOTA_CHECKED),
     ("Photos of members of Congress", "Federal", "unitedstates/images (official portraits)", "Connected",
      "Matched by FEC candidate ID. Refresh with DataSourcesScripts/update_congress_photos.py.",
@@ -155,6 +170,7 @@ ROW_SOURCES = {
 STATE_SOURCES = {
     **{("Minnesota", level): f"{MINNESOTA} (when published)" for level in ROW_SOURCES if level.startswith("Local")},
     **{("North Carolina", level): f"{NORTH_CAROLINA} (when published)" for level in ROW_SOURCES if level.startswith("Local") and level != "Local – Township"},
+    **{("Washington", level): f"{WASHINGTON} (when published)" for level in ROW_SOURCES if level.startswith("Local") and level != "Local – Township"},
     ("Wisconsin", "Local – School District"): f"{WISCONSIN}: referendums only",
 }
 
@@ -169,7 +185,7 @@ GUIDE_FIXES = {
         "Coffeehouse App Integration Strategy": "CONNECTED in Coffeehouse.Api (FederalRaceService).\nSupplies the 2028 candidates for President, U.S. Senate and U.S. House.",
     },
     "State Secretary of State & County Clerks": {
-        "Coffeehouse App Integration Strategy": "CONNECTED for Minnesota (MinnesotaElectionFiles) and North Carolina (NorthCarolinaElectionFiles) in Coffeehouse.Api.\nSupplies local races and referenda from each state's election files. Other states are not connected yet.\nSee the Ballot Data Sources sheet.",
+        "Coffeehouse App Integration Strategy": "CONNECTED for Minnesota (MinnesotaElectionFiles), North Carolina (NorthCarolinaElectionFiles) and Washington (WashingtonElections) in Coffeehouse.Api.\nSupplies local races and referenda from each state's election files. Other states are not connected yet.\nSee the Ballot Data Sources sheet.",
     },
     "Ballotpedia API & Editorial Data": {
         "Coffeehouse App Integration Strategy": "NOT CONNECTED: requires a paid agreement.\nWould fill in school boards, county commissioners, municipal ballot measures and judicial elections.",
