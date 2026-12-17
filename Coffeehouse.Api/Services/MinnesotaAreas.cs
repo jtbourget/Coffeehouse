@@ -2,6 +2,13 @@ using System.Text.RegularExpressions;
 
 namespace Coffeehouse.Api.Services;
 
+/// <summary>A voting precinct with the numbers of the ward and districts it belongs to. Values the state leaves blank are null.</summary>
+/// <param name="Soil">Name of the soil and water district.</param>
+/// <param name="Hospital">Name of the hospital district.</param>
+/// <param name="Park">Number of the park board district.</param>
+public record MinnesotaPrecinct(string County, string City, string? Ward, string? Commissioner, string? Soil, string? Hospital,
+    string? Park, string? ParkName, int[][] Rings) : IPrecinct;
+
 /// <summary>
 /// IDs for Minnesota counties, cities, townships, school districts, wards and other districts. They are built from the codes in the state's own
 /// election files, so a voter is matched to a race by code and never by name.
@@ -9,6 +16,8 @@ namespace Coffeehouse.Api.Services;
 public static class MinnesotaAreas
 {
     private const string Prefix = "mn:";
+
+    private static readonly PrecinctMap<MinnesotaPrecinct> Precincts = new("MinnesotaPrecincts.json.gz");
 
     /// <summary>
     /// The state's number for each school district, by federal (NCES) district code. The first two digits are the district
@@ -44,26 +53,7 @@ public static class MinnesotaAreas
 
     /// <summary>Returns the local areas an address is in.</summary>
     public static IEnumerable<string> ForAddress(GeocodioResult result) =>
-        (result.Fields == null ? [] : FromCodes(result.Fields)).Concat(FromMap(result.Location, result.AccuracyType));
-
-    /// <summary>
-    /// Returns the ward and districts at a location. Near a boundary, only those on both sides of it are returned,
-    /// because a race for the wrong district is worse than a missing one.
-    /// </summary>
-    private static IEnumerable<string> FromMap(GeocodioLocation? location, string? accuracy)
-    {
-        double? margin = accuracy switch
-        {
-            "rooftop" or "point" => 10,
-            // Estimated from the house number, so it can be well off.
-            "range_interpolation" => 200,
-            _ => null
-        };
-        if (location == null || margin == null) return [];
-
-        var precincts = MinnesotaPrecincts.Near(location.Latitude, location.Longitude, margin.Value);
-        return precincts.Count == 0 ? [] : precincts.Select(ForPrecinct).Aggregate((a, b) => a.Intersect(b)).ToList();
-    }
+        (result.Fields == null ? [] : FromCodes(result.Fields)).Concat(Precincts.AreasAt(result, ForPrecinct));
 
     public static IEnumerable<string> ForPrecinct(MinnesotaPrecinct precinct)
     {
