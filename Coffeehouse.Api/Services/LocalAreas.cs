@@ -25,6 +25,7 @@ public static class LocalAreas
     public static string GeocodioFields(string state) => state.ToUpperInvariant() switch
     {
         "MN" => ",census,school",
+        "NC" => ",census,school",
         "WI" => ",school",
         _ => ""
     };
@@ -33,6 +34,7 @@ public static class LocalAreas
     public static IEnumerable<string> ForAddress(string state, GeocodioResult result) => state.ToUpperInvariant() switch
     {
         "MN" => MinnesotaAreas.ForAddress(result),
+        "NC" => NorthCarolinaAreas.ForAddress(result),
         "WI" => SchoolNumbers(result.Fields, WisconsinSchools.Value).Select(WisconsinSchool),
         _ => []
     };

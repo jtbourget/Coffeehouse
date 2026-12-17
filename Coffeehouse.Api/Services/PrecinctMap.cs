@@ -3,35 +3,54 @@ using System.Text.Json;
 
 namespace Coffeehouse.Api.Services;
 
-/// <summary>A voting precinct with the numbers of the ward and districts it belongs to. Values the state leaves blank are null.</summary>
-/// <param name="Soil">Name of the soil and water district.</param>
-/// <param name="Hospital">Name of the hospital district.</param>
-/// <param name="Park">Number of the park board district.</param>
-/// <param name="Rings">Boundary lines in 1/100,000 degrees: the first point, then the steps between points.</param>
-public record MinnesotaPrecinct(string County, string City, string? Ward, string? Commissioner, string? Soil, string? Hospital,
-    string? Park, string? ParkName, int[][] Rings);
+/// <summary>A precinct on a <see cref="PrecinctMap{T}"/>.</summary>
+public interface IPrecinct
+{
+    /// <summary>Boundary lines in 1/100,000 degrees: the first point, then the steps between points.</summary>
+    int[][] Rings { get; }
+}
 
 /// <summary>
 /// Finds the precincts at a location. The boundaries are included with the app, so the location isn't sent anywhere.
 /// </summary>
-public static class MinnesotaPrecincts
+/// <param name="file">Name of the embedded file, which is compressed JSON.</param>
+public class PrecinctMap<T>(string file) where T : IPrecinct
 {
     private const double Scale = 100_000;
     private const double MetersPerDegree = 111_320;
 
-    private record Shape(MinnesotaPrecinct Precinct, int MinX, int MinY, int MaxX, int MaxY);
+    private record Shape(T Precinct, int MinX, int MinY, int MaxX, int MaxY);
 
-    private static readonly Lazy<List<Shape>> Shapes = new(Load);
+    private readonly Lazy<List<Shape>> _shapes = new(() => Load(file));
+
+    /// <summary>
+    /// Returns the areas an address is in. Near a boundary, only those on both sides of it are returned,
+    /// because a race for the wrong district is worse than a missing one.
+    /// </summary>
+    public IEnumerable<string> AreasAt(GeocodioResult address, Func<T, IEnumerable<string>> areas)
+    {
+        double? margin = address.AccuracyType switch
+        {
+            "rooftop" or "point" => 10,
+            // Estimated from the house number, so it can be well off.
+            "range_interpolation" => 200,
+            _ => null
+        };
+        if (address.Location == null || margin == null) return [];
+
+        var precincts = Near(address.Location.Latitude, address.Location.Longitude, margin.Value);
+        return precincts.Count == 0 ? [] : precincts.Select(areas).Aggregate((a, b) => a.Intersect(b)).ToList();
+    }
 
     /// <summary>Returns every precinct that is at a location or within a distance of it.</summary>
-    public static List<MinnesotaPrecinct> Near(double latitude, double longitude, double meters)
+    public List<T> Near(double latitude, double longitude, double meters)
     {
         var x = longitude * Scale;
         var y = latitude * Scale;
         var yMeters = MetersPerDegree / Scale;
         var xMeters = yMeters * Math.Cos(latitude * Math.PI / 180);
 
-        return Shapes.Value
+        return _shapes.Value
             .Where(s => x >= s.MinX - meters / xMeters && x <= s.MaxX + meters / xMeters
                 && y >= s.MinY - meters / yMeters && y <= s.MaxY + meters / yMeters
                 && IsNear(s.Precinct.Rings, x, y, xMeters, yMeters, meters))
@@ -66,14 +85,14 @@ public static class MinnesotaPrecincts
         return Math.Sqrt(Math.Pow(ax + along * dx, 2) + Math.Pow(ay + along * dy, 2));
     }
 
-    private static List<Shape> Load()
+    private static List<Shape> Load(string name)
     {
-        using var file = typeof(MinnesotaPrecincts).Assembly.GetManifestResourceStream("MinnesotaPrecincts.json.gz")!;
+        using var file = typeof(PrecinctMap<T>).Assembly.GetManifestResourceStream(name)!;
         using var stream = new GZipStream(file, CompressionMode.Decompress);
-        return JsonSerializer.Deserialize<List<MinnesotaPrecinct>>(stream, JsonSerializerOptions.Web)!.Select(Measure).ToList();
+        return JsonSerializer.Deserialize<List<T>>(stream, JsonSerializerOptions.Web)!.Select(Measure).ToList();
     }
 
-    private static Shape Measure(MinnesotaPrecinct precinct)
+    private static Shape Measure(T precinct)
     {
         int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
         foreach (var ring in precinct.Rings)

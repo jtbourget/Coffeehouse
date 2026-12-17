@@ -281,6 +281,10 @@ public class GeocodioCensus
     /// <summary>The city or township.</summary>
     [JsonPropertyName("county_subdivision")]
     public GeocodioCensusArea? CountySubdivision { get; set; }
+
+    /// <summary>The city or town, or a named community without its own government.</summary>
+    [JsonPropertyName("place")]
+    public GeocodioCensusArea? Place { get; set; }
 }
 
 public class GeocodioCensusArea

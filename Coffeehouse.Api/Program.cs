@@ -164,6 +164,7 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddHttpClient<Coffeehouse.Api.Services.GoogleCivicService>(client => client.Timeout = TimeSpan.FromSeconds(15));
     services.AddHttpClient<ILocalElectionSource, WisconsinSchoolReferendums>(nameof(WisconsinSchoolReferendums), client => client.Timeout = TimeSpan.FromSeconds(15));
     services.AddHttpClient<ILocalElectionSource, MinnesotaElectionFiles>(nameof(MinnesotaElectionFiles), client => client.Timeout = TimeSpan.FromSeconds(15));
+    services.AddHttpClient<ILocalElectionSource, NorthCarolinaElectionFiles>(nameof(NorthCarolinaElectionFiles), client => client.Timeout = TimeSpan.FromSeconds(30));
 
     // --- Authentication and Authorization ---
     if (authenticationOptions.Enabled)

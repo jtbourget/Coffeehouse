@@ -25,6 +25,7 @@ PRIMARIES_CHECKED = date(2026, 12, 16)
 PROVIDERS_CHECKED = date(2026, 12, 16)
 MINNESOTA_CHECKED = date(2026, 12, 17)
 WISCONSIN_CHECKED = date(2026, 12, 17)
+NORTH_CAROLINA_CHECKED = date(2026, 12, 17)
 
 GOOGLE = "Google Civic Information API"
 GOOGLE_URL = "https://developers.google.com/civic-information/docs/v2/elections/voterInfoQuery"
@@ -33,6 +34,9 @@ MINNESOTA = "Minnesota Secretary of State election files"
 MINNESOTA_FILES = "https://electionresultsfiles.sos.mn.gov/20261103/"
 
 WISCONSIN = "Wisconsin Department of Public Instruction (DPI)"
+
+NORTH_CAROLINA = "North Carolina State Board of Elections"
+NORTH_CAROLINA_FILES = "https://www.ncsbe.gov/results-data/candidate-lists"
 
 SOURCES = [
     ("Ballot Item", "Level", "Source", "Status in the App", "How the App Gets It", "Coverage and Limits", "Official URL", "Last Checked"),
@@ -92,15 +96,31 @@ SOURCES = [
      "Candidates file with about 1,900 county and local clerks, and no statewide list was found. The state election sites and the Dane and Milwaukee clerk sites block automated requests.",
      "Filing for April 6, 2027 closes January 5, 2027. Some counties, such as Brown, post their own candidate lists.",
      "https://www.browncountywi.gov/departments/county-clerk/elections/spring-2027-brown-county-candidate-tracking/", WISCONSIN_CHECKED),
+    ("North Carolina: city, county and school board races", "Local", NORTH_CAROLINA, "Connected",
+     "Read from Candidate_Listing_YYYY.csv for this year and next (NorthCarolinaElectionFiles).",
+     "All 100 counties. The list loaded 922 of the 932 local races on the November 2026 ballot. Left out: sanitary, water and hospital boards, and seats whose voters are unclear. The 2027 list is still empty; filing for city elections is usually in July.",
+     NORTH_CAROLINA_FILES, NORTH_CAROLINA_CHECKED),
+    ("North Carolina: city and county referendums", "Local", NORTH_CAROLINA, "Connected",
+     "Read from the referendum list PDF for each election (referendums_YYYYMMDD.pdf), with the wording in the list.",
+     "Posted about two months before Election Day in 2026. Fire districts and votes in only part of a town are left out.",
+     NORTH_CAROLINA_FILES, NORTH_CAROLINA_CHECKED),
+    ("North Carolina: ward and district boundaries", "Local", "North Carolina State Board of Elections: precinct map and Voting Information Project (VIP) files", "Connected",
+     "Map and district list included with the app (NorthCarolinaPrecincts.json.gz, NorthCarolinaContests.json). Past ballots show who votes on each seat. Refresh with DataSourcesScripts/update_north_carolina_areas.py after each primary and general election.",
+     "2,625 precincts as of August 24, 2026, and ballots from May 2022 to November 2026. If a precinct is split between districts, the race is left out.",
+     "https://dl.ncsbe.gov/?prefix=ShapeFiles/Precinct/", NORTH_CAROLINA_CHECKED),
+    ("North Carolina: city and school district codes", "Local", "U.S. Census Bureau 2025 Gazetteer; NCES Common Core of Data 2023, through the Urban Institute Education Data API", "Connected",
+     "Links city and school board names in the state's lists to the codes Geocodio returns (NorthCarolinaContests.json).",
+     "552 cities, towns and villages and 115 school districts.",
+     "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/2025_gaz_place_37.txt", NORTH_CAROLINA_CHECKED),
     ("Other states: county, city, school board, judicial and special district races and referendums", "Local", "None yet", "Not connected",
      "Google is not used for local races because its coverage is incomplete. Each state needs its own importer, or a paid provider below.",
-     "No local races are shown outside Minnesota and Wisconsin.", "See the provider rows below", PROVIDERS_CHECKED),
+     "No local races are shown outside Minnesota, North Carolina and Wisconsin.", "See the provider rows below", PROVIDERS_CHECKED),
     ("Statewide races and referendums far in advance", "State", "Hand-checked list (VerifiedBallots.json)", "Connected",
      "Entered by hand from the source listed on the Verified Ballot Items sheet.",
      "Only the items on that sheet. It must be updated by hand.", "See the Verified Ballot Items sheet", CHECKED),
     ("Voter's districts", "All", "Geocodio API", "Connected",
-     "Turns an address into congressional and state legislative districts. In Minnesota, also the county, city or township, school district, and map location. In Wisconsin, also the school districts.",
-     "All states, DC and territories. Minnesota addresses use two extra lookups each, and Wisconsin addresses one.", "https://www.geocod.io/docs/", MINNESOTA_CHECKED),
+     "Turns an address into congressional and state legislative districts. In Minnesota and North Carolina, also the county, city or township, school district, and map location. In Wisconsin, also the school districts.",
+     "All states, DC and territories. Minnesota and North Carolina addresses use two extra lookups each, and Wisconsin addresses one.", "https://www.geocod.io/docs/", MINNESOTA_CHECKED),
     ("Photos of members of Congress", "Federal", "unitedstates/images (official portraits)", "Connected",
      "Matched by FEC candidate ID. Refresh with DataSourcesScripts/update_congress_photos.py.",
      "Current members with a portrait.", "https://github.com/unitedstates/images", CHECKED),
@@ -134,6 +154,7 @@ ROW_SOURCES = {
 # The same for local rows in states with a local source, by state and level.
 STATE_SOURCES = {
     **{("Minnesota", level): f"{MINNESOTA} (when published)" for level in ROW_SOURCES if level.startswith("Local")},
+    **{("North Carolina", level): f"{NORTH_CAROLINA} (when published)" for level in ROW_SOURCES if level.startswith("Local") and level != "Local – Township"},
     ("Wisconsin", "Local – School District"): f"{WISCONSIN}: referendums only",
 }
 
@@ -148,7 +169,7 @@ GUIDE_FIXES = {
         "Coffeehouse App Integration Strategy": "CONNECTED in Coffeehouse.Api (FederalRaceService).\nSupplies the 2028 candidates for President, U.S. Senate and U.S. House.",
     },
     "State Secretary of State & County Clerks": {
-        "Coffeehouse App Integration Strategy": "CONNECTED for Minnesota in Coffeehouse.Api (MinnesotaElectionFiles).\nSupplies local races and referenda from the state's election files. Other states are not connected yet.\nSee the Ballot Data Sources sheet.",
+        "Coffeehouse App Integration Strategy": "CONNECTED for Minnesota (MinnesotaElectionFiles) and North Carolina (NorthCarolinaElectionFiles) in Coffeehouse.Api.\nSupplies local races and referenda from each state's election files. Other states are not connected yet.\nSee the Ballot Data Sources sheet.",
     },
     "Ballotpedia API & Editorial Data": {
         "Coffeehouse App Integration Strategy": "NOT CONNECTED: requires a paid agreement.\nWould fill in school boards, county commissioners, municipal ballot measures and judicial elections.",
