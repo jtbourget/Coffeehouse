@@ -6,6 +6,15 @@ public static class BallotSources
     /// <summary>Google Civic Information API, which carries the ballots election officials publish.</summary>
     public const string Google = "Google";
 
+    /// <summary>Election files from the Minnesota Secretary of State.</summary>
+    public const string Minnesota = "Minnesota";
+
+    /// <summary>School referendums from the Wisconsin Department of Public Instruction.</summary>
+    public const string Wisconsin = "Wisconsin";
+
+    /// <summary>Sources that update their own items, so startup cleanup must leave them alone.</summary>
+    public static readonly string[] Published = [Google, Minnesota, Wisconsin];
+
     /// <summary>BallotData/VerifiedBallots.json, checked by hand against the source listed there.</summary>
     public const string Verified = "Verified";
 }

@@ -27,6 +27,8 @@ public class SqlElectionRepository : IElectionRepository
         return await context.Elections
             .Include(e => e.Contests)
                 .ThenInclude(c => c.Candidates)
+            .Include(e => e.Referendums)
+            .AsSplitQuery()
             .ToListAsync();
     }
 

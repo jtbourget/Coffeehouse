@@ -145,7 +145,7 @@ namespace Coffeehouse.Api.Data
 
             // Remove any standalone mock candidates
             var orphanMockCandidates = context.Candidates
-                .Where(c => c.FecCandidateId == null && c.Contest!.Source != BallotSources.Google && mockCandidates.Contains(c.Name))
+                .Where(c => c.FecCandidateId == null && !BallotSources.Published.Contains(c.Contest!.Source) && mockCandidates.Contains(c.Name))
                 .ToList();
             if (orphanMockCandidates.Count > 0)
             {

@@ -44,6 +44,12 @@ internal static class BallotServices
         new(new HttpClient(handler), cache ?? new MemoryCache(new MemoryCacheOptions()), Config("GoogleCivicApiKey", "test-key"),
             NullLogger<GoogleCivicService>.Instance);
 
+    public static MinnesotaElectionFiles Minnesota(HttpMessageHandler handler) =>
+        new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), NullLogger<MinnesotaElectionFiles>.Instance);
+
+    public static WisconsinSchoolReferendums Wisconsin(HttpMessageHandler handler) =>
+        new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), NullLogger<WisconsinSchoolReferendums>.Instance);
+
     private static IConfiguration Config(string key, string? value) =>
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { [key] = value }).Build();
 }

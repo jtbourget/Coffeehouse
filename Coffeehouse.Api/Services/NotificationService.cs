@@ -53,6 +53,7 @@ public class NotificationService : INotificationService
             .Where(e => e.ElectionDate.Date >= todayUtc)
             // The voter's city and county aren't known here, so skip elections held by only part of a state.
             .Where(e => StateHelper.FromOcdId(e.OcdId) is not { } code || e.OcdId == StateHelper.DivisionId(code))
+            .Where(e => !IsOnlyLocal(e))
             .OrderBy(e => e.ElectionDate)
             .ToList();
 
@@ -202,6 +203,15 @@ public class NotificationService : INotificationService
             UnreadCount = unreadCount,
             Notifications = ordered
         };
+    }
+
+    /// <summary>Returns true if everything stored for an election is for single cities, counties or school districts.</summary>
+    private static bool IsOnlyLocal(Election election)
+    {
+        var areas = (election.Contests ?? new()).Select(c => c.OcdId)
+            .Concat((election.Referendums ?? new()).Select(r => r.OcdId))
+            .ToList();
+        return areas.Count > 0 && areas.All(LocalAreas.IsLocal);
     }
 
     /// <inheritdoc />

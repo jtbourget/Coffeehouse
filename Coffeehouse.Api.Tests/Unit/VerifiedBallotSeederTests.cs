@@ -116,7 +116,7 @@ public sealed class VerifiedBallotSeederTests : IDisposable
         Assert.Contains(kentucky.Contests.Single(c => c.OfficeName == "GOVERNOR (DEMOCRATIC PRIMARY)").Candidates, c => c.Name == "Rocky Adkins");
         Assert.All(kentucky.Contests, c => Assert.All(c.Candidates, x => Assert.Contains(x.Party, c.OfficeName, StringComparison.OrdinalIgnoreCase)));
         Assert.Contains(stored.Elections, e => e.Name == "2027 Mississippi Primary Election");
-        Assert.Contains(stored.Elections, e => e.Name == "2027 Wisconsin Spring Primary (if needed)");
+        Assert.Contains(stored.Elections, e => e.Name == "2027 Wisconsin Spring Primary (where needed)");
         Assert.Contains(stored.Elections, e => e.Name == "2027 Minnesota U.S. Senate Special Primary");
     }
 
