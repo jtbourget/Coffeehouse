@@ -24,6 +24,7 @@ public static class LocalAreas
     /// </summary>
     public static string GeocodioFields(string state) => state.ToUpperInvariant() switch
     {
+        "CT" => ",census",
         "MN" => ",census,school",
         "NC" => ",census,school",
         // Only for towns: the map has every county's and city's districts.
@@ -35,6 +36,7 @@ public static class LocalAreas
     /// <summary>Returns the local areas an address is in, or none if its state has no local source.</summary>
     public static IEnumerable<string> ForAddress(string state, GeocodioResult result) => state.ToUpperInvariant() switch
     {
+        "CT" => ConnecticutAreas.ForAddress(result),
         "MN" => MinnesotaAreas.ForAddress(result),
         "NC" => NorthCarolinaAreas.ForAddress(result),
         "VA" => VirginiaAreas.ForAddress(result),
