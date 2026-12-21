@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
-using Coffeehouse.Api.Data;
-using Microsoft.EntityFrameworkCore;
+using Coffeehouse.Api.Repositories;
 
 namespace Coffeehouse.Api.Services;
 
@@ -32,22 +31,28 @@ public class CandidateRecords : ICandidateRecords
     /// <summary>H8WI01234 (House), S6MN00123 (Senate) or P80001571 (President).</summary>
     private static readonly Regex FecId = new(@"^[HSP]\d[A-Z0-9]{2}\d{5}$", RegexOptions.IgnoreCase);
 
-    private readonly AppDbContext _context;
+    private readonly IElectionRepository _elections;
     private readonly FecCandidateService _fec;
     private readonly ILogger<CandidateRecords> _logger;
 
-    public CandidateRecords(AppDbContext context, FecCandidateService fec, ILogger<CandidateRecords> logger)
+    // Stored ballots are read through the election repository, like the ballot and alert code, so the check sees the
+    // same ballots whichever data store is in use.
+    public CandidateRecords(IElectionRepository elections, FecCandidateService fec, ILogger<CandidateRecords> logger)
     {
-        _context = context;
+        _elections = elections;
         _fec = fec;
         _logger = logger;
     }
 
     public async Task<BallotCandidate?> FindBallotCandidateAsync(int candidateId)
     {
-        var candidate = await _context.Candidates.AsNoTracking().Include(c => c.Contest).FirstOrDefaultAsync(c => c.Id == candidateId);
-        return candidate?.Contest == null ? null
-            : new BallotCandidate(candidate.Name.Trim(), candidate.Contest.OcdId, candidate.Contest.OfficeName, candidate.FecCandidateId);
+        if (candidateId <= 0) return null;
+        foreach (var contest in (await _elections.GetAllAsync()).SelectMany(e => e.Contests))
+        {
+            var candidate = contest.Candidates.FirstOrDefault(c => c.Id == candidateId);
+            if (candidate != null) return new BallotCandidate(candidate.Name.Trim(), contest.OcdId, contest.OfficeName, candidate.FecCandidateId);
+        }
+        return null;
     }
 
     public async Task<RecordCheck> CheckAsync(string name, string ocdId, string filingId)
@@ -85,22 +90,20 @@ public class CandidateRecords : ICandidateRecords
 
     private async Task<RecordCheck> CheckBallotsAsync(string name, string ocdId)
     {
-        var area = ocdId.Trim().ToLower();
-        var contests = await _context.Contests.AsNoTracking()
-            .Include(c => c.Candidates).Include(c => c.Election)
-            .Where(c => c.OcdId.ToLower() == area)
-            .ToListAsync();
+        var area = ocdId.Trim();
         var wanted = CandidateProfileLinks.NormalizeName(name);
-        var listed = contests
-            .Where(c => c.Candidates.Any(candidate => CandidateProfileLinks.NormalizeName(candidate.Name) == wanted))
-            .OrderByDescending(c => c.Election?.ElectionDate)
+        var listed = (await _elections.GetAllAsync())
+            .SelectMany(e => e.Contests, (election, contest) => (Election: election, Contest: contest))
+            .Where(x => string.Equals(x.Contest.OcdId?.Trim(), area, StringComparison.OrdinalIgnoreCase)
+                && x.Contest.Candidates.Any(candidate => CandidateProfileLinks.NormalizeName(candidate.Name) == wanted))
+            .OrderByDescending(x => x.Election.ElectionDate)
             .FirstOrDefault();
-        if (listed == null)
+        if (listed.Contest == null)
         {
             return new RecordCheck(false, "Not on any official ballot stored for this area. Check the filing ID with the election office.");
         }
-        var source = string.IsNullOrWhiteSpace(listed.Source) ? "" : $" (from {listed.Source})";
-        return new RecordCheck(true, $"On the official ballot for {listed.Election?.Name ?? "an election"}: {listed.OfficeName}{source}. The filing ID still needs checking with the election office.");
+        var source = string.IsNullOrWhiteSpace(listed.Contest.Source) ? "" : $" (from {listed.Contest.Source})";
+        return new RecordCheck(true, $"On the official ballot for {listed.Election.Name}: {listed.Contest.OfficeName}{source}. The filing ID still needs checking with the election office.");
     }
 
     /// <summary>The area of the FEC record's race, in the form the ballots use.</summary>

@@ -1,17 +1,19 @@
 using System.Net;
 using Coffeehouse.Api.Models;
 using Coffeehouse.Api.Services;
+using Coffeehouse.Api.Repositories;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 
 namespace Coffeehouse.Api.Tests.Unit;
 
 /// <summary>The FEC answers are shortened copies of real ones; the names are made up.</summary>
-public sealed class CandidateRecordsTests : IDisposable
+public sealed class CandidateRecordsTests
 {
     private const string WisconsinSecond = "ocd-division/country:us/state:wi/cd:2";
     private const string Fairfax = "va:county:059";
 
-    private readonly SqliteDatabase _database = new();
+    private readonly List<Election> _elections = new();
 
     private static StubHttpHandler Fec(HttpStatusCode status = HttpStatusCode.OK) => new(url => (status, url.Contains("/candidate/H8WI02123/")
         ? """{"results":[{"candidate_id":"H8WI02123","name":"DOE, JANE A. MRS.","office":"H","office_full":"House","state":"WI","district":"02"}]}"""
@@ -53,16 +55,18 @@ public sealed class CandidateRecordsTests : IDisposable
     [InlineData("Sam Example", Fairfax, false)]
     public async Task OtherFilingIds_AreCheckedAgainstTheStoredBallots(string name, string ocdId, bool matched)
     {
-        using (var context = _database.CreateContext())
+        _elections.Add(new Election
         {
-            context.Elections.Add(new Election
-            {
-                Name = "2027 Virginia General Election",
-                ElectionDate = new DateTime(2027, 11, 2),
-                Contests = [new Contest { OfficeName = "Fairfax County, Sheriff", OcdId = Fairfax, Source = BallotSources.Google, Candidates = [new Candidate { Name = "Pat Example" }] }]
-            });
-            await context.SaveChangesAsync();
-        }
+            Name = "2023 Virginia General Election",
+            ElectionDate = new DateTime(2023, 11, 7),
+            Contests = [new Contest { OfficeName = "Fairfax County, Sheriff", OcdId = Fairfax, Source = BallotSources.Google, Candidates = [new Candidate { Name = "Pat Example" }] }]
+        });
+        _elections.Add(new Election
+        {
+            Name = "2027 Virginia General Election",
+            ElectionDate = new DateTime(2027, 11, 2),
+            Contests = [new Contest { OfficeName = "Fairfax County, Sheriff", OcdId = Fairfax.ToUpperInvariant(), Source = BallotSources.Google, Candidates = [new Candidate { Name = "Pat Example" }] }]
+        });
         var fec = Fec();
 
         var check = await Records(fec).CheckAsync(name, ocdId, "VA-2027-441");
@@ -75,14 +79,9 @@ public sealed class CandidateRecordsTests : IDisposable
     [Fact]
     public async Task BallotCandidates_AreFoundWithTheirRace()
     {
-        int id;
-        using (var context = _database.CreateContext())
-        {
-            var contest = new Contest { OfficeName = "U.S. House", OcdId = WisconsinSecond, Candidates = [new Candidate { Name = " Jane Doe ", FecCandidateId = "H8WI02123" }] };
-            context.Elections.Add(new Election { Name = "2028 General", ElectionDate = new DateTime(2028, 11, 7), Contests = [contest] });
-            await context.SaveChangesAsync();
-            id = contest.Candidates[0].Id;
-        }
+        const int id = 41;
+        var contest = new Contest { OfficeName = "U.S. House", OcdId = WisconsinSecond, Candidates = [new Candidate { Id = id, Name = " Jane Doe ", FecCandidateId = "H8WI02123" }] };
+        _elections.Add(new Election { Name = "2028 General", ElectionDate = new DateTime(2028, 11, 7), Contests = [contest] });
 
         var records = Records(Fec());
 
@@ -90,8 +89,10 @@ public sealed class CandidateRecordsTests : IDisposable
         Assert.Null(await records.FindBallotCandidateAsync(id + 1));
     }
 
-    public void Dispose() => _database.Dispose();
-
-    private CandidateRecords Records(StubHttpHandler fec) =>
-        new(_database.CreateContext(), BallotServices.Fec(fec), NullLogger<CandidateRecords>.Instance);
+    private CandidateRecords Records(StubHttpHandler fec)
+    {
+        var elections = new Mock<IElectionRepository>();
+        elections.Setup(r => r.GetAllAsync()).ReturnsAsync(() => _elections);
+        return new(elections.Object, BallotServices.Fec(fec), NullLogger<CandidateRecords>.Instance);
+    }
 }
