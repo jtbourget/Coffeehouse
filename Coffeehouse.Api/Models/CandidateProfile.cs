@@ -76,6 +76,17 @@ public class CandidateProfile
     /// Username of the reviewer who approved or rejected verification.
     /// </summary>
     public string? VerifiedBy { get; set; }
+
+    /// <summary>
+    /// Whether the official records checked when verification was requested list this candidate: true if they do,
+    /// false if they don't, and null if they couldn't be checked. Shown to reviewers only.
+    /// </summary>
+    public bool? OfficialRecordMatched { get; set; }
+
+    /// <summary>
+    /// What the official record check found, such as "FEC record H8WI01234: SMITH, JANE, House WI-01". Shown to reviewers only.
+    /// </summary>
+    public string? OfficialRecordSummary { get; set; }
     
     // Navigation property for user-uploaded videos
     public List<Video> Videos { get; set; } = new();

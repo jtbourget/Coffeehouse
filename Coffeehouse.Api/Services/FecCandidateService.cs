@@ -101,6 +101,28 @@ public class FecCandidateService
     }
 
     /// <summary>
+    /// Looks up one candidate by FEC candidate ID, such as H8WI01234. Returns null if the FEC has no such candidate.
+    /// </summary>
+    /// <exception cref="HttpRequestException">The FEC couldn't be reached.</exception>
+    public async Task<FecCandidateResult?> GetCandidateByIdAsync(string candidateId)
+    {
+        var id = candidateId.Trim().ToUpperInvariant();
+        var cacheKey = $"fec_candidate_{id}";
+        if (_cache.TryGetValue(cacheKey, out FecCandidateResult? cached)) return cached;
+
+        var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.open.fec.gov/v1/candidate/{Uri.EscapeDataString(id)}/?api_key={_apiKey}");
+        request.Headers.Add("User-Agent", "CoffeehouseCivicApp/1.0");
+        using var response = await _httpClient.SendAsync(request);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+        if (!response.IsSuccessStatusCode) throw new HttpRequestException($"The FEC answered {(int)response.StatusCode}.");
+
+        var doc = JsonSerializer.Deserialize<FecCandidateResponse>(await response.Content.ReadAsStringAsync(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        var result = doc?.Results?.FirstOrDefault(r => string.Equals(r.CandidateId, id, StringComparison.OrdinalIgnoreCase));
+        _cache.Set(cacheKey, result, TimeSpan.FromHours(6));
+        return result;
+    }
+
+    /// <summary>
     /// Queries the FEC API and transforms results into normalized CandidateInfo objects. Returns null if the request failed.
     /// </summary>
     private async Task<List<CandidateInfo>?> FetchCandidatesFromFecAsync(string url, string state, string officeLabel, string electionYear)

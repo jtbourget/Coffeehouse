@@ -6,6 +6,7 @@ namespace Coffeehouse.Models;
 
 /// <summary>
 /// Client-side display and verification projection of a candidate profile returned by the API.
+/// The owner and verification details are only filled in for the profile's owner and for reviewers.
 /// </summary>
 public class CandidateProfileDisplay
 {
@@ -16,6 +17,9 @@ public class CandidateProfileDisplay
     public string? WebsiteUrl { get; set; }
     public DateTime CreatedAt { get; set; }
     public string? OwnerUsername { get; set; }
+
+    /// <summary>True if a candidate account has claimed the profile.</summary>
+    public bool IsClaimed { get; set; }
     public bool IsVerified { get; set; }
     public string VerificationStatus { get; set; } = "Unverified";
     public string? VerificationEmail { get; set; }
@@ -24,7 +28,22 @@ public class CandidateProfileDisplay
     public DateTime? VerificationRequestedAt { get; set; }
     public DateTime? VerifiedAt { get; set; }
     public string? VerifiedBy { get; set; }
+
+    /// <summary>Whether official records list this candidate: true, false, or null if they couldn't be checked. Reviewers only.</summary>
+    public bool? OfficialRecordMatched { get; set; }
+
+    /// <summary>What the official record check found. Reviewers only.</summary>
+    public string? OfficialRecordSummary { get; set; }
     public List<Video> Videos { get; set; } = new();
+
+    public bool HasOfficialRecordCheck => !string.IsNullOrWhiteSpace(OfficialRecordSummary);
+
+    public string OfficialRecordHeading => OfficialRecordMatched switch
+    {
+        true => "✓ Official record found",
+        false => "⚠ No matching official record",
+        null => "Official records couldn't be checked"
+    };
 
     public string FormattedStatus => VerificationStatus switch
     {
@@ -50,6 +69,12 @@ public class RequestVerificationDto
     public string VerificationEmail { get; set; } = string.Empty;
     public string VerificationFilingId { get; set; } = string.Empty;
     public string? VerificationNotes { get; set; }
+}
+
+/// <summary>Client payload for claiming the profile of a candidate on a ballot.</summary>
+public class ClaimCandidateDto
+{
+    public int CandidateId { get; set; }
 }
 
 /// <summary>Client payload for approving or rejecting a pending verification request.</summary>

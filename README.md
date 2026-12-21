@@ -23,8 +23,11 @@ A civic engagement mobile/desktop app (**.NET MAUI**) paired with an **ASP.NET C
   - Primaries: 2028 presidential and congressional primary dates are listed, with sources, in `Coffeehouse.Api/BallotData/Primaries.json`, and filled with FEC filers by party. 2027 state primaries and their declared candidates are in `VerifiedBallots.json`. Recheck both when a state changes its date or a filing deadline passes, then run the Excel script above.
   - Select favorite candidates per contest to build a personal voting list (requires sign-in; each account has its own list).
 - **Candidate Verification Workflow (`CandidateVerificationPage`, `CandidateProfilesController`)**
-  - Candidate accounts can create/claim candidate profiles (`Unverified`), submit an official campaign email & filing ID (`Pending`), and wait for a `Reviewer` approval (`Verified`) or rejection (`Rejected`).
-  - Only the **profile owner** on a **verified** profile (or a `Reviewer`) can edit profile details or upload campaign videos.
+  - Candidate accounts claim a candidate from a ballot (`Unverified`), submit an official campaign email & filing ID (`Pending`), and wait for a `Reviewer` approval (`Verified`) or rejection (`Rejected`).
+  - The filing ID is checked against official records when it is submitted: FEC IDs with the FEC, others against the official ballots stored for the candidate's race. Reviewers see what was found, and have a list of requests waiting for review. A reviewer still confirms the campaign email.
+  - Only verified profiles show on ballots, and only for the candidate in that race (same name and district, or the FEC ID they were verified with), so a candidate with the same name elsewhere never gets someone else's badge, bio or videos.
+  - Only the **profile owner** on a **verified** profile (or a `Reviewer`) can edit profile details or upload campaign videos. Once verified, only a reviewer can change the profile's name or district.
+  - The submitted email, filing ID and notes are only shown to the profile's owner and reviewers.
 - **TikTok-Style Campaign Videos (`CandidateProfileDetailPage`, `CandidateDetailPage`, `VideoPlayerPage`)**
   - Record videos directly from device camera, pick existing clips from the gallery, or link video URLs.
   - Videos upload to `Coffeehouse.Api/wwwroot/videos/` and stream cleanly into a 9:16 vertical feed and full-screen HTML5 `WebView` player with swipe/next/previous controls and double-tap/button likes.

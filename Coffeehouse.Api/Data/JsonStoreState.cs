@@ -136,7 +136,7 @@ public sealed class JsonStoreState : IDisposable
         }
     }
 
-    public CandidateProfile? SubmitVerificationRequest(int id, string email, string filingId, string? notes, string? ownerUsername = null)
+    public CandidateProfile? SubmitVerificationRequest(int id, string email, string filingId, string? notes, string? ownerUsername = null, Services.RecordCheck? check = null)
     {
         lock (_lockStream)
         {
@@ -144,7 +144,7 @@ public sealed class JsonStoreState : IDisposable
             var profile = _profiles.FirstOrDefault(p => p.Id == id);
             if (profile == null) return null;
 
-            if (string.IsNullOrWhiteSpace(profile.OwnerUsername) && !string.IsNullOrWhiteSpace(ownerUsername))
+            if (!string.IsNullOrWhiteSpace(ownerUsername))
             {
                 profile.OwnerUsername = ownerUsername.Trim();
             }
@@ -156,6 +156,8 @@ public sealed class JsonStoreState : IDisposable
             profile.VerificationRequestedAt = DateTime.UtcNow;
             profile.VerifiedAt = null;
             profile.VerifiedBy = null;
+            profile.OfficialRecordMatched = check?.Matched;
+            profile.OfficialRecordSummary = check?.Summary;
             Save();
             return Clone(profile);
         }

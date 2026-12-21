@@ -178,9 +178,11 @@ public class NotificationServiceTests
     }
 
     [Theory]
-    [InlineData(false, 0)]
-    [InlineData(true, 1)]
-    public async Task VerifiedHouseCandidate_AlertsOnlyVotersWhoPickedThem(bool picked, int expectedAlerts)
+    [InlineData(false, "ocd-division/country:us/state:wi/cd:2", 0)]
+    [InlineData(true, "ocd-division/country:us/state:wi/cd:2", 1)]
+    // Someone with the same name running somewhere else is a different person.
+    [InlineData(true, "ocd-division/country:us/state:mn/cd:2", 0)]
+    public async Task VerifiedHouseCandidate_AlertsOnlyVotersWhoPickedThem(bool picked, string profileOcdId, int expectedAlerts)
     {
         var now = new DateTime(2028, 10, 1, 0, 0, 0, DateTimeKind.Utc);
         _electionRepoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Election>
@@ -204,7 +206,7 @@ public class NotificationServiceTests
         });
         _profileRepoMock.Setup(r => r.GetAllProfilesAsync(null)).ReturnsAsync(new List<CandidateProfile>
         {
-            new() { Id = 1, Name = "Ann Jones", IsVerified = true }
+            new() { Id = 1, Name = "Ann Jones", OcdId = profileOcdId, IsVerified = true }
         });
         _favoritesRepoMock.Setup(r => r.GetFavoritesForElectionAsync(10, "alice")).ReturnsAsync(picked
             ? new[] { new FavoriteCandidate { ContestId = 100, CandidateId = 500 } }

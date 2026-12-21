@@ -8,7 +8,7 @@
              x:DataType="vm:CandidateProfilesListViewModel"
              Title="Candidate Profiles">
 
-    <Grid RowDefinitions="Auto,Auto,*" Padding="16" RowSpacing="12">
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="16" RowSpacing="12">
         
         <!-- Header Controls: Auth & Add -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
@@ -41,8 +41,14 @@
                    Placeholder="Search candidates or districts..."
                    Text="{Binding SearchText}" />
 
+        <!-- Reviewers: only the requests waiting for review, the longest-waiting first -->
+        <HorizontalStackLayout Grid.Row="2" Spacing="8" IsVisible="{Binding IsReviewer}">
+            <Switch IsToggled="{Binding ShowPendingOnly}" VerticalOptions="Center" />
+            <Label Text="Waiting for review" FontSize="14" VerticalOptions="Center" />
+        </HorizontalStackLayout>
+
         <!-- Profile List & Pull to Refresh -->
-        <RefreshView Grid.Row="2"
+        <RefreshView Grid.Row="3"
                      IsRefreshing="{Binding IsBusy}"
                      Command="{Binding LoadProfilesCommand}">
             

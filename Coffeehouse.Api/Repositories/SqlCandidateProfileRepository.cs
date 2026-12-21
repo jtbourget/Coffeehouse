@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Coffeehouse.Api.Data;
 using Coffeehouse.Api.Models;
+using Coffeehouse.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -107,7 +108,7 @@ public class SqlCandidateProfileRepository : ICandidateProfileRepository
         return true;
     }
 
-    public async Task<CandidateProfile?> SubmitVerificationRequestAsync(int id, string email, string filingId, string? notes, string? ownerUsername = null)
+    public async Task<CandidateProfile?> SubmitVerificationRequestAsync(int id, string email, string filingId, string? notes, string? ownerUsername = null, RecordCheck? check = null)
     {
         using var scope = _scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -119,7 +120,7 @@ public class SqlCandidateProfileRepository : ICandidateProfileRepository
             return null;
         }
 
-        if (string.IsNullOrWhiteSpace(existing.OwnerUsername) && !string.IsNullOrWhiteSpace(ownerUsername))
+        if (!string.IsNullOrWhiteSpace(ownerUsername))
         {
             existing.OwnerUsername = ownerUsername.Trim();
         }
@@ -131,6 +132,8 @@ public class SqlCandidateProfileRepository : ICandidateProfileRepository
         existing.VerificationRequestedAt = DateTime.UtcNow;
         existing.VerifiedAt = null;
         existing.VerifiedBy = null;
+        existing.OfficialRecordMatched = check?.Matched;
+        existing.OfficialRecordSummary = check?.Summary;
 
         await context.SaveChangesAsync();
         _logger.LogInformation("SQL Store: Submitted verification request for candidate profile {Id}", id);

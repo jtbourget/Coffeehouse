@@ -34,6 +34,9 @@ public interface ICandidateProfileApiClient
     /// <summary>Uploads a recorded or selected campaign video file via multipart form data.</summary>
     Task<ApiResult<Video>> UploadVideoAsync(int id, string title, string filePath);
 
-    /// <summary>Resolves a candidate profile by name and OCD ID or creates a draft profile for claiming.</summary>
-    Task<ApiResult<CandidateProfileDisplay>> FindOrCreateProfileAsync(string name, string ocdId, string? bio = null, string? websiteUrl = null);
+    /// <summary>Returns the profile of a candidate on a ballot, creating it for the signed-in candidate if there is none.</summary>
+    Task<ApiResult<CandidateProfileDisplay>> ClaimAsync(int candidateId);
+
+    /// <summary>Returns the verification requests waiting for review, the longest-waiting first. Reviewers only.</summary>
+    Task<ApiResult<List<CandidateProfileDisplay>>> GetPendingProfilesAsync();
 }

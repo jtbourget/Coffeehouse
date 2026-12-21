@@ -1,5 +1,6 @@
 using Coffeehouse.Api.Data;
 using Coffeehouse.Api.Models;
+using Coffeehouse.Api.Services;
 
 namespace Coffeehouse.Api.Repositories;
 
@@ -71,9 +72,9 @@ public class JsonCandidateProfileRepository : ICandidateProfileRepository
         return Task.FromResult(success);
     }
 
-    public Task<CandidateProfile?> SubmitVerificationRequestAsync(int id, string email, string filingId, string? notes, string? ownerUsername = null)
+    public Task<CandidateProfile?> SubmitVerificationRequestAsync(int id, string email, string filingId, string? notes, string? ownerUsername = null, RecordCheck? check = null)
     {
-        var updated = _state.SubmitVerificationRequest(id, email, filingId, notes, ownerUsername);
+        var updated = _state.SubmitVerificationRequest(id, email, filingId, notes, ownerUsername, check);
         if (updated != null)
         {
             _logger.LogInformation("JSON Store: Submitted verification request for candidate profile {Id}", id);

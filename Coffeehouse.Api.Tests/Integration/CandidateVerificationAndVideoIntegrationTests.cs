@@ -109,6 +109,26 @@ public class CandidateVerificationAndVideoIntegrationTests
         Assert.NotNull(pendingProfile);
         Assert.Equal(VerificationStatuses.Pending, pendingProfile!.VerificationStatus);
         Assert.False(pendingProfile.IsVerified);
+        // The filing ID isn't on the FEC's or any stored ballot, and the reviewer is told so.
+        Assert.False(pendingProfile.OfficialRecordMatched);
+        Assert.NotNull(pendingProfile.OfficialRecordSummary);
+
+        // 4a. The submitted email and filing ID are private: only the owner and reviewers see them
+        using var guestClient = factory.CreateClient();
+        foreach (var (client, shown) in new[] { (guestClient, false), (otherCandidateClient, false), (ownerClient, true), (reviewerClient, true) })
+        {
+            var seen = await client.GetFromJsonAsync<CandidateProfileResponseDto>($"/api/candidateprofiles/{created.Id}");
+            Assert.True(seen!.IsClaimed);
+            Assert.Equal(shown ? "jane@campaign.example.com" : null, seen.VerificationEmail);
+            Assert.Equal(shown ? "cand_owner" : null, seen.OwnerUsername);
+            var listed = await client.GetFromJsonAsync<List<CandidateProfileResponseDto>>("/api/candidateprofiles");
+            Assert.Equal(shown ? "FEC-2028-WI-999" : null, listed!.Single(p => p.Id == created.Id).VerificationFilingId);
+        }
+
+        // 4b. Only reviewers get the queue of requests waiting for review
+        Assert.Equal(HttpStatusCode.Forbidden, (await ownerClient.GetAsync("/api/candidateprofiles/pending")).StatusCode);
+        var queue = await reviewerClient.GetFromJsonAsync<List<CandidateProfileResponseDto>>("/api/candidateprofiles/pending");
+        Assert.Equal(created.Id, Assert.Single(queue!).Id);
 
         // 5. Candidate cannot self-approve verification
         var selfApprove = await ownerClient.PostAsJsonAsync($"/api/candidateprofiles/{created.Id}/verify", new ReviewVerificationDto
@@ -131,15 +151,22 @@ public class CandidateVerificationAndVideoIntegrationTests
         Assert.Equal(VerificationStatuses.Verified, verifiedProfile.VerificationStatus);
         Assert.Equal("instructor", verifiedProfile.VerifiedBy);
 
-        // 7. Verified owner can now edit their profile
+        // 7. Verified owner can now edit their profile, but not move the badge to another name
         var verifiedEdit = await ownerClient.PutAsJsonAsync($"/api/candidateprofiles/{created.Id}", new SaveCandidateProfileRequestDto
         {
             OcdId = created.OcdId,
-            Name = "Jane Candidate (Verified)",
+            Name = "Jane Candidate",
             Bio = "Updated official platform bio",
             WebsiteUrl = "https://janecandidate.example.com"
         });
         Assert.Equal(HttpStatusCode.NoContent, verifiedEdit.StatusCode);
+
+        var renamed = await ownerClient.PutAsJsonAsync($"/api/candidateprofiles/{created.Id}", new SaveCandidateProfileRequestDto
+        {
+            OcdId = created.OcdId,
+            Name = "Someone Famous"
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, renamed.StatusCode);
 
         // 8. A different candidate account cannot edit or upload videos to Jane's verified profile
         var otherEdit = await otherCandidateClient.PutAsJsonAsync($"/api/candidateprofiles/{created.Id}", new SaveCandidateProfileRequestDto

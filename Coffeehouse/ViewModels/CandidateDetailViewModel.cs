@@ -228,16 +228,13 @@ namespace Coffeehouse.ViewModels
                 _isReviewer = isLoggedIn && await _authService.IsReviewerAsync();
                 _signedInUsername = isLoggedIn ? await _authService.GetUsernameAsync() : null;
 
+                // The API links a ballot candidate only to the verified profile for their own race, never by name alone,
+                // so a candidate with the same name elsewhere doesn't lend this one their badge or videos.
                 _matchedProfile = null;
-                var candidateName = CurrentCandidate?.Name;
-                if (!string.IsNullOrWhiteSpace(candidateName))
+                if (CurrentCandidate?.ProfileId is int profileId)
                 {
-                    var profilesResult = await _profileApiClient.GetProfilesAsync();
-                    if (profilesResult.IsSuccess && profilesResult.Value != null)
-                    {
-                        _matchedProfile = profilesResult.Value.FirstOrDefault(p =>
-                            p != null && string.Equals((p.Name ?? string.Empty).Trim(), candidateName.Trim(), StringComparison.OrdinalIgnoreCase));
-                    }
+                    var profileResult = await _profileApiClient.GetProfileAsync(profileId);
+                    if (profileResult.IsSuccess) _matchedProfile = profileResult.Value;
                 }
 
                 if (_matchedProfile != null && CurrentCandidate != null)
@@ -395,11 +392,11 @@ namespace Coffeehouse.ViewModels
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(CurrentCandidate.Name))
+            if (CurrentCandidate.Id <= 0)
             {
                 if (Shell.Current != null)
                 {
-                    await Shell.Current.DisplayAlertAsync("Error", "Candidate name is unavailable for this entry.", "OK");
+                    await Shell.Current.DisplayAlertAsync("Error", "This candidate isn't on a saved ballot yet, so their profile can't be claimed.", "OK");
                 }
                 return;
             }
@@ -407,11 +404,8 @@ namespace Coffeehouse.ViewModels
             IsBusy = true;
             try
             {
-                var result = await _profileApiClient.FindOrCreateProfileAsync(
-                    CurrentCandidate.Name,
-                    "ocd-division/country:us",
-                    CurrentCandidate.Bio,
-                    CurrentCandidate.CampaignWebsite);
+                // The profile takes this candidate's name and race from the ballot.
+                var result = await _profileApiClient.ClaimAsync(CurrentCandidate.Id);
 
                 if (Shell.Current == null) return;
 

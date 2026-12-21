@@ -101,8 +101,8 @@ flowchart LR
 | Policy | Required Role(s) | Applied Endpoints |
 |---|---|---|
 | `[Authorize]` | Any signed-in role (`Voter`, `Candidate`, `Reviewer`) | `/api/auth/me`, `/api/voterprofile`, `/api/voterprofile/address`, `/api/address`, `PUT/DELETE /api/favorites` |
-| `CandidateProfileWrite` | `Candidate`, `Reviewer` | `POST/PUT/DELETE /api/candidateprofiles`, verification requests, video URL & video uploads |
-| `CandidateProfileReview` | `Reviewer` | `POST /api/candidateprofiles/{id}/verify`, `POST /api/candidates/federal/sync` |
+| `CandidateProfileWrite` | `Candidate`, `Reviewer` | `POST/PUT/DELETE /api/candidateprofiles`, `POST /api/candidateprofiles/claim`, verification requests, video URL & video uploads |
+| `CandidateProfileReview` | `Reviewer` | `GET /api/candidateprofiles/pending`, `POST /api/candidateprofiles/{id}/verify`, `POST /api/candidates/federal/sync` |
 
 ---
 
@@ -112,22 +112,29 @@ To protect voters from impersonation, candidate profile editing and campaign vid
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Unverified: Candidate creates profile (POST /api/candidateprofiles)
-    Unverified --> Pending: Owner/Reviewer submits email + filing ID (/verification-request)
+    [*] --> Unverified: Candidate claims a ballot candidate (POST /api/candidateprofiles/claim)
+    Unverified --> Pending: Owner submits email + filing ID (/verification-request); official records are checked
     Pending --> Verified: Reviewer approves (/verify, Approve=true)
     Pending --> Rejected: Reviewer rejects (/verify, Approve=false)
-    Rejected --> Pending: Owner resubmits credentials
+    Verified --> Rejected: Reviewer takes the badge back (/verify, Approve=false)
+    Rejected --> Pending: Owner, or another candidate account, resubmits credentials
     Verified --> Verified: Verified owner or Reviewer can PUT profile & upload videos
 ```
 
 ### Server Enforcement Rules (`CandidateProfileService`)
-1. **Owner Assignment:** Creating a profile sets `OwnerUsername` from the JWT `ClaimTypes.Name`, sets `IsVerified = false`, and `VerificationStatus = "Unverified"`.
+1. **Claiming:** The app claims a profile with `POST /api/candidateprofiles/claim` and a ballot candidate's ID. The profile takes the ballot's name and the race's area (`OcdId`), and returns the existing profile if there is one. `POST /api/candidateprofiles` still creates one by hand. Either way the owner is the JWT `ClaimTypes.Name`, `IsVerified = false` and `VerificationStatus = "Unverified"`.
 2. **Duplicate Claim Guard:** Creating a duplicate `(Name, OcdId)` profile returns `409 Conflict`, regardless of who owns the existing profile or whether it is verified.
-3. **Edit & Media Guard:** `UpdateAsync`, `AddVideoAsync`, and multipart `/videos/upload` check:
-   - Caller is `Reviewer` **OR** `profile.OwnerUsername == callerUsername` (else `403 Forbidden`).
+3. **Squatting Guard:** Someone else's claim only holds while its request waits for review. Another candidate account may request verification of an `Unverified` or `Rejected` profile, which makes it the owner, so claiming a real candidate's profile first can't keep them out.
+4. **Official Record Check (`CandidateRecords`):** A verification request checks the filing ID. An FEC ID (such as `H8WI01234`) is looked up with the FEC API and compared with the profile's name and race; anything else is looked for on the official ballots stored for the profile's area. The result (`OfficialRecordMatched`: true, false, or null if the FEC couldn't be reached, and `OfficialRecordSummary`) is shown to the reviewer. It doesn't approve anything by itself: a record shows the candidate exists, not that the account is theirs, so the reviewer still confirms the campaign email.
+5. **Review:** Only a `Pending` request can be approved. A rejection needs a reason, and a `Verified` profile can be rejected to take the badge back. A reviewer can't review a profile they claimed. `GET /api/candidateprofiles/pending` lists the requests waiting, the longest-waiting first.
+6. **Edit & Media Guard:** `UpdateAsync`, `AddVideoAsync`, and multipart `/videos/upload` check:
+   - Caller is `Reviewer` **OR** `profile.OwnerUsername == callerUsername` (else `403 Forbidden`). A request without a signed-in user owns nothing.
    - `profile.IsVerified == true` (else `403 Forbidden`). Reviewers may edit an unverified profile, but nobody, including reviewers, can add or upload videos to one.
-4. **Delete Protection:** Profile deletion (`DELETE /api/candidateprofiles/{id}`) is disabled for all users (`403 Forbidden` in `CandidateProfileService`).
-5. **Media Serving:** Uploaded clips (`.mp4`, `.mov`, `.m4v`, `.webm`, `.mkv`, up to 100 MB) are written to `wwwroot/videos/{guid}{ext}` and served via ASP.NET Core `StaticFileMiddleware` with explicit video MIME mappings. `ApiSettings.ResolveUrl()` expands `/videos/...` against the active platform base URL for playback in `VideoPlayerPage`.
+   - The verified owner can't change the profile's name or `OcdId`, which would move the badge to someone else; a reviewer can.
+7. **Privacy:** Anyone can read profiles, but the owner's username, submitted email, filing ID and notes, who reviewed it, and the record check are only returned to the profile's owner and to reviewers. Everyone sees `IsClaimed` and the status.
+8. **Ballot Linking (`CandidateProfileLinks`):** A profile shows on a ballot (badge, `ProfileId`, bio, website and videos in `CivicController`; verified-candidate alerts in `NotificationService`) only if it is verified and belongs to that candidate: the same name, ignoring case, spacing, accents and punctuation, and the same race area, or the FEC ID it was verified with. A candidate with the same name elsewhere is someone else. The app opens a ballot candidate's profile by `ProfileId`, never by name.
+9. **Delete Protection:** Profile deletion (`DELETE /api/candidateprofiles/{id}`) is disabled for all users (`403 Forbidden` in `CandidateProfileService`).
+10. **Media Serving:** Uploaded clips (`.mp4`, `.mov`, `.m4v`, `.webm`, `.mkv`, up to 100 MB) are written to `wwwroot/videos/{guid}{ext}` and served via ASP.NET Core `StaticFileMiddleware` with explicit video MIME mappings. `ApiSettings.ResolveUrl()` expands `/videos/...` against the active platform base URL for playback in `VideoPlayerPage`.
 
 ---
 
@@ -210,8 +217,9 @@ sequenceDiagram
 ## 7. Automated Testing (`Coffeehouse.Api.Tests`)
 
 - **Unit Tests (`Unit/`):**
-  - `CandidateProfileServiceTests` — Owner assignment, duplicate protection, unverified/non-owner `403`, verification request/review workflow, video gating, and deletion disabled (`Forbidden`)
-  - `NotificationServiceTests` — State-scoped upcoming election alerts, favorited/ballot verified candidate alerts, verification decision alerts, and read tracking
+  - `CandidateProfileServiceTests` — Owner assignment, claiming from a ballot, duplicate protection, unverified/non-owner `403`, private details, locked name and race, squatting, verification request/review workflow and queue, video gating, and deletion disabled (`Forbidden`)
+  - `CandidateRecordsTests` — Checking filing IDs with the FEC (name, race, unknown IDs, FEC down) and against stored ballots
+  - `NotificationServiceTests` — State-scoped upcoming election alerts, favorited/ballot verified candidate alerts (only for the candidate's own race), verification decision alerts, and read tracking
   - `DemoUserStoreTests` — Voter/Candidate registration, Reviewer self-registration block, duplicate username check, role mapping
   - `JwtTokenServiceAndRateLimiterTests` — Token claims/signing and sliding-window IP throttling
   - `AddressAndFavoritesServiceTests` — Per-user address persistence and favorites mapping
@@ -231,6 +239,6 @@ sequenceDiagram
 - **Integration Tests (`Integration/`):**
   - `CoffeehouseWebApplicationFactory` hosts `Program` in-memory with `DataSource:Provider=Json`, isolated temporary JSON/user/read-state files, automatic test video cleanup, and in-memory doubles for `IAddressRepository`, `IFavoritesRepository`, and `IElectionRepository`.
   - `AuthAndVoterProfileIntegrationTests` covers registration, duplicate/Reviewer rejection, `[Authorize]` checks (including `/api/address`), and per-user `/api/voterprofile`.
-  - `CandidateVerificationAndVideoIntegrationTests` exercises the full cross-role flow: Voter create block (`403`) → Candidate create (`201`) → unverified edit/video block (`403`) → verification request (`Pending`) → self-approve block (`403`) → Reviewer approval (`Verified`) → verified owner edit (`204`) → cross-candidate block (`403`) → multipart `.mp4` upload (`200`) → static `/videos/` streaming (`200 video/mp4`) → delete blocked (`403`).
+  - `CandidateVerificationAndVideoIntegrationTests` exercises the full cross-role flow: Voter create block (`403`) → Candidate create (`201`) → unverified edit/video block (`403`) → verification request (`Pending`, with the record check) → private details hidden from guests and other candidates → reviewer-only queue → self-approve block (`403`) → Reviewer approval (`Verified`) → verified owner edit (`204`) and rename block (`403`) → cross-candidate block (`403`) → multipart `.mp4` upload (`200`) → static `/videos/` streaming (`200 video/mp4`) → delete blocked (`403`).
   - `FavoritesIntegrationTests` verifies sign-in enforcement and per-user voting lists.
   - `NotificationsIntegrationTests` verifies `GET /api/notifications` (upcoming elections + newly verified ballot candidates), `POST /api/notifications/{id}/read`, and `POST /api/notifications/read-all`.

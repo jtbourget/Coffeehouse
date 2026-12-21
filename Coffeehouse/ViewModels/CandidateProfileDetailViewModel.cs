@@ -57,7 +57,7 @@ public class CandidateProfileDetailViewModel : ViewModelBase
     public bool IsReviewer
     {
         get => _isReviewer;
-        set { if (_isReviewer != value) { _isReviewer = value; OnPropertyChanged(); OnPropertyChanged(nameof(ShowReviewerPanel)); } }
+        set { if (_isReviewer != value) { _isReviewer = value; OnPropertyChanged(); OnPropertyChanged(nameof(ShowReviewerPanel)); OnPropertyChanged(nameof(CanApprove)); } }
     }
 
     public string? ReviewNotes
@@ -88,21 +88,26 @@ public class CandidateProfileDetailViewModel : ViewModelBase
     public bool IsVerified => Profile?.IsVerified ?? false;
     public bool IsOwner => !string.IsNullOrWhiteSpace(_currentUsername)
         && string.Equals(Profile?.OwnerUsername, _currentUsername, StringComparison.OrdinalIgnoreCase);
+    // Who claimed a profile is only sent to its owner and reviewers, so IsClaimed says whether anyone did.
     public bool IsClaimedByOther => Profile != null
         && !IsReviewer
-        && !string.IsNullOrWhiteSpace(Profile.OwnerUsername)
+        && Profile.IsClaimed
         && !IsOwner;
     public bool CanEditProfile => Profile != null && (IsReviewer || (Profile.IsVerified && IsOwner));
     public bool CanManageVideos => Profile != null && Profile.IsVerified && (IsReviewer || IsOwner);
+    // Another account's claim only holds while it waits for review, so a real candidate can't be kept out.
     public bool CanApplyVerification => Profile != null
         && !Profile.IsVerified
-        && (IsReviewer || string.IsNullOrWhiteSpace(Profile.OwnerUsername) || IsOwner);
+        && (IsReviewer || IsOwner || !Profile.IsClaimed || !Profile.IsPendingVerification);
     public bool ShowEditLockedNotice => Profile != null && !IsReviewer && !Profile.IsVerified && !IsClaimedByOther;
     public bool ShowVideosLockedNotice => Profile != null && !CanManageVideos;
     public string VideosLockedMessage => IsClaimedByOther
         ? "Only the verified candidate who owns this profile can edit or upload videos."
         : "Complete candidate verification above to unlock editing, video recording, and uploads.";
-    public bool ShowReviewerPanel => IsReviewer && Profile != null && !Profile.IsVerified;
+    public bool ShowReviewerPanel => IsReviewer && Profile != null && (Profile.IsPendingVerification || Profile.IsVerified);
+
+    /// <summary>A request is approved once; a verified profile can only be rejected, to take the badge back.</summary>
+    public bool CanApprove => IsReviewer && Profile != null && Profile.IsPendingVerification;
     public bool HasWebsite => !string.IsNullOrWhiteSpace(Profile?.WebsiteUrl);
     public bool HasVideos => Profile?.Videos != null && Profile.Videos.Count > 0;
     public bool HasNoVideos => !HasVideos;
@@ -211,6 +216,7 @@ public class CandidateProfileDetailViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowVideosLockedNotice));
         OnPropertyChanged(nameof(VideosLockedMessage));
         OnPropertyChanged(nameof(ShowReviewerPanel));
+        OnPropertyChanged(nameof(CanApprove));
         OnPropertyChanged(nameof(HasWebsite));
         OnPropertyChanged(nameof(HasVideos));
         OnPropertyChanged(nameof(HasNoVideos));

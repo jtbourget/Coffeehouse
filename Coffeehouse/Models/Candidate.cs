@@ -74,5 +74,11 @@ namespace Coffeehouse.Models
         /// Indicates whether the candidate has completed profile verification.
         /// </summary>
         public bool IsVerified { get; set; }
+
+        /// <summary>
+        /// The verified candidate profile for this candidate, if there is one. The API only links a profile with the same
+        /// name in the same race, so another candidate with the same name never gets it.
+        /// </summary>
+        public int? ProfileId { get; set; }
     }
 }

@@ -14,6 +14,8 @@ public class CandidateProfilesListViewModel : ViewModelBase
     private readonly IAuthService _authService;
     private string _searchText = string.Empty;
     private bool _isLoggedIn;
+    private bool _isReviewer;
+    private bool _showPendingOnly;
 
     public ObservableCollection<CandidateProfileDisplay> Profiles { get; } = new();
 
@@ -47,6 +49,28 @@ public class CandidateProfilesListViewModel : ViewModelBase
 
     public string AuthButtonText => IsLoggedIn ? "Log out" : "Log in";
 
+    /// <summary>Reviewers can list only the verification requests waiting for them.</summary>
+    public bool IsReviewer
+    {
+        get => _isReviewer;
+        set { if (_isReviewer != value) { _isReviewer = value; OnPropertyChanged(); } }
+    }
+
+    /// <summary>Shows the requests waiting for review, the longest-waiting first, in place of every profile.</summary>
+    public bool ShowPendingOnly
+    {
+        get => _showPendingOnly;
+        set
+        {
+            if (_showPendingOnly != value)
+            {
+                _showPendingOnly = value;
+                OnPropertyChanged();
+                _ = LoadProfilesAsync();
+            }
+        }
+    }
+
     public ICommand LoadProfilesCommand { get; }
     public ICommand AuthActionCommand { get; }
     public ICommand AddProfileCommand { get; }
@@ -66,6 +90,8 @@ public class CandidateProfilesListViewModel : ViewModelBase
     public async Task RefreshStateAsync()
     {
         IsLoggedIn = await _authService.IsLoggedInAsync();
+        IsReviewer = IsLoggedIn && await _authService.IsReviewerAsync();
+        if (!IsReviewer) _showPendingOnly = false;
         await LoadProfilesAsync();
     }
 
@@ -78,7 +104,9 @@ public class CandidateProfilesListViewModel : ViewModelBase
 
         try
         {
-            var result = await _apiClient.GetProfilesAsync(search: SearchText);
+            var result = ShowPendingOnly && IsReviewer
+                ? await _apiClient.GetPendingProfilesAsync()
+                : await _apiClient.GetProfilesAsync(search: SearchText);
             if (result.IsSuccess && result.Value != null)
             {
                 Profiles.Clear();
@@ -104,6 +132,8 @@ public class CandidateProfilesListViewModel : ViewModelBase
         {
             await _authService.LogoutAsync();
             IsLoggedIn = false;
+            IsReviewer = false;
+            ShowPendingOnly = false;
         }
         else
         {
