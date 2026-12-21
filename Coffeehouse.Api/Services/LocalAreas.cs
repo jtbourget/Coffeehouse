@@ -26,6 +26,8 @@ public static class LocalAreas
     {
         "MN" => ",census,school",
         "NC" => ",census,school",
+        // Only for towns: the map has every county's and city's districts.
+        "VA" => ",census",
         "WI" => ",school",
         _ => ""
     };
@@ -35,6 +37,7 @@ public static class LocalAreas
     {
         "MN" => MinnesotaAreas.ForAddress(result),
         "NC" => NorthCarolinaAreas.ForAddress(result),
+        "VA" => VirginiaAreas.ForAddress(result),
         "WA" => WashingtonAreas.ForAddress(result),
         "WI" => SchoolNumbers(result.Fields, WisconsinSchools.Value).Select(WisconsinSchool),
         _ => []

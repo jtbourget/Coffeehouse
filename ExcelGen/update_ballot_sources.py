@@ -27,6 +27,7 @@ MINNESOTA_CHECKED = date(2026, 12, 17)
 WISCONSIN_CHECKED = date(2026, 12, 17)
 NORTH_CAROLINA_CHECKED = date(2026, 12, 17)
 WASHINGTON_CHECKED = date(2026, 12, 17)
+VIRGINIA_CHECKED = date(2026, 12, 19)
 
 GOOGLE = "Google Civic Information API"
 GOOGLE_URL = "https://developers.google.com/civic-information/docs/v2/elections/voterInfoQuery"
@@ -40,6 +41,9 @@ NORTH_CAROLINA = "North Carolina State Board of Elections"
 NORTH_CAROLINA_FILES = "https://www.ncsbe.gov/results-data/candidate-lists"
 
 WASHINGTON = "Washington Secretary of State (VoteWA)"
+
+VIRGINIA = "Virginia Department of Elections"
+VIRGINIA_LISTS = "https://www.elections.virginia.gov/casting-a-ballot/candidate-list/"
 
 SOURCES = [
     ("Ballot Item", "Level", "Source", "Status in the App", "How the App Gets It", "Coverage and Limits", "Official URL", "Last Checked"),
@@ -127,15 +131,31 @@ SOURCES = [
      "Map and district list included with the app (WashingtonPrecincts.json.gz, WashingtonDistricts.json). Refresh with DataSourcesScripts/update_washington_areas.py after each primary and general election.",
      "13,774 precinct pieces from the 2026 general election map, with districts as of August 3, 2026. 71 pieces have no district list, so no local races are shown there.",
      "https://www.sos.wa.gov/elections/data-research/election-data-and-maps/precinct-shapefiles", WASHINGTON_CHECKED),
+    ("Virginia: county, city, town and school board races", "Local", VIRGINIA, "Connected",
+     "Read from the local offices candidate list for each election, as shown on the state's web page (VirginiaElections). The site asks automated programs not to download its spreadsheets, so lists posted only as spreadsheets are skipped.",
+     "All 133 counties and cities, and 189 towns. Checked against the official results of November 2023 to 2026: every race loaded was matched to exactly the precincts that voted on it. Loaded 456 races for November 2026. Left out: 29 races for wards of towns, which aren't on the map. The August 2026 primary and most special elections were posted only as spreadsheets. The November 2, 2027 lists are posted after filing closes in the summer.",
+     VIRGINIA_LISTS, VIRGINIA_CHECKED),
+    ("Virginia: local referendums", "Local", VIRGINIA, "Connected",
+     "Read from the referendum list for each election, as shown on the state's web page, with the ballot wording.",
+     "Questions for a whole county or city, or for a town named in the question. Loaded 64 for November 2026. Questions for part of a county are left out. The April 6, 2027 referendum is posted only as a spreadsheet, so it is skipped.",
+     VIRGINIA_LISTS, VIRGINIA_CHECKED),
+    ("Virginia: election district boundaries", "Local", "Virginia Department of Elections: GIS files of election districts and precincts; official election results", "Connected",
+     "Map and district list included with the app (VirginiaPrecincts.json.gz, VirginiaAreas.json). Which districts each precinct votes in comes from the official results of past elections. Refresh with DataSourcesScripts/update_virginia_areas.py after each November election.",
+     "2,532 precincts and 597 districts, with results from November 2023 to November 2026. 9 new precincts take the districts of the others with the same district number.",
+     "https://www.elections.virginia.gov/casting-a-ballot/redistricting/gis/", VIRGINIA_CHECKED),
+    ("Virginia: town codes", "Local", "U.S. Census Bureau 2025 Gazetteer", "Connected",
+     "Links town names in the state's lists to the census place code Geocodio returns (VirginiaAreas.json).",
+     "189 towns.",
+     "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/2025_gaz_place_51.txt", VIRGINIA_CHECKED),
     ("Other states: county, city, school board, judicial and special district races and referendums", "Local", "None yet", "Not connected",
      "Google is not used for local races because its coverage is incomplete. Each state needs its own importer, or a paid provider below.",
-     "No local races are shown outside Minnesota, North Carolina, Washington and Wisconsin.", "See the provider rows below", PROVIDERS_CHECKED),
+     "No local races are shown outside Minnesota, North Carolina, Virginia, Washington and Wisconsin.", "See the provider rows below", PROVIDERS_CHECKED),
     ("Statewide races and referendums far in advance", "State", "Hand-checked list (VerifiedBallots.json)", "Connected",
      "Entered by hand from the source listed on the Verified Ballot Items sheet.",
      "Only the items on that sheet. It must be updated by hand.", "See the Verified Ballot Items sheet", CHECKED),
     ("Voter's districts", "All", "Geocodio API", "Connected",
-     "Turns an address into congressional and state legislative districts. In Minnesota and North Carolina, also the county, city or township, school district, and map location. In Washington, also the map location. In Wisconsin, also the school districts.",
-     "All states, DC and territories. Minnesota and North Carolina addresses use two extra lookups each, and Wisconsin addresses one.", "https://www.geocod.io/docs/", MINNESOTA_CHECKED),
+     "Turns an address into congressional and state legislative districts. In Minnesota and North Carolina, also the county, city or township, school district, and map location. In Virginia, also the town and map location. In Washington, also the map location. In Wisconsin, also the school districts.",
+     "All states, DC and territories. Minnesota and North Carolina addresses use two extra lookups each, and Virginia and Wisconsin addresses one.", "https://www.geocod.io/docs/", MINNESOTA_CHECKED),
     ("Photos of members of Congress", "Federal", "unitedstates/images (official portraits)", "Connected",
      "Matched by FEC candidate ID. Refresh with DataSourcesScripts/update_congress_photos.py.",
      "Current members with a portrait.", "https://github.com/unitedstates/images", CHECKED),
@@ -170,6 +190,7 @@ ROW_SOURCES = {
 STATE_SOURCES = {
     **{("Minnesota", level): f"{MINNESOTA} (when published)" for level in ROW_SOURCES if level.startswith("Local")},
     **{("North Carolina", level): f"{NORTH_CAROLINA} (when published)" for level in ROW_SOURCES if level.startswith("Local") and level != "Local – Township"},
+    **{("Virginia", level): f"{VIRGINIA} (when published)" for level in ROW_SOURCES if level.startswith("Local") and level != "Local – Township"},
     **{("Washington", level): f"{WASHINGTON} (when published)" for level in ROW_SOURCES if level.startswith("Local") and level != "Local – Township"},
     ("Wisconsin", "Local – School District"): f"{WISCONSIN}: referendums only",
 }
@@ -185,7 +206,7 @@ GUIDE_FIXES = {
         "Coffeehouse App Integration Strategy": "CONNECTED in Coffeehouse.Api (FederalRaceService).\nSupplies the 2028 candidates for President, U.S. Senate and U.S. House.",
     },
     "State Secretary of State & County Clerks": {
-        "Coffeehouse App Integration Strategy": "CONNECTED for Minnesota (MinnesotaElectionFiles), North Carolina (NorthCarolinaElectionFiles) and Washington (WashingtonElections) in Coffeehouse.Api.\nSupplies local races and referenda from each state's election files. Other states are not connected yet.\nSee the Ballot Data Sources sheet.",
+        "Coffeehouse App Integration Strategy": "CONNECTED for Minnesota (MinnesotaElectionFiles), North Carolina (NorthCarolinaElectionFiles), Virginia (VirginiaElections) and Washington (WashingtonElections) in Coffeehouse.Api.\nSupplies local races and referenda from each state's election files. Other states are not connected yet.\nSee the Ballot Data Sources sheet.",
     },
     "Ballotpedia API & Editorial Data": {
         "Coffeehouse App Integration Strategy": "NOT CONNECTED: requires a paid agreement.\nWould fill in school boards, county commissioners, municipal ballot measures and judicial elections.",
