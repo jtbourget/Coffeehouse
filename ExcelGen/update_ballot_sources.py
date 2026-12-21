@@ -27,6 +27,8 @@ MINNESOTA_CHECKED = date(2026, 12, 17)
 WISCONSIN_CHECKED = date(2026, 12, 17)
 NORTH_CAROLINA_CHECKED = date(2026, 12, 17)
 WASHINGTON_CHECKED = date(2026, 12, 17)
+VIRGINIA_CHECKED = date(2026, 12, 19)
+CONNECTICUT_CHECKED = date(2026, 12, 20)
 
 GOOGLE = "Google Civic Information API"
 GOOGLE_URL = "https://developers.google.com/civic-information/docs/v2/elections/voterInfoQuery"
@@ -40,6 +42,12 @@ NORTH_CAROLINA = "North Carolina State Board of Elections"
 NORTH_CAROLINA_FILES = "https://www.ncsbe.gov/results-data/candidate-lists"
 
 WASHINGTON = "Washington Secretary of State (VoteWA)"
+
+VIRGINIA = "Virginia Department of Elections"
+VIRGINIA_LISTS = "https://www.elections.virginia.gov/casting-a-ballot/candidate-list/"
+
+CONNECTICUT = "Connecticut Secretary of the State (Election Center)"
+CONNECTICUT_SITE = "https://ctemspublic.pcctg.net/"
 
 SOURCES = [
     ("Ballot Item", "Level", "Source", "Status in the App", "How the App Gets It", "Coverage and Limits", "Official URL", "Last Checked"),
@@ -127,15 +135,43 @@ SOURCES = [
      "Map and district list included with the app (WashingtonPrecincts.json.gz, WashingtonDistricts.json). Refresh with DataSourcesScripts/update_washington_areas.py after each primary and general election.",
      "13,774 precinct pieces from the 2026 general election map, with districts as of August 3, 2026. 71 pieces have no district list, so no local races are shown there.",
      "https://www.sos.wa.gov/elections/data-research/election-data-and-maps/precinct-shapefiles", WASHINGTON_CHECKED),
+    ("Virginia: county, city, town and school board races", "Local", VIRGINIA, "Connected",
+     "Read from the local offices candidate list for each election, as shown on the state's web page (VirginiaElections). The site asks automated programs not to download its spreadsheets, so lists posted only as spreadsheets are skipped.",
+     "All 133 counties and cities, and 189 towns. Checked against the official results of November 2023 to 2026: every race loaded was matched to exactly the precincts that voted on it. Loaded 456 races for November 2026. Left out: 29 races for wards of towns, which aren't on the map. The August 2026 primary and most special elections were posted only as spreadsheets. The November 2, 2027 lists are posted after filing closes in the summer.",
+     VIRGINIA_LISTS, VIRGINIA_CHECKED),
+    ("Virginia: local referendums", "Local", VIRGINIA, "Connected",
+     "Read from the referendum list for each election, as shown on the state's web page, with the ballot wording.",
+     "Questions for a whole county or city, or for a town named in the question. Loaded 64 for November 2026. Questions for part of a county are left out. The April 6, 2027 referendum is posted only as a spreadsheet, so it is skipped.",
+     VIRGINIA_LISTS, VIRGINIA_CHECKED),
+    ("Virginia: election district boundaries", "Local", "Virginia Department of Elections: GIS files of election districts and precincts; official election results", "Connected",
+     "Map and district list included with the app (VirginiaPrecincts.json.gz, VirginiaAreas.json). Which districts each precinct votes in comes from the official results of past elections. Refresh with DataSourcesScripts/update_virginia_areas.py after each November election.",
+     "2,532 precincts and 597 districts, with results from November 2023 to November 2026. 9 new precincts take the districts of the others with the same district number.",
+     "https://www.elections.virginia.gov/casting-a-ballot/redistricting/gis/", VIRGINIA_CHECKED),
+    ("Virginia: town codes", "Local", "U.S. Census Bureau 2025 Gazetteer", "Connected",
+     "Links town names in the state's lists to the census place code Geocodio returns (VirginiaAreas.json).",
+     "189 towns.",
+     "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/2025_gaz_place_51.txt", VIRGINIA_CHECKED),
+    ("Connecticut: town races", "Local", CONNECTICUT, "Connected",
+     "Read from the JSON files behind the state's Election Center site, where each town enters its own ballot (ConnecticutElections). Covers municipal elections, primaries, town special elections and, in state elections, Registrar of Voters. Someone nominated by several parties is listed once, with each party. Write-in candidates are left out.",
+     "All 169 towns. In the November 2025 municipal election: 1,575 town-wide races with 4,765 candidates in 168 towns, each of which got votes from the whole town in the official results. Left out: 252 races for wards, council districts and areas in 31 cities and towns, which aren't on any current map. Borough and fire district elections aren't on the site. November 2, 2027 candidates appear once towns enter them, usually in September.",
+     CONNECTICUT_SITE, CONNECTICUT_CHECKED),
+    ("Connecticut: town ballot questions", "Local", CONNECTICUT, "Connected",
+     "Read from the same site, with the ballot wording.",
+     "Questions for a whole town. 92 in 32 towns in November 2025. Questions listed under most towns are state questions and are left out. Town meetings and referendums held on other days aren't on the site.",
+     CONNECTICUT_SITE, CONNECTICUT_CHECKED),
+    ("Connecticut: town codes", "Local", "U.S. Census Bureau 2025 Gazetteer", "Connected",
+     "Links town names on the state's site to the census county subdivision code Geocodio returns (ConnecticutTowns.json). Refresh with DataSourcesScripts/update_connecticut_towns.py.",
+     "169 towns.",
+     "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/2025_gaz_cousubs_09.txt", CONNECTICUT_CHECKED),
     ("Other states: county, city, school board, judicial and special district races and referendums", "Local", "None yet", "Not connected",
      "Google is not used for local races because its coverage is incomplete. Each state needs its own importer, or a paid provider below.",
-     "No local races are shown outside Minnesota, North Carolina, Washington and Wisconsin.", "See the provider rows below", PROVIDERS_CHECKED),
+     "No local races are shown outside Connecticut, Minnesota, North Carolina, Virginia, Washington and Wisconsin.", "See the provider rows below", PROVIDERS_CHECKED),
     ("Statewide races and referendums far in advance", "State", "Hand-checked list (VerifiedBallots.json)", "Connected",
      "Entered by hand from the source listed on the Verified Ballot Items sheet.",
      "Only the items on that sheet. It must be updated by hand.", "See the Verified Ballot Items sheet", CHECKED),
     ("Voter's districts", "All", "Geocodio API", "Connected",
-     "Turns an address into congressional and state legislative districts. In Minnesota and North Carolina, also the county, city or township, school district, and map location. In Washington, also the map location. In Wisconsin, also the school districts.",
-     "All states, DC and territories. Minnesota and North Carolina addresses use two extra lookups each, and Wisconsin addresses one.", "https://www.geocod.io/docs/", MINNESOTA_CHECKED),
+     "Turns an address into congressional and state legislative districts. In Minnesota and North Carolina, also the county, city or township, school district, and map location. In Connecticut, also the town. In Virginia, also the town and map location. In Washington, also the map location. In Wisconsin, also the school districts.",
+     "All states, DC and territories. Minnesota and North Carolina addresses use two extra lookups each, and Connecticut, Virginia and Wisconsin addresses one.", "https://www.geocod.io/docs/", MINNESOTA_CHECKED),
     ("Photos of members of Congress", "Federal", "unitedstates/images (official portraits)", "Connected",
      "Matched by FEC candidate ID. Refresh with DataSourcesScripts/update_congress_photos.py.",
      "Current members with a portrait.", "https://github.com/unitedstates/images", CHECKED),
@@ -168,8 +204,11 @@ ROW_SOURCES = {
 
 # The same for local rows in states with a local source, by state and level.
 STATE_SOURCES = {
+    # Connecticut has no county governments, and boards of education are elected by the whole town.
+    **{("Connecticut", level): f"{CONNECTICUT} (when published): town-wide races only" for level in ROW_SOURCES if level.startswith("Local") and level != "Local – County"},
     **{("Minnesota", level): f"{MINNESOTA} (when published)" for level in ROW_SOURCES if level.startswith("Local")},
     **{("North Carolina", level): f"{NORTH_CAROLINA} (when published)" for level in ROW_SOURCES if level.startswith("Local") and level != "Local – Township"},
+    **{("Virginia", level): f"{VIRGINIA} (when published)" for level in ROW_SOURCES if level.startswith("Local") and level != "Local – Township"},
     **{("Washington", level): f"{WASHINGTON} (when published)" for level in ROW_SOURCES if level.startswith("Local") and level != "Local – Township"},
     ("Wisconsin", "Local – School District"): f"{WISCONSIN}: referendums only",
 }
@@ -185,7 +224,7 @@ GUIDE_FIXES = {
         "Coffeehouse App Integration Strategy": "CONNECTED in Coffeehouse.Api (FederalRaceService).\nSupplies the 2028 candidates for President, U.S. Senate and U.S. House.",
     },
     "State Secretary of State & County Clerks": {
-        "Coffeehouse App Integration Strategy": "CONNECTED for Minnesota (MinnesotaElectionFiles), North Carolina (NorthCarolinaElectionFiles) and Washington (WashingtonElections) in Coffeehouse.Api.\nSupplies local races and referenda from each state's election files. Other states are not connected yet.\nSee the Ballot Data Sources sheet.",
+        "Coffeehouse App Integration Strategy": "CONNECTED for Connecticut (ConnecticutElections), Minnesota (MinnesotaElectionFiles), North Carolina (NorthCarolinaElectionFiles), Virginia (VirginiaElections) and Washington (WashingtonElections) in Coffeehouse.Api.\nSupplies local races and referenda from each state's election files. Other states are not connected yet.\nSee the Ballot Data Sources sheet.",
     },
     "Ballotpedia API & Editorial Data": {
         "Coffeehouse App Integration Strategy": "NOT CONNECTED: requires a paid agreement.\nWould fill in school boards, county commissioners, municipal ballot measures and judicial elections.",
