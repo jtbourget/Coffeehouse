@@ -265,24 +265,46 @@ namespace Coffeehouse.Services
             }
         }
 
-        public async Task<List<AddressSuggestion>> GetAddressSuggestionsAsync(string query)
+        public async Task<AddressSuggestionsResult> GetAddressSuggestionsAsync(string query)
         {
-            if (string.IsNullOrWhiteSpace(query)) return new List<AddressSuggestion>();
+            if (string.IsNullOrWhiteSpace(query)) return new AddressSuggestionsResult();
 
             _logger.LogDebug("Calling GET /api/places/autocomplete");
             try
             {
-                var response = await _httpClient.GetAsync($"/api/places/autocomplete?query={Uri.EscapeDataString(query)}");
-                response.EnsureSuccessStatusCode();
+                using var response = await _httpClient.GetAsync($"/api/places/autocomplete?query={Uri.EscapeDataString(query)}");
+                if (!response.IsSuccessStatusCode)
+                {
+                    // The API explains why, for example that the address must be typed in full while Google is unavailable.
+                    _logger.LogWarning("Address suggestions failed with status {Status}.", (int)response.StatusCode);
+                    return new AddressSuggestionsResult
+                    {
+                        Message = await ReadProblemAsync(response) ?? "Address suggestions aren't available right now. Try again in a moment."
+                    };
+                }
                 var content = await response.Content.ReadAsStringAsync();
                 var suggestions = JsonSerializer.Deserialize<List<AddressSuggestion>>(content, _jsonOptions) ?? new();
                 _logger.LogDebug("Retrieved {Count} address suggestions.", suggestions.Count);
-                return suggestions;
+                return new AddressSuggestionsResult { Suggestions = suggestions };
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is HttpRequestException or JsonException)
             {
                 _logger.LogError(ex, "Failed to get address suggestions.");
-                throw;
+                return new AddressSuggestionsResult { Message = "Can't reach the API. Is it running?" };
+            }
+        }
+
+        /// <summary>The explanation in the API's error answer, if it gave one.</summary>
+        private async Task<string?> ReadProblemAsync(HttpResponseMessage response)
+        {
+            try
+            {
+                var problem = JsonSerializer.Deserialize<ProblemDetailsDto>(await response.Content.ReadAsStringAsync(), _jsonOptions);
+                return string.IsNullOrWhiteSpace(problem?.Detail) ? null : problem.Detail;
+            }
+            catch (JsonException)
+            {
+                return null;
             }
         }
 
@@ -296,6 +318,11 @@ namespace Coffeehouse.Services
                 {
                     _logger.LogDebug("Place details returned 404 Not Found.");
                     return null;
+                }
+                if (!response.IsSuccessStatusCode && await ReadProblemAsync(response) is string reason)
+                {
+                    // Pass on the API's explanation, which the address pages show.
+                    throw new HttpRequestException(reason, null, response.StatusCode);
                 }
                 response.EnsureSuccessStatusCode();
                 var content = await response.Content.ReadAsStringAsync();

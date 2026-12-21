@@ -127,6 +127,17 @@ public class VoterProfileViewModel : ViewModelBase
     public ObservableCollection<AddressSuggestion> Suggestions { get; } = new();
     public bool HasSuggestions => Suggestions.Count > 0;
 
+    private string? _suggestionMessage;
+
+    /// <summary>Why there are no suggestions, such as that the address must be typed in full right now.</summary>
+    public string? SuggestionMessage
+    {
+        get => _suggestionMessage;
+        set { if (_suggestionMessage != value) { _suggestionMessage = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasSuggestionMessage)); } }
+    }
+
+    public bool HasSuggestionMessage => !string.IsNullOrWhiteSpace(_suggestionMessage);
+
     public int UnreadNotificationCount
     {
         get => _unreadNotificationCount;
@@ -243,6 +254,7 @@ public class VoterProfileViewModel : ViewModelBase
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 Suggestions.Clear();
+                SuggestionMessage = null;
                 OnPropertyChanged(nameof(HasSuggestions));
             });
             return;
@@ -253,16 +265,14 @@ public class VoterProfileViewModel : ViewModelBase
             await Task.Delay(300, token);
             if (token.IsCancellationRequested) return;
 
-            var results = await _apiService.GetAddressSuggestionsAsync(query);
+            var result = await _apiService.GetAddressSuggestionsAsync(query);
             if (token.IsCancellationRequested) return;
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 Suggestions.Clear();
-                if (results != null)
-                {
-                    foreach (var r in results) Suggestions.Add(r);
-                }
+                foreach (var r in result.Suggestions) Suggestions.Add(r);
+                SuggestionMessage = result.Message;
                 OnPropertyChanged(nameof(HasSuggestions));
             });
         }
@@ -292,6 +302,7 @@ public class VoterProfileViewModel : ViewModelBase
                     _searchText = string.Empty;
                     OnPropertyChanged(nameof(SearchText));
                     Suggestions.Clear();
+                    SuggestionMessage = null;
                     OnPropertyChanged(nameof(HasSuggestions));
                 });
             }

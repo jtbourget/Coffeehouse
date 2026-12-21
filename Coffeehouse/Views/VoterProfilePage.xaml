@@ -117,6 +117,13 @@
                                        BackgroundColor="Transparent" />
                         </Border>
 
+                        <!-- Why there are no suggestions, such as when the address has to be typed in full -->
+                        <Label Text="{Binding SuggestionMessage}"
+                               IsVisible="{Binding HasSuggestionMessage}"
+                               FontSize="13"
+                               TextColor="{AppThemeBinding Light=#B06000, Dark=#FDD663}"
+                               Margin="4,0" />
+
                         <Border IsVisible="{Binding HasSuggestions}"
                                 StrokeShape="RoundRectangle 8"
                                 Stroke="{AppThemeBinding Light=#ccc, Dark=#444}"
