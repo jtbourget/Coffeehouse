@@ -9,7 +9,11 @@ using Coffeehouse.Api.Models;
 public interface ICandidateProfileMapper
 {
     CandidateProfile ToEntity(SaveCandidateProfileRequestDto dto);
-    CandidateProfileResponseDto ToDto(CandidateProfile entity);
+    /// <param name="includePrivate">
+    /// True for the profile's owner and for reviewers: adds who owns it, the submitted email, filing ID and notes, who
+    /// reviewed it, and the official record check.
+    /// </param>
+    CandidateProfileResponseDto ToDto(CandidateProfile entity, bool includePrivate = false);
     Video ToEntity(SaveVideoRequestDto dto);
     VideoResponseDto ToDto(Video entity);
 }

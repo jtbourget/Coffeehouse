@@ -137,6 +137,7 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddScoped<IElectionService, ElectionService>();
     services.AddScoped<IContestService, ContestService>();
     services.AddScoped<ICandidateService, CandidateService>();
+    services.AddScoped<ICandidateRecords, CandidateRecords>();
     services.AddScoped<ICandidateProfileService, CandidateProfileService>();
     services.AddScoped<IFavoritesService, FavoritesService>();
     services.AddSingleton<NotificationReadStore>();

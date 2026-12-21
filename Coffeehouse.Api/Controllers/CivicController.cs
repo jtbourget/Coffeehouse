@@ -20,12 +20,14 @@ public class CivicController : ControllerBase
     private readonly Services.FederalRaceService _federalRaces;
     private readonly Services.GoogleBallotService _googleBallots;
     private readonly Services.LocalBallotService _localBallots;
+    private readonly Repositories.ICandidateProfileRepository _profiles;
     private readonly ILogger<CivicController> _logger;
 
     private static string? GetElectionState(Election election) => Services.StateHelper.GetElectionState(election);
 
-    public CivicController(AppDbContext context, Services.GeocodioService civicService, Services.FederalRaceService federalRaces, Services.GoogleBallotService googleBallots, Services.LocalBallotService localBallots, ILogger<CivicController> logger)
+    public CivicController(AppDbContext context, Services.GeocodioService civicService, Services.FederalRaceService federalRaces, Services.GoogleBallotService googleBallots, Services.LocalBallotService localBallots, Repositories.ICandidateProfileRepository profiles, ILogger<CivicController> logger)
     {
+        _profiles = profiles;
         _context = context;
         _civicService = civicService;
         _federalRaces = federalRaces;
@@ -182,8 +184,9 @@ public class CivicController : ControllerBase
                                              (e.Referendums != null && e.Referendums.Count > 0)).ToList();
         }
 
-        // Merge in local CandidateProfiles data
-        var profilesList = await _context.CandidateProfiles.AsNoTracking().Include(p => p.Videos).ToListAsync();
+        // Add what verified candidates wrote about themselves. Only a verified profile for this candidate in this race is
+        // used: an unverified one could be anybody, and another candidate with the same name is somebody else.
+        var profilesList = (await _profiles.GetAllProfilesAsync()).Where(p => p.IsVerified).ToList();
         foreach(var e in elections)
         {
             if (e.Contests == null) continue;
@@ -193,10 +196,11 @@ public class CivicController : ControllerBase
                 foreach(var cand in c.Candidates)
                 {
                     if (cand == null) continue;
-                    var profile = profilesList.FirstOrDefault(p => string.Equals(p.Name, cand.Name, StringComparison.OrdinalIgnoreCase));
+                    var profile = Services.CandidateProfileLinks.FindVerified(profilesList, cand, c.OcdId);
                     if(profile != null)
                     {
-                        cand.IsVerified = profile.IsVerified;
+                        cand.IsVerified = true;
+                        cand.ProfileId = profile.Id;
                         if(string.IsNullOrEmpty(cand.Bio) && profile.Bio != null) cand.Bio = profile.Bio;
                         if(string.IsNullOrEmpty(cand.CampaignWebsite) && profile.WebsiteUrl != null) cand.CampaignWebsite = profile.WebsiteUrl;
                         if(cand.Videos != null && !cand.Videos.Any() && profile.Videos != null) cand.Videos = profile.Videos;

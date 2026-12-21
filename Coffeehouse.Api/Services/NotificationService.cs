@@ -104,11 +104,8 @@ public class NotificationService : INotificationService
             }
         }
 
-        // 2. Verified candidates on the user's localized ballot
-        var verifiedByName = allProfiles
-            .Where(p => p.IsVerified && !string.IsNullOrWhiteSpace(p.Name))
-            .GroupBy(p => p.Name.Trim(), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.VerifiedAt ?? p.CreatedAt).First(), StringComparer.OrdinalIgnoreCase);
+        // 2. Verified candidates on the user's localized ballot, matched to their own race (see CandidateProfileLinks)
+        var verifiedProfiles = allProfiles.Where(p => p.IsVerified).ToList();
 
         var notifiedVerifiedProfileIds = new HashSet<int>();
         foreach (var election in upcomingElections)
@@ -131,7 +128,7 @@ public class NotificationService : INotificationService
                 foreach (var cand in contest.Candidates)
                 {
                     if (string.IsNullOrWhiteSpace(cand.Name)) continue;
-                    if (!verifiedByName.TryGetValue(cand.Name.Trim(), out var profile)) continue;
+                    if (CandidateProfileLinks.FindVerified(verifiedProfiles, cand, contest.OcdId) is not { } profile) continue;
 
                     var isFavorited = favoriteCandidateIds.Contains(cand.Id);
                     if (isLocalRace && !isFavorited) continue;

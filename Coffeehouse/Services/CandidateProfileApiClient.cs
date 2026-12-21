@@ -275,48 +275,39 @@ public class CandidateProfileApiClient : ICandidateProfileApiClient
         }
     }
 
-    public async Task<ApiResult<CandidateProfileDisplay>> FindOrCreateProfileAsync(
-        string name,
-        string ocdId,
-        string? bio = null,
-        string? websiteUrl = null)
+    public async Task<ApiResult<CandidateProfileDisplay>> ClaimAsync(int candidateId)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        _logger.LogInformation("Calling POST api/candidateprofiles/claim for ballot candidate {CandidateId}", candidateId);
+        return await PostJsonAsync<ClaimCandidateDto, CandidateProfileDisplay>(
+            "api/candidateprofiles/claim", new ClaimCandidateDto { CandidateId = candidateId }, "claiming candidate profile");
+    }
+
+    public async Task<ApiResult<List<CandidateProfileDisplay>>> GetPendingProfilesAsync()
+    {
+        _logger.LogInformation("Calling GET api/candidateprofiles/pending");
+        try
         {
-            return ApiResult<CandidateProfileDisplay>.Failure(HttpStatusCode.BadRequest, networkError: "Candidate name is required.");
+            var response = await _httpClient.GetAsync("api/candidateprofiles/pending");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                var profiles = JsonSerializer.Deserialize<List<CandidateProfileDisplay>>(content, _jsonOptions) ?? new();
+                return ApiResult<List<CandidateProfileDisplay>>.Success(profiles, response.StatusCode);
+            }
+
+            var problem = await TryReadProblemDetailsAsync(response);
+            return ApiResult<List<CandidateProfileDisplay>>.Failure(response.StatusCode, problem);
         }
-
-        var listResult = await GetProfilesAsync();
-        if (!listResult.IsSuccess)
+        catch (HttpRequestException ex)
         {
-            return ApiResult<CandidateProfileDisplay>.Failure(listResult.StatusCode, listResult.Problem, listResult.NetworkErrorMessage);
+            _logger.LogError(ex, "Network failure reaching api/candidateprofiles/pending.");
+            return ApiResult<List<CandidateProfileDisplay>>.Failure(HttpStatusCode.ServiceUnavailable, networkError: "Can't reach the API. Is it running?");
         }
-
-        var trimmedName = name.Trim();
-        var existing = listResult.Value?.FirstOrDefault(p =>
-            p != null && string.Equals((p.Name ?? string.Empty).Trim(), trimmedName, StringComparison.OrdinalIgnoreCase));
-
-        if (existing != null)
+        catch (OperationCanceledException ex)
         {
-            return ApiResult<CandidateProfileDisplay>.Success(existing);
+            _logger.LogError(ex, "Timeout reaching api/candidateprofiles/pending.");
+            return ApiResult<List<CandidateProfileDisplay>>.Failure(HttpStatusCode.RequestTimeout, networkError: "Can't reach the API. Is it running?");
         }
-
-        var safeOcdId = string.IsNullOrWhiteSpace(ocdId) ? "ocd-division/country:us" : ocdId.Trim();
-        string? safeWebsiteUrl = null;
-        if (!string.IsNullOrWhiteSpace(websiteUrl) &&
-            Uri.TryCreate(websiteUrl.Trim(), UriKind.Absolute, out var parsedUri) &&
-            (parsedUri.Scheme == Uri.UriSchemeHttp || parsedUri.Scheme == Uri.UriSchemeHttps))
-        {
-            safeWebsiteUrl = parsedUri.ToString();
-        }
-
-        return await CreateProfileAsync(new SaveCandidateProfileDto
-        {
-            Name = trimmedName,
-            OcdId = safeOcdId,
-            Bio = string.IsNullOrWhiteSpace(bio) ? null : bio.Trim(),
-            WebsiteUrl = safeWebsiteUrl
-        });
     }
 
     private async Task<ApiResult<TResponse>> PostJsonAsync<TRequest, TResponse>(string url, TRequest payload, string actionDescription)

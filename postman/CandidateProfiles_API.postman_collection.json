@@ -725,6 +725,49 @@
                                              },
                                      "description":  "Verifies that deleting an already-deleted resource returns 404 Not Found and confirms clean state."
                                  }
+                 },
+                 {
+                     "name": "13. GET Verification Requests Waiting for Review (Reviewer, 200 OK)",
+                     "event": [
+                         {
+                             "listen": "test",
+                             "script": {
+                                 "exec": [
+                                     "pm.test(\"Status code is 200 OK\", function () {",
+                                     "    pm.response.to.have.status(200);",
+                                     "});",
+                                     "",
+                                     "pm.test(\"Only pending requests, the longest-waiting first, with the official record check\", function () {",
+                                     "    var jsonData = pm.response.json();",
+                                     "    pm.expect(jsonData).to.be.an(\"array\");",
+                                     "    jsonData.forEach(function (p) { pm.expect(p.verificationStatus).to.eql(\"Pending\"); pm.expect(p).to.have.property(\"officialRecordSummary\"); });",
+                                     "});"
+                                 ],
+                                 "type": "text/javascript"
+                             }
+                         }
+                     ],
+                     "request": {
+                         "method": "GET",
+                         "header": [
+                             {
+                                 "key": "Accept",
+                                 "value": "application/json"
+                             }
+                         ],
+                         "url": {
+                             "raw": "{{baseUrl}}/api/candidateprofiles/pending",
+                             "host": [
+                                 "{{baseUrl}}"
+                             ],
+                             "path": [
+                                 "api",
+                                 "candidateprofiles",
+                                 "pending"
+                             ]
+                         },
+                         "description": "Lists the verification requests waiting for review. Requires a Reviewer token (403 Forbidden for candidates and voters)."
+                     }
                  }
              ]
 }

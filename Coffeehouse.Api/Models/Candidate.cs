@@ -89,5 +89,11 @@ namespace Coffeehouse.Api.Models
         /// </summary>
         [NotMapped]
         public bool IsVerified { get; set; }
+
+        /// <summary>
+        /// The verified candidate profile for this candidate, if there is one (see <see cref="Services.CandidateProfileLinks"/>).
+        /// </summary>
+        [NotMapped]
+        public int? ProfileId { get; set; }
     }
 }

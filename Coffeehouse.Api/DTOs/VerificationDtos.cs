@@ -22,6 +22,16 @@ public class RequestVerificationDto
 }
 
 /// <summary>
+/// Request payload for a candidate account claiming the profile of a candidate on a ballot.
+/// </summary>
+public class ClaimCandidateDto
+{
+    /// <summary>The ballot candidate's ID, from the civic API.</summary>
+    [Range(1, int.MaxValue, ErrorMessage = "Choose a candidate from a ballot.")]
+    public int CandidateId { get; set; }
+}
+
+/// <summary>
 /// Request payload for a reviewer approving or rejecting a candidate verification request.
 /// </summary>
 public class ReviewVerificationDto

@@ -21,7 +21,7 @@ public class CandidateProfileMapper : ICandidateProfileMapper
         };
     }
 
-    public CandidateProfileResponseDto ToDto(CandidateProfile entity)
+    public CandidateProfileResponseDto ToDto(CandidateProfile entity, bool includePrivate = false)
     {
         var status = string.IsNullOrWhiteSpace(entity.VerificationStatus)
             ? (entity.IsVerified ? VerificationStatuses.Verified : VerificationStatuses.Unverified)
@@ -35,16 +35,20 @@ public class CandidateProfileMapper : ICandidateProfileMapper
             Bio = entity.Bio,
             WebsiteUrl = entity.WebsiteUrl,
             CreatedAt = entity.CreatedAt,
-            OwnerUsername = entity.OwnerUsername,
+            IsClaimed = !string.IsNullOrWhiteSpace(entity.OwnerUsername),
             IsVerified = entity.IsVerified,
             VerificationStatus = status,
-            VerificationEmail = entity.VerificationEmail,
-            VerificationFilingId = entity.VerificationFilingId,
-            VerificationNotes = entity.VerificationNotes,
-            VerificationRequestedAt = entity.VerificationRequestedAt,
             VerifiedAt = entity.VerifiedAt,
-            VerifiedBy = entity.VerifiedBy,
-            Videos = entity.Videos?.Select(ToDto).ToList() ?? new()
+            // Contact details and filing IDs are private, and voters don't need to know who reviewed whom.
+            OwnerUsername = includePrivate ? entity.OwnerUsername : null,
+            VerificationEmail = includePrivate ? entity.VerificationEmail : null,
+            VerificationFilingId = includePrivate ? entity.VerificationFilingId : null,
+            VerificationNotes = includePrivate ? entity.VerificationNotes : null,
+            VerificationRequestedAt = includePrivate ? entity.VerificationRequestedAt : null,
+            VerifiedBy = includePrivate ? entity.VerifiedBy : null,
+            OfficialRecordMatched = includePrivate ? entity.OfficialRecordMatched : null,
+            OfficialRecordSummary = includePrivate ? entity.OfficialRecordSummary : null,
+            Videos = entity.Videos?.Select(v => ToDto(v)).ToList() ?? new()
         };
     }
 

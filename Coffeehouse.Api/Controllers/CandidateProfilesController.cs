@@ -51,8 +51,33 @@ public class CandidateProfilesController : ControllerBase
     public async Task<ActionResult<IEnumerable<CandidateProfileResponseDto>>> GetAll([FromQuery] string? ocdId)
     {
         _logger.LogInformation("Handling GetAll candidate profiles request (ocdId: {OcdId})", ocdId);
-        var profiles = await _service.GetAllProfilesAsync(ocdId);
+        var (viewer, isReviewer) = GetActorInfo();
+        var profiles = await _service.GetAllProfilesAsync(ocdId, viewer, isReviewer);
         return Ok(profiles);
+    }
+
+    /// <summary>
+    /// Lists the verification requests waiting for review, the longest-waiting first. Restricted to Reviewer role.
+    /// </summary>
+    [HttpGet("pending")]
+    [Authorize("CandidateProfileReview")]
+    public async Task<ActionResult<IEnumerable<CandidateProfileResponseDto>>> GetPending()
+    {
+        _logger.LogInformation("Handling GetPending candidate profiles request.");
+        return Ok(await _service.GetPendingAsync());
+    }
+
+    /// <summary>
+    /// Returns the profile of a candidate on a ballot, creating it for the signed-in candidate account if there is none.
+    /// </summary>
+    [HttpPost("claim")]
+    [Authorize("CandidateProfileWrite")]
+    public async Task<ActionResult<CandidateProfileResponseDto>> Claim([FromBody] ClaimCandidateDto request)
+    {
+        var (actorUsername, isReviewer) = GetActorInfo();
+        _logger.LogInformation("Handling Claim request for ballot candidate {CandidateId} by '{User}'", request.CandidateId, actorUsername ?? "anonymous");
+        var outcome = await _service.ClaimAsync(request.CandidateId, actorUsername, isReviewer);
+        return outcome.Status == ServiceOutcomeStatus.Success ? Ok(outcome.Data) : ToErrorResult(outcome);
     }
 
     /// <summary>
@@ -63,7 +88,8 @@ public class CandidateProfilesController : ControllerBase
     public async Task<ActionResult<CandidateProfileResponseDto>> GetById(int id)
     {
         _logger.LogInformation("Handling GetById candidate profile request for ID {Id}", id);
-        var profile = await _service.GetProfileAsync(id);
+        var (viewer, isReviewer) = GetActorInfo();
+        var profile = await _service.GetProfileAsync(id, viewer, isReviewer);
         if (profile == null)
         {
             return NotFound(new ProblemDetails
@@ -200,7 +226,7 @@ public class CandidateProfilesController : ControllerBase
         var (actorUsername, isReviewer) = GetActorInfo();
         _logger.LogInformation("Handling UploadVideo request for candidate profile ID {Id}", id);
 
-        var profile = await _service.GetProfileAsync(id);
+        var profile = await _service.GetProfileAsync(id, actorUsername, isReviewer);
         if (profile == null)
         {
             return NotFound(new ProblemDetails
@@ -221,8 +247,9 @@ public class CandidateProfilesController : ControllerBase
             });
         }
 
-        if (!isReviewer && !string.IsNullOrWhiteSpace(actorUsername) &&
-            !string.Equals(profile.OwnerUsername, actorUsername.Trim(), StringComparison.OrdinalIgnoreCase))
+        // The owner's name is only returned to the owner, so anyone else gets null here.
+        if (!isReviewer && (string.IsNullOrWhiteSpace(actorUsername) ||
+            !string.Equals(profile.OwnerUsername, actorUsername.Trim(), StringComparison.OrdinalIgnoreCase)))
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
             {

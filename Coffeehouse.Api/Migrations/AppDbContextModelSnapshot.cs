@@ -103,6 +103,12 @@ namespace Coffeehouse.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool?>("OfficialRecordMatched")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OfficialRecordSummary")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("OwnerUsername")
                         .HasColumnType("nvarchar(max)");
 

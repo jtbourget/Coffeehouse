@@ -5,11 +5,13 @@ using Coffeehouse.Api.Controllers;
 using Coffeehouse.Api.Data;
 using Coffeehouse.Api.Infrastructure;
 using Coffeehouse.Api.Models;
+using Coffeehouse.Api.Repositories;
 using Coffeehouse.Api.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 
 namespace Coffeehouse.Api.Tests.Unit;
 
@@ -28,6 +30,8 @@ public sealed class CivicControllerTests : IDisposable
         ? """{"results":[{"candidate_id":"H2WI02124","name":"POCAN, MARK","party":"DEM"}]}"""
         : StubHttpHandler.EmptyResults));
 
+    private readonly List<CandidateProfile> _profiles = new();
+
     private StubHttpHandler _wisconsin = StubHttpHandler.Returning("""{"Data":[],"Total":0}""");
     private StubHttpHandler _google = StubHttpHandler.Returning("""{"elections":[]}""");
 
@@ -35,6 +39,31 @@ public sealed class CivicControllerTests : IDisposable
     {
         _context = _database.CreateContext();
         _federalRaces = new FederalRaceService(_context, BallotServices.Fec(_fec), NullLogger<FederalRaceService>.Instance);
+    }
+
+    [Theory]
+    // The profile must be verified, and for this candidate: the same race, or the FEC ID it was verified with.
+    [InlineData(true, "ocd-division/country:us/state:wi/cd:2", null, true)]
+    [InlineData(true, "ocd-division/country:us/state:mn/cd:2", "H2WI02124", true)]
+    [InlineData(false, "ocd-division/country:us/state:wi/cd:2", "H2WI02124", false)]
+    [InlineData(true, "ocd-division/country:us/state:mn/cd:2", null, false)]
+    [InlineData(true, "ocd-division/country:us", "H9MN05123", false)]
+    public async Task OnlyTheCandidatesOwnVerifiedProfile_IsShownOnTheBallot(bool verified, string ocdId, string? filingId, bool shown)
+    {
+        AddAddress("alice", "2 E Main St", "Madison", "WI");
+        _profiles.Add(new CandidateProfile
+        {
+            Id = 7, Name = "MARK  pocan", OcdId = ocdId, IsVerified = verified, VerificationFilingId = filingId,
+            Bio = "Written by the profile's owner.", WebsiteUrl = "https://example.org"
+        });
+
+        var house = General(await GetElectionsAsync("alice")).Contests.Single(c => c.OcdId.EndsWith("/cd:2"));
+
+        var candidate = Assert.Single(house.Candidates);
+        Assert.Equal(shown, candidate.IsVerified);
+        Assert.Equal(shown ? 7 : null, candidate.ProfileId);
+        // The FEC already gives a short bio, which is kept.
+        Assert.Equal(shown, candidate.CampaignWebsite == "https://example.org");
     }
 
     [Fact]
@@ -128,14 +157,13 @@ public sealed class CivicControllerTests : IDisposable
     {
         AddElection("Wisconsin General Election", 2028, Wisconsin);
         AddAddress("alice", "2 E Main St", "Madison", "WI");
-        _context.CandidateProfiles.Add(new CandidateProfile
+        _profiles.Add(new CandidateProfile
         {
             Name = "Mark Pocan",
             OcdId = "ocd-division/country:us/state:wi/cd:2",
             IsVerified = true,
             WebsiteUrl = "https://campaign.example.com"
         });
-        _context.SaveChanges();
 
         var election = General(await GetElectionsAsync("alice"));
         var house = Assert.Single(election.Contests, c => c.OcdId.EndsWith("/cd:2"));
@@ -203,7 +231,7 @@ public sealed class CivicControllerTests : IDisposable
         var controller = new CivicController(
             _context, BallotServices.Geocodio(_geocodio), _federalRaces,
             new GoogleBallotService(_context, BallotServices.Google(_google), new MemoryCache(new MemoryCacheOptions())),
-            new LocalBallotService(_context, [BallotServices.Wisconsin(_wisconsin)]), NullLogger<CivicController>.Instance)
+            new LocalBallotService(_context, [BallotServices.Wisconsin(_wisconsin)]), Profiles(), NullLogger<CivicController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
@@ -212,6 +240,13 @@ public sealed class CivicControllerTests : IDisposable
         var result = await controller.GetElections(includePast);
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         return Assert.IsAssignableFrom<IEnumerable<Election>>(ok.Value).ToList();
+    }
+
+    private ICandidateProfileRepository Profiles()
+    {
+        var repository = new Mock<ICandidateProfileRepository>();
+        repository.Setup(r => r.GetAllProfilesAsync(It.IsAny<string?>())).ReturnsAsync(() => _profiles);
+        return repository.Object;
     }
 
     /// <summary>Picks the general election; the state's primaries are listed alongside it.</summary>
