@@ -32,6 +32,9 @@
     <EmbeddedResource Include="BallotData\NorthCarolinaContests.json" LogicalName="NorthCarolinaContests.json" />
     <EmbeddedResource Include="BallotData\NorthCarolinaPrecincts.json.gz" LogicalName="NorthCarolinaPrecincts.json.gz" />
     <EmbeddedResource Include="BallotData\ConnecticutTowns.json" LogicalName="ConnecticutTowns.json" />
+    <EmbeddedResource Include="BallotData\DelawareCounties.json.gz" LogicalName="DelawareCounties.json.gz" />
+    <EmbeddedResource Include="BallotData\DelawareSchools.json.gz" LogicalName="DelawareSchools.json.gz" />
+    <EmbeddedResource Include="BallotData\DelawareWilmington.json.gz" LogicalName="DelawareWilmington.json.gz" />
     <EmbeddedResource Include="BallotData\VirginiaAreas.json" LogicalName="VirginiaAreas.json" />
     <EmbeddedResource Include="BallotData\VirginiaPrecincts.json.gz" LogicalName="VirginiaPrecincts.json.gz" />
     <EmbeddedResource Include="BallotData\WashingtonDistricts.json" LogicalName="WashingtonDistricts.json" />
