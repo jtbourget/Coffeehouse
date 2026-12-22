@@ -169,6 +169,7 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddHttpClient<ILocalElectionSource, ConnecticutElections>(nameof(ConnecticutElections), client => client.Timeout = TimeSpan.FromSeconds(30));
     services.AddHttpClient<ILocalElectionSource, DelawareElections>(nameof(DelawareElections), client => client.Timeout = TimeSpan.FromSeconds(30));
     services.AddHttpClient<ILocalElectionSource, VirginiaElections>(nameof(VirginiaElections), client => client.Timeout = TimeSpan.FromSeconds(30));
+    services.AddHttpClient<ILocalElectionSource, WestVirginiaElections>(nameof(WestVirginiaElections), client => client.Timeout = TimeSpan.FromSeconds(30));
     services.AddHttpClient<ILocalElectionSource, WashingtonElections>(nameof(WashingtonElections), client => client.Timeout = TimeSpan.FromSeconds(30));
 
     // --- Authentication and Authorization ---
