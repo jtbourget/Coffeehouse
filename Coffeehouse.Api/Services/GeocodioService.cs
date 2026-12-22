@@ -160,6 +160,77 @@ public class GeocodioService
         return resolved;
     }
 
+    /// <summary>How exact a match must be to be offered as an address: a building or a spot along its street.</summary>
+    private static readonly HashSet<string> StreetLevel = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "rooftop", "point", "range_interpolation", "nearest_rooftop_match"
+    };
+
+    /// <summary>
+    /// Looks up a typed street address and returns the matching addresses, best first, for when Google's suggestions
+    /// aren't available. Returns nothing if the text isn't a full enough address, or Geocodio can't answer.
+    /// </summary>
+    public async Task<List<FoundAddress>> LookUpAddressAsync(string query)
+    {
+        query = query.Trim();
+        if (string.IsNullOrEmpty(_apiKey) || !LooksLikeStreetAddress(query)) return new();
+
+        var cacheKey = $"geocodio_lookup_{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(query.ToUpperInvariant())))}";
+        if (_cache.TryGetValue(cacheKey, out List<FoundAddress>? cached) && cached != null) return cached;
+
+        try
+        {
+            using var response = await _httpClient.GetAsync(
+                $"https://api.geocod.io/v1.7/geocode?q={Uri.EscapeDataString(query)}&country=US&limit=5&api_key={_apiKey}");
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("Geocodio address lookup returned status code {StatusCode}.", (int)response.StatusCode);
+                return new();
+            }
+
+            var data = JsonSerializer.Deserialize<GeocodioResponse>(await response.Content.ReadAsStringAsync());
+            var found = (data?.Results ?? new())
+                .Where(r => r.Accuracy >= 0.8 && r.AccuracyType != null && StreetLevel.Contains(r.AccuracyType))
+                .Select(r => r.AddressComponents)
+                .Where(c => c != null && !string.IsNullOrWhiteSpace(c.Number) && !string.IsNullOrWhiteSpace(c.FormattedStreet)
+                    && MatchesTyped(query, c.Number, c.FormattedStreet))
+                .Select(c => new FoundAddress($"{c!.Number} {c.FormattedStreet}".Trim(), c.City?.Trim() ?? "", c.State?.Trim() ?? "", c.Zip?.Trim() ?? ""))
+                .Where(AddressSuggestionIds.IsComplete)
+                .DistinctBy(a => a.Description, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            _cache.Set(cacheKey, found, CacheDuration);
+            return found;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            _logger.LogWarning("Geocodio address lookup failed: {Error}", ex.GetType().Name);
+            return new();
+        }
+    }
+
+    /// <summary>
+    /// Geocodio returns its best guesses, which can be another street in another state. Only an address with the typed
+    /// house number and a word of the typed street name is offered.
+    /// </summary>
+    public static bool MatchesTyped(string typed, string number, string street)
+    {
+        var words = typed.Split(new[] { ' ', ',', '.' }, StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return words.Contains(number.Trim())
+            && street.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(w => w.Count(char.IsLetter) >= 3 && words.Contains(w));
+    }
+
+    /// <summary>
+    /// A house number and a street name, at the least. Anything shorter can't be found, and isn't worth one of the
+    /// lookups Geocodio counts.
+    /// </summary>
+    public static bool LooksLikeStreetAddress(string text)
+    {
+        var words = text.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+        return text.Length >= 8 && words.Length >= 2
+            && words.Any(w => w.Any(char.IsDigit))
+            && words.Count(w => w.Count(char.IsLetter) >= 2) >= 1;
+    }
+
     /// <summary>
     /// Helper to extract 2-letter state abbreviation from raw address string.
     /// </summary>
@@ -230,6 +301,10 @@ public class GeocodioResult
     [JsonPropertyName("location")]
     public GeocodioLocation? Location { get; set; }
 
+    /// <summary>How sure Geocodio is of the match, from 0 to 1.</summary>
+    [JsonPropertyName("accuracy")]
+    public double Accuracy { get; set; }
+
     /// <summary>How exact the location is, such as "rooftop" or "range_interpolation" (estimated along the street).</summary>
     [JsonPropertyName("accuracy_type")]
     public string? AccuracyType { get; set; }
@@ -246,6 +321,17 @@ public class GeocodioLocation
 
 public class GeocodioAddressComponents
 {
+    /// <summary>The house number.</summary>
+    [JsonPropertyName("number")]
+    public string? Number { get; set; }
+
+    /// <summary>The street with its direction and type, such as "N Main St".</summary>
+    [JsonPropertyName("formatted_street")]
+    public string? FormattedStreet { get; set; }
+
+    [JsonPropertyName("zip")]
+    public string? Zip { get; set; }
+
     [JsonPropertyName("state")]
     public string? State { get; set; }
 

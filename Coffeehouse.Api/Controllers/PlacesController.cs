@@ -13,12 +13,18 @@ namespace Coffeehouse.Api.Controllers;
 [Route("api/[controller]")]
 public class PlacesController : ControllerBase
 {
+    /// <summary>Shown when Google can't suggest addresses and the text typed so far isn't a full address yet.</summary>
+    internal const string SuggestionsLimited =
+        "Address suggestions are limited right now. Type your full street address with the city and state, such as 123 Main St, Madison, WI.";
+
     private readonly GooglePlacesService _placesService;
+    private readonly GeocodioService _geocodio;
     private readonly ILogger<PlacesController> _logger;
 
-    public PlacesController(GooglePlacesService placesService, ILogger<PlacesController> logger)
+    public PlacesController(GooglePlacesService placesService, GeocodioService geocodio, ILogger<PlacesController> logger)
     {
         _placesService = placesService;
+        _geocodio = geocodio;
         _logger = logger;
     }
 
@@ -30,7 +36,23 @@ public class PlacesController : ControllerBase
             return BadRequest("Query is required.");
 
         var rawJson = await _placesService.AutocompleteAsync(query);
-        
+        if (rawJson == null)
+        {
+            // Google can't answer: look the address up with Geocodio instead, which needs it typed out in full.
+            var found = await _geocodio.LookUpAddressAsync(query);
+            if (found.Count == 0)
+            {
+                return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Address suggestions are unavailable", detail: SuggestionsLimited);
+            }
+            return Ok(found.Select(a => new
+            {
+                PlaceId = AddressSuggestionIds.For(a),
+                a.Description,
+                MainText = a.Street,
+                SecondaryText = $"{a.City}, {a.State} {a.ZipCode}"
+            }));
+        }
+
         using var document = JsonDocument.Parse(rawJson);
         if (!document.RootElement.TryGetProperty("suggestions", out var suggestions))
             return Ok(new List<object>());
@@ -88,8 +110,20 @@ public class PlacesController : ControllerBase
             return BadRequest("PlaceId is required.");
 
         placeId = Uri.UnescapeDataString(placeId);
+        var typed = AddressSuggestionIds.Read(placeId, out var isAddressId);
+        if (isAddressId)
+        {
+            // A suggestion found without Google already holds its address.
+            return typed == null ? BadRequest("That address suggestion is damaged. Search for the address again.") : Ok(typed);
+        }
+
         var rawJson = await _placesService.GetPlaceDetailsAsync(placeId);
-        
+        if (rawJson == null)
+        {
+            return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Address details are unavailable",
+                detail: "That address couldn't be looked up right now. Search for it again by typing it in full.");
+        }
+
         using var document = JsonDocument.Parse(rawJson);
         if (!document.RootElement.TryGetProperty("addressComponents", out var components))
             return NotFound();

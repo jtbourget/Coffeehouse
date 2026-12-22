@@ -16,6 +16,7 @@ public interface IApiService
     Task<List<FavoriteCandidate>> GetFavoritesAsync(int electionId);
     Task<bool> SetFavoriteAsync(int contestId, int candidateId);
     Task<bool> RemoveFavoriteAsync(int contestId);
-    Task<List<AddressSuggestion>> GetAddressSuggestionsAsync(string query);
+    /// <summary>Returns address suggestions, or a message saying why there are none. Doesn't throw.</summary>
+    Task<AddressSuggestionsResult> GetAddressSuggestionsAsync(string query);
     Task<UserAddress?> GetPlaceDetailsAsync(string placeId);
 }

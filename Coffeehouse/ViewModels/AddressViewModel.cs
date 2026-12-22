@@ -101,6 +101,17 @@ namespace Coffeehouse.ViewModels
 
         public bool HasSuggestions => Suggestions.Count > 0;
 
+        private string? _suggestionMessage;
+
+        /// <summary>Why there are no suggestions, such as that the address must be typed in full right now.</summary>
+        public string? SuggestionMessage
+        {
+            get => _suggestionMessage;
+            set { if (_suggestionMessage != value) { _suggestionMessage = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasSuggestionMessage)); } }
+        }
+
+        public bool HasSuggestionMessage => !string.IsNullOrWhiteSpace(_suggestionMessage);
+
         public AddressSuggestion? SelectedSuggestion
         {
             get => _selectedSuggestion;
@@ -357,6 +368,7 @@ namespace Coffeehouse.ViewModels
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
                     Suggestions.Clear();
+                    SuggestionMessage = null;
                     OnPropertyChanged(nameof(HasSuggestions));
                 });
                 return;
@@ -368,16 +380,14 @@ namespace Coffeehouse.ViewModels
                 if (token.IsCancellationRequested) return;
 
                 _logger.LogDebug("Searching address suggestions.");
-                var results = await _apiService.GetAddressSuggestionsAsync(query);
+                var result = await _apiService.GetAddressSuggestionsAsync(query);
                 if (token.IsCancellationRequested) return;
 
                 MainThread.BeginInvokeOnMainThread(() => 
                 {
                     Suggestions.Clear();
-                    if (results != null)
-                    {
-                        foreach (var r in results) Suggestions.Add(r);
-                    }
+                    foreach (var r in result.Suggestions) Suggestions.Add(r);
+                    SuggestionMessage = result.Message;
                     OnPropertyChanged(nameof(HasSuggestions));
                 });
             }
@@ -410,6 +420,7 @@ namespace Coffeehouse.ViewModels
                         _searchText = string.Empty;
                         OnPropertyChanged(nameof(SearchText));
                         Suggestions.Clear();
+                        SuggestionMessage = null;
                         OnPropertyChanged(nameof(HasSuggestions));
                     });
                 }
@@ -418,7 +429,8 @@ namespace Coffeehouse.ViewModels
             {
                 _logger.LogError(ex, "Error getting place details.");
                 if (Shell.Current != null)
-                    await Shell.Current.DisplayAlert("Address Lookup Error", "Failed to retrieve full address details.", "OK");
+                    await Shell.Current.DisplayAlertAsync("Address Lookup Error",
+                        ex is HttpRequestException { StatusCode: not null } ? ex.Message : "Failed to retrieve full address details.", "OK");
             }
         }
 
