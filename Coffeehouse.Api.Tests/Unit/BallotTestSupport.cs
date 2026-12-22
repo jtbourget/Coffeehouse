@@ -59,6 +59,9 @@ internal static class BallotServices
     public static DelawareElections Delaware(HttpMessageHandler handler) =>
         new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), NullLogger<DelawareElections>.Instance);
 
+    public static HawaiiElections Hawaii(HttpMessageHandler handler) =>
+        new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), NullLogger<HawaiiElections>.Instance);
+
     public static MinnesotaElectionFiles Minnesota(HttpMessageHandler handler) =>
         new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), NullLogger<MinnesotaElectionFiles>.Instance);
 

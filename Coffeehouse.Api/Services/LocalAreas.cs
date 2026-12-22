@@ -40,6 +40,7 @@ public static class LocalAreas
     {
         "CT" => ConnecticutAreas.ForAddress(result),
         "DE" => DelawareAreas.ForAddress(result),
+        "HI" => HawaiiAreas.ForAddress(result),
         "MN" => MinnesotaAreas.ForAddress(result),
         "NC" => NorthCarolinaAreas.ForAddress(result),
         "VA" => VirginiaAreas.ForAddress(result),
