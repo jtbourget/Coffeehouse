@@ -44,6 +44,7 @@ public static class LocalAreas
         "NC" => NorthCarolinaAreas.ForAddress(result),
         "VA" => VirginiaAreas.ForAddress(result),
         "WA" => WashingtonAreas.ForAddress(result),
+        "WV" => WestVirginiaAreas.ForAddress(result),
         "WI" => SchoolNumbers(result.Fields, WisconsinSchools.Value).Select(WisconsinSchool),
         _ => []
     };

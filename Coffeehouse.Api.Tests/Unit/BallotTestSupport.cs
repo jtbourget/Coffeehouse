@@ -74,6 +74,9 @@ internal static class BallotServices
             Patience = patience ?? TimeSpan.FromMinutes(1)
         };
 
+    public static WestVirginiaElections WestVirginia(HttpMessageHandler handler) =>
+        new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), NullLogger<WestVirginiaElections>.Instance);
+
     public static WisconsinSchoolReferendums Wisconsin(HttpMessageHandler handler) =>
         new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), NullLogger<WisconsinSchoolReferendums>.Instance);
 

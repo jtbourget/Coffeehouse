@@ -24,11 +24,14 @@ public static class BallotSources
     /// <summary>Candidate lists and voters' guides from the Washington Secretary of State.</summary>
     public const string Washington = "Washington";
 
+    /// <summary>County candidates from the West Virginia Secretary of State's candidate listing.</summary>
+    public const string WestVirginia = "West Virginia";
+
     /// <summary>School referendums from the Wisconsin Department of Public Instruction.</summary>
     public const string Wisconsin = "Wisconsin";
 
     /// <summary>Sources that update their own items, so startup cleanup must leave them alone.</summary>
-    public static readonly string[] Published = [Google, Connecticut, Delaware, Minnesota, NorthCarolina, Virginia, Washington, Wisconsin];
+    public static readonly string[] Published = [Google, Connecticut, Delaware, Minnesota, NorthCarolina, Virginia, Washington, WestVirginia, Wisconsin];
 
     /// <summary>BallotData/VerifiedBallots.json, checked by hand against the source listed there.</summary>
     public const string Verified = "Verified";
