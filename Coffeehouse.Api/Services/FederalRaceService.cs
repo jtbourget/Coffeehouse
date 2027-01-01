@@ -133,9 +133,6 @@ public class FederalRaceService
             }
             contest.OfficeName = office;
 
-            // Once election officials publish the ballot, it replaces the list of everyone who filed.
-            if (contest.Source == BallotSources.Google) continue;
-
             // An empty list usually means the FEC API was unavailable, so keep what is already stored.
             if (allFilings.Count > 0) await SyncCandidatesAsync(contest, candidates);
         }

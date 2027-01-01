@@ -33,7 +33,6 @@ public sealed class CivicControllerTests : IDisposable
     private readonly List<CandidateProfile> _profiles = new();
 
     private StubHttpHandler _wisconsin = StubHttpHandler.Returning("""{"Data":[],"Total":0}""");
-    private StubHttpHandler _google = StubHttpHandler.Returning("""{"elections":[]}""");
 
     public CivicControllerTests()
     {
@@ -194,24 +193,6 @@ public sealed class CivicControllerTests : IDisposable
     }
 
     [Fact]
-    public async Task PublishedDistrictRaces_AreShownOnlyToVotersWhoHaveThem()
-    {
-        var day = DateTime.Today.AddDays(20).ToString("yyyy-MM-dd");
-        _google = new StubHttpHandler(url => (HttpStatusCode.OK, !url.Contains("voterinfo")
-            ? $$"""{"elections":[{"id":"9","name":"Wisconsin Special Election","electionDay":"{{day}}","ocdDivisionId":"ocd-division/country:us/state:wi"}]}"""
-            : url.Contains("Madison")
-                ? """{"contests":[{"type":"General","office":"State Senator","district":{"name":"District 26","scope":"stateUpper","id":"26"},"candidates":[{"name":"Ann Jones"}]},{"type":"Referendum","referendumTitle":"State Bonds","district":{"name":"Wisconsin","scope":"statewide"}}]}"""
-                : "{}"));
-
-        var madison = (await GetElectionsAsync(deviceAddress: DeviceHeader("Madison", "WI"))).Single(e => e.Name == "Wisconsin Special Election");
-        Assert.Equal("Ann Jones", Assert.Single(Assert.Single(madison.Contests).Candidates).Name);
-        Assert.Equal("State Bonds", Assert.Single(madison.Referendums).Title);
-
-        var racine = await GetElectionsAsync(deviceAddress: DeviceHeader("Racine", "WI"));
-        Assert.Empty(racine.Single(e => e.Name == "Wisconsin Special Election").Contests);
-    }
-
-    [Fact]
     public async Task PastElections_AreOnlyReturnedOnRequest()
     {
         AddElection("Old Election", 2020, Wisconsin);
@@ -230,7 +211,6 @@ public sealed class CivicControllerTests : IDisposable
             : new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, username) }, "Test");
         var controller = new CivicController(
             _context, BallotServices.Geocodio(_geocodio), _federalRaces,
-            new GoogleBallotService(_context, BallotServices.Google(_google), new MemoryCache(new MemoryCacheOptions())),
             new LocalBallotService(_context, [BallotServices.Wisconsin(_wisconsin)]), Profiles(), NullLogger<CivicController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }

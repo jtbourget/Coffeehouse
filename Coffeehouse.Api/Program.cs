@@ -144,7 +144,6 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddScoped<INotificationService, NotificationService>();
 
     services.AddScoped<FederalRaceService>();
-    services.AddScoped<GoogleBallotService>();
     services.AddScoped<LocalBallotService>();
 
     // Mappers registered as Scoped
@@ -162,7 +161,6 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddHttpClient<Coffeehouse.Api.Services.GooglePlacesService>().RemoveAllLoggers();
     services.AddHttpClient<Coffeehouse.Api.Services.GeocodioService>();
     services.AddHttpClient<Coffeehouse.Api.Services.FecCandidateService>();
-    services.AddHttpClient<Coffeehouse.Api.Services.GoogleCivicService>(client => client.Timeout = TimeSpan.FromSeconds(15));
     services.AddHttpClient<ILocalElectionSource, WisconsinSchoolReferendums>(nameof(WisconsinSchoolReferendums), client => client.Timeout = TimeSpan.FromSeconds(15));
     services.AddHttpClient<ILocalElectionSource, MinnesotaElectionFiles>(nameof(MinnesotaElectionFiles), client => client.Timeout = TimeSpan.FromSeconds(15));
     services.AddHttpClient<ILocalElectionSource, NorthCarolinaElectionFiles>(nameof(NorthCarolinaElectionFiles), client => client.Timeout = TimeSpan.FromSeconds(30));

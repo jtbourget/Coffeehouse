@@ -31,7 +31,7 @@ VIRGINIA_CHECKED = date(2026, 12, 19)
 CONNECTICUT_CHECKED = date(2026, 12, 20)
 
 GOOGLE = "Google Civic Information API"
-GOOGLE_URL = "https://developers.google.com/civic-information/docs/v2/elections/voterInfoQuery"
+GOOGLE_REMOVED = date(2027, 1, 1)
 
 MINNESOTA = "Minnesota Secretary of State election files"
 MINNESOTA_FILES = "https://electionresultsfiles.sos.mn.gov/20261103/"
@@ -52,10 +52,10 @@ CONNECTICUT_SITE = "https://ctemspublic.pcctg.net/"
 SOURCES = [
     ("Ballot Item", "Level", "Source", "Status in the App", "How the App Gets It", "Coverage and Limits", "Official URL", "Last Checked"),
     ("President", "Federal", "Federal Election Commission (FEC) API", "Connected",
-     "The 15 candidates for 2028 who have raised the most money. Replaced by the official ballot once Google publishes it.",
+     "The 15 candidates for 2028 who have raised the most money.",
      "All 50 states and DC. Puerto Rico, Guam and the other territories do not vote for President.", "https://api.open.fec.gov/developers/", CHECKED),
     ("U.S. Senate", "Federal", "Federal Election Commission (FEC) API", "Connected",
-     "Everyone who has filed for 2028. Replaced by the official ballot once Google publishes it.",
+     "Everyone who has filed for 2028.",
      "The 34 states with a seat up in 2028.", "https://api.open.fec.gov/developers/", CHECKED),
     ("U.S. House and delegates", "Federal", "Federal Election Commission (FEC) API", "Connected",
      "Everyone who has filed for 2028 in the voter's district. The FEC lists at-large districts as district 00.",
@@ -65,16 +65,16 @@ SOURCES = [
      "Dates can change if a state changes its law. Unsettled and party-run contests are left out.", "See the Primary Dates sheet", PRIMARIES_CHECKED),
     ("2028 federal primaries: candidates", "Federal", "Federal Election Commission (FEC) API", "Connected",
      "FEC filers grouped by party (up to 15 per party for President). Alaska, California and Washington list all parties together, except for President.",
-     "Filing with the FEC does not guarantee a place on a state's ballot. Replaced by the official ballot once Google publishes it.", "https://api.open.fec.gov/developers/", PRIMARIES_CHECKED),
+     "Filing with the FEC does not guarantee a place on a state's ballot.", "https://api.open.fec.gov/developers/", PRIMARIES_CHECKED),
     ("2027 state primaries", "State", "Hand-checked list (VerifiedBallots.json)", "Connected",
      "Declared candidates entered by hand from the source listed on the Verified Ballot Items sheet.",
      "Kentucky, Louisiana, Minnesota (U.S. Senate special), Mississippi and Wisconsin. Recheck after each filing deadline.", "See the Verified Ballot Items sheet", PRIMARIES_CHECKED),
-    ("Governor, state offices and legislature", "State", GOOGLE, "Connected",
-     "Looked up by address for each upcoming election (elections and voterinfo requests).",
-     "Added when published, often a few weeks before Election Day. Not every state or race is included.", GOOGLE_URL, CHECKED),
-    ("Statewide referendums", "State", GOOGLE, "Connected",
-     "Looked up by address for each upcoming election.",
-     "Added when published. Not every measure is included.", GOOGLE_URL, PROVIDERS_CHECKED),
+    ("Governor, state offices and legislature", "State", "Hand-checked list (VerifiedBallots.json)", "Not connected",
+     "The app no longer uses the Google Civic Information API. Statewide races come from the hand-checked list; state legislative races only where a state importer reads them. Each state needs its own importer for the rest.",
+     "Only the elections on the Verified Ballot Items sheet, plus any state races a state importer below reads.", "See the Verified Ballot Items sheet", GOOGLE_REMOVED),
+    ("Statewide referendums", "State", "Hand-checked list (VerifiedBallots.json)", "Not connected",
+     "The app no longer uses the Google Civic Information API. Statewide measures come from the hand-checked list.",
+     "Only the measures on the Verified Ballot Items sheet.", "See the Verified Ballot Items sheet", GOOGLE_REMOVED),
     ("Minnesota: city, township, school and hospital board races", "Local", MINNESOTA, "Connected",
      "Read from localcandtbl.txt in the folder for each election day (MinnesotaElectionFiles). Matched to the voter by the state's own area codes.",
      "Includes city wards. Left out: school board districts, a few combined wards and hospital districts that can't be matched, and townships that vote in March. No 2027 files are posted yet; the link is the November 2026 file.",
@@ -164,7 +164,7 @@ SOURCES = [
      "169 towns.",
      "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/2025_gaz_cousubs_09.txt", CONNECTICUT_CHECKED),
     ("Other states: county, city, school board, judicial and special district races and referendums", "Local", "None yet", "Not connected",
-     "Google is not used for local races because its coverage is incomplete. Each state needs its own importer, or a paid provider below.",
+     "Each state needs its own importer, or a paid provider below.",
      "No local races are shown outside Connecticut, Minnesota, North Carolina, Virginia, Washington and Wisconsin.", "See the provider rows below", PROVIDERS_CHECKED),
     ("Statewide races and referendums far in advance", "State", "Hand-checked list (VerifiedBallots.json)", "Connected",
      "Entered by hand from the source listed on the Verified Ballot Items sheet.",
@@ -192,10 +192,10 @@ SOURCES = [
 
 # Source column on each catalog sheet, by the value in its Level column.
 ROW_SOURCES = {
-    "Federal": f"FEC API; {GOOGLE} (final ballot)",
-    "State – Executive": f"{GOOGLE} (when published); hand-checked list",
-    "State – Upper Chamber": f"{GOOGLE} (when published); Geocodio (districts)",
-    "State – Lower Chamber": f"{GOOGLE} (when published); Geocodio (districts)",
+    "Federal": "FEC API",
+    "State – Executive": "Hand-checked list",
+    "State – Upper Chamber": "State importers where connected; Geocodio (districts)",
+    "State – Lower Chamber": "State importers where connected; Geocodio (districts)",
     "Local – County": "Not connected yet",
     "Local – Municipal": "Not connected yet",
     "Local – Township": "Not connected yet",
@@ -218,7 +218,7 @@ GUIDE = "Data Sources & Geocodio Guide"
 GUIDE_FIXES = {
     GOOGLE: {
         "Key Capabilities & Endpoints": "Endpoints:\n  - /v2/elections: Returns active election dates/IDs\n  - /v2/voterinfo: Returns candidate ballot lines and referenda for a specific voter address & election\n  - /v2/representatives: Shut down by Google in 2025; no longer used",
-        "Coffeehouse App Integration Strategy": "CONNECTED in Coffeehouse.Api (GoogleBallotService).\nSupplies federal and state races and referenda for the voter's address once they are published, often a few weeks before Election Day. Not used for local races.\nSee the Ballot Data Sources sheet.",
+        "Coffeehouse App Integration Strategy": "NOT USED. Removed from Coffeehouse.Api in January 2027: ballots come only from the FEC, state election offices and hand-checked lists.",
     },
     "Federal Election Commission (FEC) API": {
         "Coffeehouse App Integration Strategy": "CONNECTED in Coffeehouse.Api (FederalRaceService).\nSupplies the 2028 candidates for President, U.S. Senate and U.S. House.",

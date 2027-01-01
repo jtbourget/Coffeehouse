@@ -3,8 +3,10 @@ namespace Coffeehouse.Api.Models;
 /// <summary>Values stored in <see cref="Contest.Source"/> and <see cref="Referendum.Source"/>.</summary>
 public static class BallotSources
 {
-    /// <summary>Google Civic Information API, which carries the ballots election officials publish.</summary>
-    public const string Google = "Google";
+    /// <summary>
+    /// The Google Civic Information API, which the app no longer uses. Only kept so startup can remove what it stored.
+    /// </summary>
+    public const string RetiredGoogle = "Google";
 
     /// <summary>Town ballots from the Connecticut Secretary of the State's election site.</summary>
     public const string Connecticut = "Connecticut";
@@ -31,7 +33,7 @@ public static class BallotSources
     public const string Wisconsin = "Wisconsin";
 
     /// <summary>Sources that update their own items, so startup cleanup must leave them alone.</summary>
-    public static readonly string[] Published = [Google, Connecticut, Delaware, Minnesota, NorthCarolina, Virginia, Washington, WestVirginia, Wisconsin];
+    public static readonly string[] Published = [Connecticut, Delaware, Minnesota, NorthCarolina, Virginia, Washington, WestVirginia, Wisconsin];
 
     /// <summary>BallotData/VerifiedBallots.json, checked by hand against the source listed there.</summary>
     public const string Verified = "Verified";
