@@ -82,6 +82,9 @@ internal static class BallotServices
     public static WisconsinSchoolReferendums Wisconsin(HttpMessageHandler handler) =>
         new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), NullLogger<WisconsinSchoolReferendums>.Instance);
 
+    public static WisconsinBallots WisconsinBallots(HttpMessageHandler handler, IMemoryCache? cache = null) =>
+        new(new HttpClient(handler), cache ?? new MemoryCache(new MemoryCacheOptions()), NullLogger<WisconsinBallots>.Instance);
+
     private static IConfiguration Config(string key, string? value) =>
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { [key] = value }).Build();
 }

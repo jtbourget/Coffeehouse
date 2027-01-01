@@ -30,6 +30,9 @@ public static class LocalAreas
     /// <param name="number">The state's four-digit district number.</param>
     public static string WisconsinSchool(string number) => $"wi:school:{number}";
 
+    /// <summary>The addresses MyVote Wisconsin gives the same ballot, by the ID of their set of districts.</summary>
+    public static string WisconsinBallot(Guid districtCombo) => $"wi:ballot:{districtCombo:D}";
+
     /// <summary>
     /// The extra Geocodio fields needed to find an address's local areas. Each one costs a lookup, so they are only used
     /// in states with a local source. Washington needs none, because its map has every local district.

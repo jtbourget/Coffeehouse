@@ -100,7 +100,7 @@ public class CivicController : ControllerBase
                 // Add local races and referendums in the states that have a source for them
                 try
                 {
-                    await _localBallots.EnsureBallotAsync(userOcdIds);
+                    userOcdIds.AddRange(await _localBallots.EnsureBallotAsync(userOcdIds, address: address));
                 }
                 catch (Exception ex)
                 {

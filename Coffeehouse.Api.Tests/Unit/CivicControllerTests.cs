@@ -33,6 +33,7 @@ public sealed class CivicControllerTests : IDisposable
     private readonly List<CandidateProfile> _profiles = new();
 
     private StubHttpHandler _wisconsin = StubHttpHandler.Returning("""{"Data":[],"Total":0}""");
+    private StubHttpHandler _myVote = StubHttpHandler.Returning("""{"Data":{"address":null,"sampleBallot":null},"Success":true}""");
 
     public CivicControllerTests()
     {
@@ -193,6 +194,32 @@ public sealed class CivicControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task WisconsinVoters_GetTheirMyVoteBallot_AndNotOtherBallots()
+    {
+        _myVote = StubHttpHandler.Returning("""
+            {"Data":{"address":{"addressStatus":{"optionSetname":"Valid"},"districtCombo":{"districtComboId":"96743edb-ddaf-e511-80ea-0050568c2fc0"}},
+              "sampleBallot":{"electionDate":"2099-04-07T05:00:00Z","isPartisanPrimary":false,
+                "contests":{"$values":[{"contestID":"1","contestDescription":"Village President"}]},
+                "contestCandidates":{"$values":[{"contestID":"1","candidateName":"Pat Jones"}]},
+                "referendums":{"$values":[]}}}}
+            """);
+        // Another address's ballot, stored on the same day.
+        _context.Elections.Add(new Election
+        {
+            Name = "2099 Wisconsin Spring Election", ElectionDate = new DateTime(2099, 4, 7), OcdId = Wisconsin,
+            Contests = [new Contest { OfficeName = "Town Chair", OcdId = "wi:ballot:00000000-0000-0000-0000-000000000001" }]
+        });
+        await _context.SaveChangesAsync();
+
+        var elections = await GetElectionsAsync(deviceAddress: DeviceHeader("Madison", "WI"));
+
+        var spring = Assert.Single(elections, e => e.ElectionDate == new DateTime(2099, 4, 7));
+        var village = Assert.Single(spring.Contests, c => c.OcdId.StartsWith("wi:ballot:"));
+        Assert.Equal("Village President", village.OfficeName);
+        Assert.Equal("Pat Jones", Assert.Single(village.Candidates).Name);
+    }
+
+    [Fact]
     public async Task PastElections_AreOnlyReturnedOnRequest()
     {
         AddElection("Old Election", 2020, Wisconsin);
@@ -211,7 +238,8 @@ public sealed class CivicControllerTests : IDisposable
             : new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, username) }, "Test");
         var controller = new CivicController(
             _context, BallotServices.Geocodio(_geocodio), _federalRaces,
-            new LocalBallotService(_context, [BallotServices.Wisconsin(_wisconsin)]), Profiles(), NullLogger<CivicController>.Instance)
+            new LocalBallotService(_context, [BallotServices.Wisconsin(_wisconsin)], [BallotServices.WisconsinBallots(_myVote)]),
+            Profiles(), NullLogger<CivicController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
