@@ -7,7 +7,7 @@ namespace Coffeehouse.Api.Data;
 
 /// <summary>
 /// Stores the statewide races and measures in BallotData/VerifiedBallots.json, each checked by hand against the source
-/// listed with it. They cover elections that are too far away for Google to list yet.
+/// listed with it. They cover statewide elections that no state importer reads yet.
 /// </summary>
 public static class VerifiedBallotSeeder
 {
@@ -78,7 +78,7 @@ public static class VerifiedBallotSeeder
                     election.Contests.Add(incoming);
                     stored = incoming;
                 }
-                else if (stored.Source != BallotSources.Google)
+                else
                 {
                     stored.OfficeName = incoming.OfficeName;
                     stored.Source = BallotSources.Verified;
@@ -87,9 +87,7 @@ public static class VerifiedBallotSeeder
                 current.Add(stored);
             }
 
-            // The published ballot has the final list of statewide measures.
             var ocdId = StateHelper.DivisionId(entry.State);
-            if (election.Referendums.Any(r => r.Source == BallotSources.Google && r.OcdId == ocdId)) continue;
 
             foreach (var item in entry.Referendums ?? new())
             {

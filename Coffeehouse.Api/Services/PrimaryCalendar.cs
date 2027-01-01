@@ -22,6 +22,9 @@ public static class PrimaryCalendar
     public static IEnumerable<PrimaryElection> Upcoming(string state) =>
         All.Value.Where(p => p.State == state && p.Date >= DateTime.Today);
 
+    /// <summary>Returns the state's listed primaries, past ones included.</summary>
+    public static IEnumerable<PrimaryElection> ForState(string state) => All.Value.Where(p => p.State == state);
+
     /// <summary>Returns true if the state has a listed primary on that day.</summary>
     public static bool Includes(string? state, DateTime date) => All.Value.Any(p => p.State == state && p.Date == date);
 

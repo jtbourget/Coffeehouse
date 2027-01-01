@@ -120,5 +120,46 @@ public sealed class VerifiedBallotSeederTests : IDisposable
         Assert.Contains(stored.Elections, e => e.Name == "2027 Minnesota U.S. Senate Special Primary");
     }
 
+    [Fact]
+    public void WhatGoogleStored_IsRemoved_WithItsPicks_AndElectionsOnlyGoogleListed()
+    {
+        using (var context = _database.CreateContext())
+        {
+            var fromGoogle = new Contest
+            {
+                OfficeName = "State Senator", OcdId = Wisconsin + "/sldu:26", Source = BallotSources.RetiredGoogle,
+                Candidates = { new Candidate { Name = "Ann Example" } }
+            };
+            context.Elections.Add(new Election
+            {
+                Name = "Wisconsin Special Election", ElectionDate = new DateTime(2099, 6, 1), OcdId = Wisconsin, ExternalId = "9",
+                Contests = { fromGoogle },
+                Referendums = { new Referendum { Title = "State Bonds", OcdId = Wisconsin, Source = BallotSources.RetiredGoogle } }
+            });
+            context.Elections.Add(new Election
+            {
+                Name = "2099 Wisconsin General Election", ElectionDate = new DateTime(2099, 11, 3), OcdId = Wisconsin, ExternalId = "10",
+                Contests =
+                {
+                    new Contest { OfficeName = "Governor", OcdId = Wisconsin, Source = BallotSources.RetiredGoogle },
+                    new Contest { OfficeName = "School Board", OcdId = "wi:school:3619", Source = BallotSources.Wisconsin }
+                }
+            });
+            context.SaveChanges();
+            context.FavoriteCandidates.Add(new FavoriteCandidate { Username = "voter", ContestId = fromGoogle.Id, CandidateId = fromGoogle.Candidates[0].Id });
+            context.SaveChanges();
+
+            SeedData.RemoveRetiredGoogleItems(context);
+            // Once they are gone, later starts change nothing.
+            SeedData.RemoveRetiredGoogleItems(context);
+        }
+
+        using var stored = _database.CreateContext();
+        Assert.DoesNotContain(stored.Contests, c => c.Source == BallotSources.RetiredGoogle);
+        Assert.Empty(stored.Referendums);
+        Assert.Empty(stored.FavoriteCandidates);
+        Assert.Equal("School Board", Assert.Single(stored.Elections.Include(e => e.Contests)).Contests.Single().OfficeName);
+    }
+
     public void Dispose() => _database.Dispose();
 }
