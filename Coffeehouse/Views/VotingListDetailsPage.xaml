@@ -4,88 +4,70 @@
              xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
              xmlns:models="clr-namespace:Coffeehouse.Models"
              x:Class="Coffeehouse.Views.VotingListDetailsPage"
-             Title="Your Voting List">
+             Title="Voting list">
 
-    <Grid RowDefinitions="Auto,*" Padding="0" BackgroundColor="{AppThemeBinding Light=#f9f9f9, Dark=#1a1a1a}">
-        
-        <!-- Header -->
-        <VerticalStackLayout Grid.Row="0" Padding="25,25,25,15" Spacing="4">
-            <Label Text="{Binding CurrentElection.Name}" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
-            <Label Text="Take this summary with you to the polls." FontSize="14" TextColor="Gray" />
-        </VerticalStackLayout>
+    <CollectionView ItemsSource="{Binding VotingList}" SelectionMode="None">
 
-        <CollectionView Grid.Row="1" ItemsSource="{Binding VotingList}" Margin="15,0,15,0">
-            <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="models:VotingListItem">
-                    <Border Margin="5,5,5,12" Padding="16"
-                            StrokeShape="RoundRectangle 12"
-                            StrokeThickness="0"
-                            BackgroundColor="{AppThemeBinding Light=White, Dark=#2c2c2c}">
-                        
-                        <Border.Shadow>
-                            <Shadow Brush="Black" Offset="0,3" Radius="8" Opacity="0.06" />
-                        </Border.Shadow>
+        <CollectionView.Header>
+            <VerticalStackLayout Padding="20,12,20,16" Spacing="6">
+                <Label Text="Voting list" Style="{StaticResource AccentOverline}" />
+                <Label Text="{Binding CurrentElection.Name}" Style="{StaticResource LargeTitle}" />
+                <Label Text="Take this summary with you to the polls." Style="{StaticResource Secondary}" />
+            </VerticalStackLayout>
+        </CollectionView.Header>
 
-                        <Grid ColumnDefinitions="44, *">
-                            <!-- Candidate Avatar -->
-                            <Border Grid.Column="0"
-                                    IsVisible="{Binding IsCandidate}"
-                                    StrokeShape="RoundRectangle 22"
-                                    WidthRequest="44"
-                                    HeightRequest="44"
-                                    VerticalOptions="Center"
-                                    BackgroundColor="{AppThemeBinding Light=#EEEEEE, Dark=#3a3a3a}">
-                                <Grid>
-                                    <!-- Behind the photo, so it shows when there is none or it fails to load -->
-                                    <Label Text="{Binding Initials}" FontSize="16" FontAttributes="Bold" TextColor="{StaticResource Primary}" HorizontalOptions="Center" VerticalOptions="Center" />
-                                    <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" />
-                                </Grid>
-                            </Border>
+        <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="models:VotingListItem">
+                <Border Style="{StaticResource ListCard}" Margin="20,0,20,10">
+                    <Grid ColumnDefinitions="48,*" ColumnSpacing="14">
 
-                            <!-- Referendum Icon Badge -->
-                            <Border Grid.Column="0"
-                                    IsVisible="{Binding IsReferendum}"
-                                    StrokeShape="RoundRectangle 10"
-                                    WidthRequest="44"
-                                    HeightRequest="44"
-                                    VerticalOptions="Center"
-                                    BackgroundColor="{AppThemeBinding Light=#F0EAE1, Dark=#332A20}"
-                                    StrokeThickness="0">
-                                <Label Text="📜" FontSize="20" HorizontalOptions="Center" VerticalOptions="Center" />
-                            </Border>
-                            
-                            <!-- Candidate Details -->
-                            <VerticalStackLayout Grid.Column="1"
-                                                 IsVisible="{Binding IsCandidate}"
-                                                 VerticalOptions="Center"
-                                                 Margin="14,0,0,0"
-                                                 Spacing="2">
-                                <Label Text="{Binding OfficeName}" FontSize="12" TextColor="Gray" FontAttributes="Bold" />
-                                <Label Text="{Binding CandidateName}" FontSize="17" FontAttributes="Bold" TextColor="{AppThemeBinding Light=Black, Dark=White}">
-                                    <Label.Triggers>
-                                        <DataTrigger TargetType="Label" Binding="{Binding HasSelection}" Value="False">
-                                            <Setter Property="TextColor" Value="Gray" />
-                                            <Setter Property="Text" Value="No candidate selected" />
-                                        </DataTrigger>
-                                    </Label.Triggers>
-                                </Label>
-                                <Label Text="{Binding Party}" FontSize="13" TextColor="{StaticResource Primary}" />
-                            </VerticalStackLayout>
+                        <!-- Candidate avatar -->
+                        <Border Grid.Column="0"
+                                IsVisible="{Binding IsCandidate}"
+                                Style="{StaticResource Avatar}"
+                                WidthRequest="48"
+                                HeightRequest="48"
+                                StrokeShape="RoundRectangle 24">
+                            <Grid>
+                                <!-- Behind the photo, so it shows when there is none or it fails to load -->
+                                <Label Text="{Binding Initials}" Style="{StaticResource AvatarInitials}" FontSize="17" />
+                                <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" />
+                            </Grid>
+                        </Border>
 
-                            <!-- Referendum Details -->
-                            <VerticalStackLayout Grid.Column="1"
-                                                 IsVisible="{Binding IsReferendum}"
-                                                 VerticalOptions="Center"
-                                                 Margin="14,0,0,0"
-                                                 Spacing="3">
-                                <Label Text="BALLOT MEASURE" FontSize="11" TextColor="{StaticResource Primary}" FontAttributes="Bold" CharacterSpacing="0.8" />
-                                <Label Text="{Binding CandidateName}" FontSize="15" FontAttributes="Bold" TextColor="{AppThemeBinding Light=Black, Dark=White}" LineBreakMode="WordWrap" />
-                                <Label Text="{Binding Party}" FontSize="13" TextColor="{Binding StanceColor}" FontAttributes="Bold" />
-                            </VerticalStackLayout>
-                        </Grid>
-                    </Border>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
-    </Grid>
+                        <!-- Measure icon -->
+                        <Border Grid.Column="0"
+                                IsVisible="{Binding IsReferendum}"
+                                Style="{StaticResource Avatar}"
+                                WidthRequest="48"
+                                HeightRequest="48"
+                                StrokeShape="RoundRectangle 14">
+                            <Label Text="📜" FontSize="20" HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+
+                        <!-- Candidate -->
+                        <VerticalStackLayout Grid.Column="1" IsVisible="{Binding IsCandidate}" VerticalOptions="Center" Spacing="1">
+                            <Label Text="{Binding OfficeName}" Style="{StaticResource Caption}" />
+                            <Label Text="{Binding CandidateName}" Style="{StaticResource Headline}">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding HasSelection}" Value="False">
+                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
+                                        <Setter Property="Text" Value="No pick yet" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Label Text="{Binding Party}" Style="{StaticResource AccentText}" FontSize="13" />
+                        </VerticalStackLayout>
+
+                        <!-- Measure -->
+                        <VerticalStackLayout Grid.Column="1" IsVisible="{Binding IsReferendum}" VerticalOptions="Center" Spacing="2">
+                            <Label Text="Ballot measure" Style="{StaticResource Caption}" />
+                            <Label Text="{Binding CandidateName}" Style="{StaticResource Headline}" FontSize="15" />
+                            <Label Text="{Binding Party}" FontFamily="OpenSansSemibold" FontSize="13" TextColor="{Binding StanceColor}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
 </ContentPage>

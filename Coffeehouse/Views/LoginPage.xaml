@@ -6,147 +6,105 @@
              x:DataType="vm:LoginViewModel"
              Title="Account">
 
+    <ContentPage.Resources>
+        <!-- Look of the chosen option in a segmented switch -->
+        <Style x:Key="SelectedSegment" TargetType="Button" BasedOn="{StaticResource SegmentButton}">
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+        </Style>
+    </ContentPage.Resources>
+
     <ScrollView>
-        <VerticalStackLayout Padding="28" Spacing="18" VerticalOptions="Center">
+        <VerticalStackLayout Padding="24,24,24,32" Spacing="18" MaximumWidthRequest="480">
 
-            <Label Text="{Binding HeadingText}"
-                   FontSize="28"
-                   FontAttributes="Bold"
-                   HorizontalOptions="Center" />
+            <VerticalStackLayout Spacing="6" Margin="0,0,0,4">
+                <Label Text="{Binding HeadingText}" Style="{StaticResource LargeTitle}" />
+                <Label Text="{Binding SubtitleText}" Style="{StaticResource Secondary}" />
+            </VerticalStackLayout>
 
-            <Label Text="{Binding SubtitleText}"
-                   FontSize="14"
-                   TextColor="Gray"
-                   HorizontalOptions="Center"
-                   HorizontalTextAlignment="Center" />
-
-            <!-- Sign In / Create Account Mode Switch -->
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                <Button Grid.Column="0"
-                        Text="Sign In"
-                        Command="{Binding SwitchToLoginCommand}"
-                        BackgroundColor="{StaticResource Secondary}"
-                        TextColor="{StaticResource Primary}"
-                        FontAttributes="Bold">
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding IsLoginMode}" Value="True">
-                            <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-                            <Setter Property="TextColor" Value="White" />
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
-                <Button Grid.Column="1"
-                        Text="Create Account"
-                        Command="{Binding SwitchToRegisterCommand}"
-                        BackgroundColor="{StaticResource Secondary}"
-                        TextColor="{StaticResource Primary}"
-                        FontAttributes="Bold">
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding IsRegisterMode}" Value="True">
-                            <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-                            <Setter Property="TextColor" Value="White" />
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
-            </Grid>
-
-            <!-- Banner Message from redirect -->
-            <Border BackgroundColor="#E8F0FE"
-                    Stroke="#4285F4"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 8"
-                    Padding="12"
-                    IsVisible="{Binding HasMessage}">
-                <Label Text="{Binding Message}"
-                       TextColor="#1967D2"
-                       FontSize="14"
-                       HorizontalOptions="Center" />
-            </Border>
-
-            <!-- Error Banner -->
-            <Border BackgroundColor="#FCE8E6"
-                    Stroke="#D93025"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 8"
-                    Padding="12"
-                    IsVisible="{Binding HasError}">
-                <Label Text="{Binding ErrorMessage}"
-                       TextColor="#D93025"
-                       FontSize="14"
-                       HorizontalOptions="Center" />
-            </Border>
-
-            <!-- Account Type Selection (Registration) -->
-            <VerticalStackLayout Spacing="6" IsVisible="{Binding IsRegisterMode}">
-                <Label Text="Account Type" FontAttributes="Bold" FontSize="14" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                    <Button Grid.Column="0"
-                            Text="Voter"
-                            Command="{Binding SelectVoterRoleCommand}"
-                            BackgroundColor="{StaticResource Secondary}"
-                            TextColor="{StaticResource Primary}"
-                            FontAttributes="Bold">
+            <!-- Sign in / Create account -->
+            <Border Style="{StaticResource SegmentTrack}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                    <Button Grid.Column="0" Text="Sign in" Command="{Binding SwitchToLoginCommand}" Style="{StaticResource SegmentButton}">
                         <Button.Triggers>
-                            <DataTrigger TargetType="Button" Binding="{Binding IsVoterRole}" Value="True">
-                                <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-                                <Setter Property="TextColor" Value="White" />
+                            <DataTrigger TargetType="Button" Binding="{Binding IsLoginMode}" Value="True">
+                                <Setter Property="Style" Value="{StaticResource SelectedSegment}" />
                             </DataTrigger>
                         </Button.Triggers>
                     </Button>
-                    <Button Grid.Column="1"
-                            Text="Candidate"
-                            Command="{Binding SelectCandidateRoleCommand}"
-                            BackgroundColor="{StaticResource Secondary}"
-                            TextColor="{StaticResource Primary}"
-                            FontAttributes="Bold">
+                    <Button Grid.Column="1" Text="Create account" Command="{Binding SwitchToRegisterCommand}" Style="{StaticResource SegmentButton}">
                         <Button.Triggers>
-                            <DataTrigger TargetType="Button" Binding="{Binding IsCandidateRole}" Value="True">
-                                <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-                                <Setter Property="TextColor" Value="White" />
+                            <DataTrigger TargetType="Button" Binding="{Binding IsRegisterMode}" Value="True">
+                                <Setter Property="Style" Value="{StaticResource SelectedSegment}" />
                             </DataTrigger>
                         </Button.Triggers>
                     </Button>
                 </Grid>
+            </Border>
+
+            <!-- Message from a redirect -->
+            <Border Style="{StaticResource InfoBanner}" IsVisible="{Binding HasMessage}">
+                <Label Text="{Binding Message}" Style="{StaticResource InfoBannerText}" />
+            </Border>
+
+            <!-- Error -->
+            <Border Style="{StaticResource ErrorBanner}" IsVisible="{Binding HasError}">
+                <Label Text="{Binding ErrorMessage}" Style="{StaticResource ErrorBannerText}" />
+            </Border>
+
+            <!-- Account type (registration) -->
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding IsRegisterMode}">
+                <Label Text="I'm signing up as a" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource SegmentTrack}">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                        <Button Grid.Column="0" Text="Voter" Command="{Binding SelectVoterRoleCommand}" Style="{StaticResource SegmentButton}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsVoterRole}" Value="True">
+                                    <Setter Property="Style" Value="{StaticResource SelectedSegment}" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <Button Grid.Column="1" Text="Candidate" Command="{Binding SelectCandidateRoleCommand}" Style="{StaticResource SegmentButton}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsCandidateRole}" Value="True">
+                                    <Setter Property="Style" Value="{StaticResource SelectedSegment}" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                    </Grid>
+                </Border>
             </VerticalStackLayout>
 
-            <!-- Username Field -->
-            <VerticalStackLayout Spacing="6">
-                <Label Text="Username" FontAttributes="Bold" FontSize="14" />
-                <Entry Text="{Binding Username}"
-                       Placeholder="Enter username"
-                       ReturnType="Next" />
+            <!-- Username -->
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Username" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource InputField}">
+                    <Entry Text="{Binding Username}" Placeholder="Your username" ReturnType="Next" />
+                </Border>
             </VerticalStackLayout>
 
-            <!-- Password Field -->
-            <VerticalStackLayout Spacing="6">
-                <Label Text="Password" FontAttributes="Bold" FontSize="14" />
-                <Entry Text="{Binding Password}"
-                       Placeholder="Enter password"
-                       IsPassword="True"
-                       ReturnType="Next" />
+            <!-- Password -->
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Password" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource InputField}">
+                    <Entry Text="{Binding Password}" Placeholder="Your password" IsPassword="True" ReturnType="Next" />
+                </Border>
             </VerticalStackLayout>
 
-            <!-- Confirm Password Field (Registration) -->
-            <VerticalStackLayout Spacing="6" IsVisible="{Binding IsRegisterMode}">
-                <Label Text="Confirm Password" FontAttributes="Bold" FontSize="14" />
-                <Entry Text="{Binding ConfirmPassword}"
-                       Placeholder="Re-enter password"
-                       IsPassword="True"
-                       ReturnType="Done" />
+            <!-- Confirm password (registration) -->
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding IsRegisterMode}">
+                <Label Text="Confirm password" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource InputField}">
+                    <Entry Text="{Binding ConfirmPassword}" Placeholder="Type it again" IsPassword="True" ReturnType="Done" />
+                </Border>
             </VerticalStackLayout>
 
-            <!-- Submit Button -->
             <Button Text="{Binding SubmitButtonText}"
                     Command="{Binding SubmitCommand}"
-                    Margin="0,6,0,0"
-                    HeightRequest="50"
-                    FontSize="16"
-                    FontAttributes="Bold"
-                    IsEnabled="{Binding IsNotBusy}" />
+                    IsEnabled="{Binding IsNotBusy}"
+                    Margin="0,8,0,0" />
 
-            <ActivityIndicator IsRunning="{Binding IsBusy}"
-                               IsVisible="{Binding IsBusy}"
-                               HorizontalOptions="Center" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Center" />
 
         </VerticalStackLayout>
     </ScrollView>

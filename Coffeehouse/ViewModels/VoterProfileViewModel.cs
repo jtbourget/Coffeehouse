@@ -109,7 +109,7 @@ public class VoterProfileViewModel : ViewModelBase
     }
 
     public bool IsViewingAddress => !IsEditingAddress;
-    public string ToggleEditText => IsEditingAddress ? "Cancel Change" : (HasAddress ? "Change Address" : "Add Address");
+    public string ToggleEditText => IsEditingAddress ? "Cancel" : (HasAddress ? "Change" : "Add");
 
     public bool HasAddress => !string.IsNullOrWhiteSpace(Street);
     public bool HasNoAddress => !HasAddress;
@@ -153,8 +153,8 @@ public class VoterProfileViewModel : ViewModelBase
     }
 
     public string NotificationsButtonText => UnreadNotificationCount > 0
-        ? $"🔔 Alerts & Notifications ({UnreadNotificationCount} new)"
-        : "🔔 Alerts & Notifications";
+        ? $"{UnreadNotificationCount} new"
+        : string.Empty;
 
     public ICommand ToggleEditAddressCommand { get; }
     public ICommand SaveAddressCommand { get; }

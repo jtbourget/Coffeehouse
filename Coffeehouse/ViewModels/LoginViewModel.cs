@@ -81,11 +81,11 @@ public class LoginViewModel : ViewModelBase
     public bool IsVoterRole => string.Equals(SelectedRole, "Voter", StringComparison.OrdinalIgnoreCase);
     public bool IsCandidateRole => string.Equals(SelectedRole, "Candidate", StringComparison.OrdinalIgnoreCase);
 
-    public string HeadingText => IsRegisterMode ? "Create Account" : "Sign In";
+    public string HeadingText => IsRegisterMode ? "Create your account" : "Welcome back";
     public string SubtitleText => IsRegisterMode
         ? "Create a Voter or Candidate account."
         : "Sign in as a Voter, Candidate, or Reviewer.";
-    public string SubmitButtonText => IsRegisterMode ? $"Create {SelectedRole} Account" : "Log In";
+    public string SubmitButtonText => IsRegisterMode ? "Create account" : "Sign in";
 
     public ICommand SubmitCommand { get; }
     public ICommand SwitchToLoginCommand { get; }

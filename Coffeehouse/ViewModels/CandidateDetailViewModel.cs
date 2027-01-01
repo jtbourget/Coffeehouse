@@ -95,7 +95,7 @@ namespace Coffeehouse.ViewModels
         /// <summary>
         /// Dynamic action button text: "Edit Profile" for already-verified signed-in candidates; otherwise "Claim / Verify".
         /// </summary>
-        public string ProfileActionText => IsSignedInCandidateVerified ? "Edit Profile" : "Claim / Verify";
+        public string ProfileActionText => IsSignedInCandidateVerified ? "Edit profile" : "Claim this profile";
 
         public string CandidateHandle
         {

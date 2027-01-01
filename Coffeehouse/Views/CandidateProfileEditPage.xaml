@@ -7,79 +7,54 @@
              Title="{Binding PageTitle}">
 
     <ScrollView>
-        <VerticalStackLayout Padding="24" Spacing="16">
+        <VerticalStackLayout Padding="20,12,20,32" Spacing="18">
 
-            <!-- General Error Banner -->
-            <Border BackgroundColor="#FCE8E6"
-                    Stroke="#D93025"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 8"
-                    Padding="12"
-                    IsVisible="{Binding HasGeneralError}">
-                <Label Text="{Binding GeneralError}"
-                       TextColor="#D93025"
-                       FontSize="14"
-                       HorizontalOptions="Center" />
+            <Border Style="{StaticResource ErrorBanner}" IsVisible="{Binding HasGeneralError}">
+                <Label Text="{Binding GeneralError}" Style="{StaticResource ErrorBannerText}" />
             </Border>
 
-            <!-- Name Field -->
-            <VerticalStackLayout Spacing="4">
-                <Label Text="Candidate Name *" FontAttributes="Bold" FontSize="14" />
-                <Entry Text="{Binding Name}"
-                       Placeholder="e.g. Jane Doe"
-                       ReturnType="Next" />
-                <Label Text="{Binding NameError}"
-                       TextColor="#D93025"
-                       FontSize="12"
-                       IsVisible="{Binding HasNameError}" />
+            <!-- Name -->
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Candidate name" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource InputField}">
+                    <Entry Text="{Binding Name}" Placeholder="e.g. Jane Doe" ReturnType="Next" />
+                </Border>
+                <Label Text="{Binding NameError}" Style="{StaticResource FieldError}" IsVisible="{Binding HasNameError}" />
             </VerticalStackLayout>
 
-            <!-- District / OCD ID (read-only) -->
-            <VerticalStackLayout Spacing="4" IsVisible="{Binding IsEditMode}">
-                <Label Text="District (OCD-ID)" FontAttributes="Bold" FontSize="14" />
-                <Label Text="{Binding OcdId}"
-                       FontSize="14"
-                       TextColor="Gray" />
+            <!-- District (read-only) -->
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding IsEditMode}">
+                <Label Text="District (OCD-ID)" Style="{StaticResource FieldLabel}" />
+                <Label Text="{Binding OcdId}" Style="{StaticResource Secondary}" />
             </VerticalStackLayout>
 
-            <!-- Bio Field -->
-            <VerticalStackLayout Spacing="4">
-                <Label Text="Biography &amp; Platform" FontAttributes="Bold" FontSize="14" />
-                <Editor Text="{Binding Bio}"
-                        Placeholder="Enter background, priorities, and community involvement..."
-                        HeightRequest="120"
-                        AutoSize="Disabled" />
-                <Label Text="{Binding BioError}"
-                       TextColor="#D93025"
-                       FontSize="12"
-                       IsVisible="{Binding HasBioError}" />
+            <!-- Bio -->
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Biography &amp; platform" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource InputField}" Padding="10,4">
+                    <Editor Text="{Binding Bio}"
+                            Placeholder="Your background, priorities and community involvement"
+                            HeightRequest="140"
+                            AutoSize="Disabled" />
+                </Border>
+                <Label Text="{Binding BioError}" Style="{StaticResource FieldError}" IsVisible="{Binding HasBioError}" />
             </VerticalStackLayout>
 
-            <!-- Website URL Field -->
-            <VerticalStackLayout Spacing="4">
-                <Label Text="Campaign Website URL" FontAttributes="Bold" FontSize="14" />
-                <Entry Text="{Binding WebsiteUrl}"
-                       Placeholder="https://example.com"
-                       Keyboard="Url"
-                       ReturnType="Done" />
-                <Label Text="{Binding WebsiteUrlError}"
-                       TextColor="#D93025"
-                       FontSize="12"
-                       IsVisible="{Binding HasWebsiteUrlError}" />
+            <!-- Website -->
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Campaign website (optional)" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource InputField}">
+                    <Entry Text="{Binding WebsiteUrl}" Placeholder="https://example.com" Keyboard="Url" ReturnType="Done" />
+                </Border>
+                <Label Text="{Binding WebsiteUrlError}" Style="{StaticResource FieldError}" IsVisible="{Binding HasWebsiteUrlError}" />
             </VerticalStackLayout>
 
-            <!-- Save Button -->
-            <Button Text="Save Profile"
+            <Button Text="Save profile"
                     Command="{Binding SaveCommand}"
-                    Margin="0,16,0,0"
-                    HeightRequest="50"
-                    FontSize="16"
-                    FontAttributes="Bold"
-                    IsEnabled="{Binding IsNotBusy}" />
+                    IsEnabled="{Binding IsNotBusy}"
+                    Margin="0,8,0,0" />
 
-            <ActivityIndicator IsRunning="{Binding IsBusy}"
-                               IsVisible="{Binding IsBusy}"
-                               HorizontalOptions="Center" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Center" />
 
         </VerticalStackLayout>
     </ScrollView>

@@ -6,128 +6,97 @@
              x:Class="Coffeehouse.Views.CandidateProfilesListPage"
              x:Name="ProfilesListView"
              x:DataType="vm:CandidateProfilesListViewModel"
-             Title="Candidate Profiles">
+             Title="Candidate profiles">
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="16" RowSpacing="12">
-        
-        <!-- Header Controls: Auth & Add -->
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="20,12,20,0" RowSpacing="12">
+
+        <!-- Header -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-            <Label Grid.Column="0"
-                   Text="Candidate Profiles"
-                   FontSize="22"
-                   FontAttributes="Bold"
-                   VerticalOptions="Center" />
-
+            <Label Grid.Column="0" Text="Candidates" Style="{StaticResource LargeTitle}" VerticalOptions="Center" />
             <Button Grid.Column="1"
                     Text="+ Add"
                     Command="{Binding AddProfileCommand}"
-                    BackgroundColor="{StaticResource Secondary}"
-                    TextColor="{StaticResource Primary}"
-                    FontAttributes="Bold"
-                    FontSize="14"
-                    HeightRequest="40"
-                    Padding="12,0" />
-
+                    Style="{StaticResource PillButton}"
+                    VerticalOptions="Center" />
             <Button Grid.Column="2"
                     Text="{Binding AuthButtonText}"
                     Command="{Binding AuthActionCommand}"
-                    FontSize="14"
-                    HeightRequest="40"
-                    Padding="12,0" />
+                    Style="{StaticResource TextButton}"
+                    VerticalOptions="Center" />
         </Grid>
 
-        <!-- Search Bar -->
-        <SearchBar Grid.Row="1"
-                   Placeholder="Search candidates or districts..."
-                   Text="{Binding SearchText}" />
+        <!-- Search -->
+        <Border Grid.Row="1" Style="{StaticResource InputField}" Padding="14,4">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <Label Grid.Column="0" Text="🔍" FontSize="16" VerticalOptions="Center" Opacity="0.7" />
+                <Entry Grid.Column="1"
+                       Text="{Binding SearchText}"
+                       Placeholder="Search by name or district"
+                       ClearButtonVisibility="WhileEditing" />
+            </Grid>
+        </Border>
 
         <!-- Reviewers: only the requests waiting for review, the longest-waiting first -->
-        <HorizontalStackLayout Grid.Row="2" Spacing="8" IsVisible="{Binding IsReviewer}">
-            <Switch IsToggled="{Binding ShowPendingOnly}" VerticalOptions="Center" />
-            <Label Text="Waiting for review" FontSize="14" VerticalOptions="Center" />
-        </HorizontalStackLayout>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" IsVisible="{Binding IsReviewer}">
+            <Label Grid.Column="0" Text="Only show requests waiting for review" Style="{StaticResource Body}" FontSize="14" VerticalOptions="Center" />
+            <Switch Grid.Column="1" IsToggled="{Binding ShowPendingOnly}" VerticalOptions="Center" />
+        </Grid>
 
-        <!-- Profile List & Pull to Refresh -->
-        <RefreshView Grid.Row="3"
-                     IsRefreshing="{Binding IsBusy}"
-                     Command="{Binding LoadProfilesCommand}">
-            
+        <!-- Profiles -->
+        <RefreshView Grid.Row="3" IsRefreshing="{Binding IsBusy}" Command="{Binding LoadProfilesCommand}">
             <Grid>
-                <!-- Error Banner -->
-                <Border BackgroundColor="#FCE8E6"
-                        Stroke="#D93025"
-                        StrokeThickness="1"
-                        StrokeShape="RoundRectangle 8"
-                        Padding="16"
-                        Margin="0,20,0,0"
+                <Border Style="{StaticResource ErrorBanner}"
+                        Margin="0,12,0,0"
                         VerticalOptions="Start"
                         IsVisible="{Binding HasError}">
-                    <VerticalStackLayout Spacing="8">
-                        <Label Text="{Binding ErrorMessage}"
-                               TextColor="#D93025"
-                               FontSize="14"
-                               HorizontalOptions="Center" />
-                        <Button Text="Retry"
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="{Binding ErrorMessage}" Style="{StaticResource ErrorBannerText}" HorizontalTextAlignment="Center" />
+                        <Button Text="Try again"
                                 Command="{Binding LoadProfilesCommand}"
+                                Style="{StaticResource DangerButton}"
+                                HeightRequest="40"
                                 HorizontalOptions="Center" />
                     </VerticalStackLayout>
                 </Border>
 
-                <CollectionView ItemsSource="{Binding Profiles}"
-                                SelectionMode="None">
+                <CollectionView ItemsSource="{Binding Profiles}" SelectionMode="None">
                     <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="models:CandidateProfileDisplay">
-                            <Border Margin="0,6"
-                                    Padding="16"
-                                    StrokeShape="RoundRectangle 10"
-                                    Stroke="#E0E0E0"
-                                    BackgroundColor="{AppThemeBinding Light=White, Dark=#2C2C2C}">
-                                
+                            <Border Style="{StaticResource ListCard}" Margin="0,0,0,10">
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Tapped="OnProfileCardTapped" />
                                 </Border.GestureRecognizers>
 
-                                <Grid ColumnDefinitions="*,Auto">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                     <VerticalStackLayout Grid.Column="0" Spacing="4">
-                                        <Label Text="{Binding Name}"
-                                               FontSize="18"
-                                               FontAttributes="Bold" />
+                                        <Label Text="{Binding Name}" Style="{StaticResource Headline}" />
                                         <Label Text="{Binding FormattedStatus}"
+                                               FontFamily="OpenSansSemibold"
                                                FontSize="12"
-                                               FontAttributes="Bold"
-                                               TextColor="#1967D2">
+                                               TextColor="{AppThemeBinding Light={StaticResource InfoLight}, Dark={StaticResource InfoDark}}">
                                             <Label.Triggers>
                                                 <DataTrigger TargetType="Label" Binding="{Binding IsVerified}" Value="True">
-                                                    <Setter Property="TextColor" Value="#137333" />
+                                                    <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource SuccessLight}, Dark={StaticResource SuccessDark}}" />
                                                 </DataTrigger>
                                             </Label.Triggers>
                                         </Label>
-                                        <Label Text="{Binding OcdId}"
-                                               FontSize="13"
-                                               TextColor="Gray" />
+                                        <Label Text="{Binding OcdId}" Style="{StaticResource Caption}" LineBreakMode="TailTruncation" />
                                         <Label Text="{Binding Subtitle}"
-                                               FontSize="14"
+                                               Style="{StaticResource Secondary}"
                                                MaxLines="2"
                                                LineBreakMode="TailTruncation"
-                                               Margin="0,4,0,0" />
+                                               Margin="0,2,0,0" />
                                     </VerticalStackLayout>
-
-                                    <Label Grid.Column="1"
-                                           Text="➔"
-                                           FontSize="18"
-                                           TextColor="Gray"
-                                           VerticalOptions="Center" />
+                                    <Label Grid.Column="1" Style="{StaticResource Chevron}" />
                                 </Grid>
                             </Border>
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
 
                     <CollectionView.EmptyView>
-                        <VerticalStackLayout Padding="40" Spacing="10" HorizontalOptions="Center" VerticalOptions="Center">
-                            <Label Text="No candidate profiles found."
-                                   FontSize="16"
-                                   TextColor="Gray"
-                                   HorizontalOptions="Center" />
+                        <VerticalStackLayout Style="{StaticResource EmptyState}">
+                            <Label Text="🔎" Style="{StaticResource EmptyIcon}" />
+                            <Label Text="No candidate profiles found" Style="{StaticResource Headline}" HorizontalTextAlignment="Center" />
                         </VerticalStackLayout>
                     </CollectionView.EmptyView>
                 </CollectionView>

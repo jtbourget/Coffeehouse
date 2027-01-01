@@ -6,237 +6,167 @@
              x:Class="Coffeehouse.Views.CandidateProfileDetailPage"
              x:Name="ProfileDetailView"
              x:DataType="vm:CandidateProfileDetailViewModel"
-             Title="Candidate Profile">
+             Title="Candidate profile">
 
     <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="16">
+        <VerticalStackLayout Padding="20,12,20,32" Spacing="16">
 
-            <!-- Error Banner -->
-            <Border BackgroundColor="#FCE8E6"
-                    Stroke="#D93025"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 8"
-                    Padding="12"
-                    IsVisible="{Binding HasError}">
-                <Label Text="{Binding ErrorMessage}"
-                       TextColor="#D93025"
-                       FontSize="14"
-                       HorizontalOptions="Center" />
+            <Border Style="{StaticResource ErrorBanner}" IsVisible="{Binding HasError}">
+                <Label Text="{Binding ErrorMessage}" Style="{StaticResource ErrorBannerText}" />
             </Border>
 
-            <!-- Status / Success Banner -->
-            <Border BackgroundColor="#E6F4EA"
-                    Stroke="#1E8E3E"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 8"
-                    Padding="12"
-                    IsVisible="{Binding HasStatusMessage}">
-                <Label Text="{Binding StatusMessage}"
-                       TextColor="#137333"
-                       FontSize="14"
-                       HorizontalOptions="Center" />
+            <Border Style="{StaticResource SuccessBanner}" IsVisible="{Binding HasStatusMessage}">
+                <Label Text="{Binding StatusMessage}" Style="{StaticResource SuccessBannerText}" />
             </Border>
 
-            <!-- Name & Verification Badge -->
-            <VerticalStackLayout Spacing="6">
-                <Label Text="{Binding Profile.Name}"
-                       FontSize="26"
-                       FontAttributes="Bold" />
-
-                <Border StrokeThickness="0"
-                        StrokeShape="RoundRectangle 8"
-                        Padding="10,5"
-                        HorizontalOptions="Start"
-                        BackgroundColor="{AppThemeBinding Light=#E8F0FE, Dark=#243447}">
+            <!-- Name and status -->
+            <VerticalStackLayout Spacing="8">
+                <Label Text="{Binding Profile.Name}" Style="{StaticResource LargeTitle}" />
+                <Border Style="{StaticResource Chip}">
                     <Border.Triggers>
                         <DataTrigger TargetType="Border" Binding="{Binding IsVerified}" Value="True">
-                            <Setter Property="BackgroundColor" Value="#E6F4EA" />
+                            <Setter Property="Style" Value="{StaticResource SuccessChip}" />
                         </DataTrigger>
                     </Border.Triggers>
-                    <Label Text="{Binding Profile.FormattedStatus}"
-                           FontSize="13"
-                           FontAttributes="Bold"
-                           TextColor="#1967D2">
+                    <Label Text="{Binding Profile.FormattedStatus}" Style="{StaticResource AccentOverline}">
                         <Label.Triggers>
                             <DataTrigger TargetType="Label" Binding="{Binding IsVerified}" Value="True">
-                                <Setter Property="TextColor" Value="#137333" />
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource SuccessLight}, Dark={StaticResource SuccessDark}}" />
                             </DataTrigger>
                         </Label.Triggers>
                     </Label>
                 </Border>
             </VerticalStackLayout>
 
-            <!-- OCD ID / District Identifier -->
-            <VerticalStackLayout Spacing="4">
-                <Label Text="District (OCD-ID)" FontSize="12" TextColor="Gray" FontAttributes="Bold" />
-                <Label Text="{Binding Profile.OcdId}" FontSize="15" />
-            </VerticalStackLayout>
-
-            <!-- Bio -->
-            <VerticalStackLayout Spacing="4">
-                <Label Text="Biography &amp; Platform" FontSize="16" FontAttributes="Bold" />
-                <Label Text="{Binding Profile.Bio}" FontSize="14" LineHeight="1.3" />
-            </VerticalStackLayout>
-
-            <!-- Website Button -->
-            <Button Text="Visit Campaign Website"
-                    Command="{Binding OpenWebsiteCommand}"
-                    IsVisible="{Binding HasWebsite}" />
-
-            <!-- Profile Edit Action (only after verification & owned by user) -->
-            <Button Text="Edit Profile"
-                    Command="{Binding EditCommand}"
-                    IsVisible="{Binding CanEditProfile}"
-                    BackgroundColor="{StaticResource Secondary}"
-                    TextColor="{StaticResource Primary}"
-                    FontAttributes="Bold" />
-
-            <Border BackgroundColor="{AppThemeBinding Light=#FFF8E1, Dark=#332B14}"
-                    Stroke="#F9AB00"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 8"
-                    Padding="12"
-                    IsVisible="{Binding ShowEditLockedNotice}">
-                <Label Text="Profile editing is locked until your verification request is approved."
-                       FontSize="13"
-                       TextColor="{AppThemeBinding Light=#8D5D00, Dark=#FDD663}" />
+            <!-- Details -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="14">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="District (OCD-ID)" Style="{StaticResource FieldLabel}" />
+                        <Label Text="{Binding Profile.OcdId}" Style="{StaticResource Body}" />
+                    </VerticalStackLayout>
+                    <BoxView Style="{StaticResource Divider}" />
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Biography &amp; platform" Style="{StaticResource FieldLabel}" />
+                        <Label Text="{Binding Profile.Bio}" Style="{StaticResource Body}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
             </Border>
 
-            <Border BackgroundColor="#FCE8E6"
-                    Stroke="#D93025"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 8"
-                    Padding="12"
-                    IsVisible="{Binding IsClaimedByOther}">
-                <Label Text="This candidate profile is managed by another verified candidate account."
-                       FontSize="13"
-                       TextColor="#D93025" />
+            <!-- Actions -->
+            <VerticalStackLayout Spacing="10">
+                <Button Text="Edit profile"
+                        Command="{Binding EditCommand}"
+                        IsVisible="{Binding CanEditProfile}" />
+                <Button Text="Visit campaign website ↗"
+                        Command="{Binding OpenWebsiteCommand}"
+                        IsVisible="{Binding HasWebsite}"
+                        Style="{StaticResource SecondaryButton}" />
+            </VerticalStackLayout>
+
+            <Border Style="{StaticResource WarningBanner}" IsVisible="{Binding ShowEditLockedNotice}">
+                <Label Text="You can edit this profile once your verification request is approved."
+                       Style="{StaticResource WarningBannerText}" />
             </Border>
 
-            <!-- Verification Section -->
-            <Border StrokeShape="RoundRectangle 12"
-                    Stroke="{AppThemeBinding Light=#E0E0E0, Dark=#444444}"
-                    StrokeThickness="1"
-                    BackgroundColor="{AppThemeBinding Light=White, Dark=#242424}"
-                    Padding="16">
-                <VerticalStackLayout Spacing="10">
-                    <Label Text="Candidate Verification" FontSize="18" FontAttributes="Bold" />
+            <Border Style="{StaticResource ErrorBanner}" IsVisible="{Binding IsClaimedByOther}">
+                <Label Text="Another verified candidate account manages this profile."
+                       Style="{StaticResource ErrorBannerText}" />
+            </Border>
+
+            <!-- Verification -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Verification" Style="{StaticResource Title}" FontSize="18" />
 
                     <VerticalStackLayout Spacing="4" IsVisible="{Binding HasVerificationDetails}">
-                        <Label Text="{Binding Profile.VerificationEmail, StringFormat='Email: {0}'}" FontSize="13" TextColor="Gray" />
-                        <Label Text="{Binding Profile.VerificationFilingId, StringFormat='Filing ID: {0}'}" FontSize="13" TextColor="Gray" />
-                        <Label Text="{Binding Profile.VerificationNotes, StringFormat='Notes: {0}'}" FontSize="13" TextColor="Gray" />
+                        <Label Text="{Binding Profile.VerificationEmail, StringFormat='Email: {0}'}" Style="{StaticResource Secondary}" />
+                        <Label Text="{Binding Profile.VerificationFilingId, StringFormat='Filing ID: {0}'}" Style="{StaticResource Secondary}" />
+                        <Label Text="{Binding Profile.VerificationNotes, StringFormat='Notes: {0}'}" Style="{StaticResource Secondary}" />
                     </VerticalStackLayout>
 
-                    <Button Text="Apply for Verification"
+                    <Button Text="Apply for verification"
                             Command="{Binding ApplyVerificationCommand}"
-                            IsVisible="{Binding CanApplyVerification}"
-                            BackgroundColor="{StaticResource Primary}"
-                            TextColor="White"
-                            FontAttributes="Bold" />
+                            IsVisible="{Binding CanApplyVerification}" />
 
-                    <!-- Reviewer Panel (visible to instructor role) -->
-                    <VerticalStackLayout Spacing="8"
-                                         IsVisible="{Binding ShowReviewerPanel}"
-                                         Margin="0,8,0,0">
-                        <BoxView HeightRequest="1" Color="#DDDDDD" />
-                        <Label Text="Reviewer Decision" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
+                    <!-- Reviewer decision -->
+                    <VerticalStackLayout Spacing="10" IsVisible="{Binding ShowReviewerPanel}" Margin="0,4,0,0">
+                        <BoxView Style="{StaticResource Divider}" />
+                        <Label Text="Reviewer decision" Style="{StaticResource Overline}" Margin="0,6,0,0" />
+
                         <!-- What the FEC or the stored official ballots say about this candidate -->
-                        <Border StrokeShape="RoundRectangle 8"
-                                StrokeThickness="0"
-                                BackgroundColor="{AppThemeBinding Light=#F1F3F4, Dark=#303030}"
-                                Padding="10"
-                                IsVisible="{Binding Profile.HasOfficialRecordCheck}">
-                            <VerticalStackLayout Spacing="2">
-                                <Label Text="{Binding Profile.OfficialRecordHeading}" FontSize="13" FontAttributes="Bold" />
-                                <Label Text="{Binding Profile.OfficialRecordSummary}" FontSize="13" />
+                        <Border Style="{StaticResource InfoBanner}" IsVisible="{Binding Profile.HasOfficialRecordCheck}">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{Binding Profile.OfficialRecordHeading}" Style="{StaticResource InfoBannerText}" FontFamily="OpenSansSemibold" />
+                                <Label Text="{Binding Profile.OfficialRecordSummary}" Style="{StaticResource InfoBannerText}" FontSize="13" />
                                 <Label Text="A record shows the candidate is real, not that this account is theirs. Confirm the email belongs to the campaign."
-                                       FontSize="12" TextColor="Gray" />
+                                       Style="{StaticResource Caption}" />
                             </VerticalStackLayout>
                         </Border>
-                        <Entry Text="{Binding ReviewNotes}"
-                               Placeholder="Optional approval note or required rejection reason..." />
+
+                        <Border Style="{StaticResource InputField}">
+                            <Entry Text="{Binding ReviewNotes}" Placeholder="Note (required when rejecting)" />
+                        </Border>
+
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                             <Button Grid.Column="0"
-                                    Text="✓ Approve"
+                                    Text="Approve"
                                     IsVisible="{Binding CanApprove}"
                                     Command="{Binding ApproveVerificationCommand}"
-                                    BackgroundColor="#1E8E3E"
-                                    TextColor="White"
-                                    FontAttributes="Bold" />
+                                    Style="{StaticResource SuccessSolidButton}" />
                             <Button Grid.Column="1"
-                                    Text="✕ Reject"
+                                    Text="Reject"
                                     Command="{Binding RejectVerificationCommand}"
-                                    BackgroundColor="#D93025"
-                                    TextColor="White"
-                                    FontAttributes="Bold" />
+                                    Style="{StaticResource DangerButton}" />
                         </Grid>
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Campaign Videos Section -->
-            <Border StrokeShape="RoundRectangle 12"
-                    Stroke="{AppThemeBinding Light=#E0E0E0, Dark=#444444}"
-                    StrokeThickness="1"
-                    BackgroundColor="{AppThemeBinding Light=White, Dark=#242424}"
-                    Padding="16">
+            <!-- Campaign videos -->
+            <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="Campaign Videos" FontSize="18" FontAttributes="Bold" />
+                    <Label Text="Campaign videos" Style="{StaticResource Title}" FontSize="18" />
 
-                    <!-- Locked state when unverified or not owner -->
-                    <Border BackgroundColor="{AppThemeBinding Light=#FFF8E1, Dark=#332B14}"
-                            Stroke="#F9AB00"
-                            StrokeThickness="1"
-                            StrokeShape="RoundRectangle 8"
-                            Padding="12"
-                            IsVisible="{Binding ShowVideosLockedNotice}">
-                        <Label Text="{Binding VideosLockedMessage}"
-                               FontSize="13"
-                               TextColor="{AppThemeBinding Light=#8D5D00, Dark=#FDD663}" />
+                    <!-- Locked when unverified or not the owner -->
+                    <Border Style="{StaticResource WarningBanner}" IsVisible="{Binding ShowVideosLockedNotice}">
+                        <Label Text="{Binding VideosLockedMessage}" Style="{StaticResource WarningBannerText}" />
                     </Border>
 
-                    <!-- Record / Upload Controls (unlocked when verified & owned) -->
+                    <!-- Record / upload (verified owner) -->
                     <VerticalStackLayout Spacing="10" IsVisible="{Binding CanManageVideos}">
-                        <Entry Text="{Binding VideoTitle}"
-                               Placeholder="Video title (e.g. Why I'm Running)" />
+                        <Border Style="{StaticResource InputField}">
+                            <Entry Text="{Binding VideoTitle}" Placeholder="Video title, e.g. Why I'm running" />
+                        </Border>
 
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                             <Button Grid.Column="0"
-                                    Text="🎥 Record Video"
+                                    Text="🎥  Record"
                                     Command="{Binding RecordVideoCommand}"
-                                    BackgroundColor="{StaticResource Primary}"
-                                    TextColor="White"
-                                    FontAttributes="Bold"
                                     IsEnabled="{Binding IsNotBusy}" />
                             <Button Grid.Column="1"
-                                    Text="📁 Choose Video"
+                                    Text="📁  Choose file"
                                     Command="{Binding PickVideoCommand}"
-                                    BackgroundColor="{StaticResource Secondary}"
-                                    TextColor="{StaticResource Primary}"
-                                    FontAttributes="Bold"
+                                    Style="{StaticResource SecondaryButton}"
                                     IsEnabled="{Binding IsNotBusy}" />
                         </Grid>
 
-                        <Label Text="Or link a hosted video URL:" FontSize="12" TextColor="Gray" Margin="0,4,0,0" />
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <Entry Grid.Column="0"
-                                   Text="{Binding VideoUrl}"
-                                   Placeholder="https://..."
-                                   Keyboard="Url" />
+                        <Label Text="Or link a video that's already online" Style="{StaticResource FieldLabel}" Margin="0,6,0,0" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <Border Grid.Column="0" Style="{StaticResource InputField}">
+                                <Entry Text="{Binding VideoUrl}" Placeholder="https://..." Keyboard="Url" />
+                            </Border>
                             <Button Grid.Column="1"
-                                    Text="Add URL"
+                                    Text="Add"
                                     Command="{Binding AddVideoUrlCommand}"
+                                    Style="{StaticResource SecondaryButton}"
                                     IsEnabled="{Binding IsNotBusy}" />
                         </Grid>
                     </VerticalStackLayout>
 
-                    <Label Text="No videos uploaded yet."
-                           FontAttributes="Italic"
-                           TextColor="Gray"
-                           IsVisible="{Binding HasNoVideos}" />
+                    <Label Text="No videos yet." Style="{StaticResource Secondary}" IsVisible="{Binding HasNoVideos}" />
 
-                    <!-- Existing Videos (TikTok 9:16 Portrait Grid) -->
+                    <!-- Existing videos -->
                     <FlexLayout BindableLayout.ItemsSource="{Binding Profile.Videos}"
                                 IsVisible="{Binding HasVideos}"
                                 Direction="Row"
@@ -245,12 +175,12 @@
                                 AlignItems="Start">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="models:Video">
-                                <Border WidthRequest="106"
-                                        HeightRequest="172"
+                                <Border WidthRequest="100"
+                                        HeightRequest="170"
                                         Margin="3"
-                                        StrokeShape="RoundRectangle 8"
+                                        StrokeShape="RoundRectangle 12"
                                         StrokeThickness="0"
-                                        BackgroundColor="#181818">
+                                        BackgroundColor="#1A1714">
                                     <Border.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="OnVideoTileTapped" />
                                     </Border.GestureRecognizers>
@@ -259,32 +189,27 @@
                                         <Border WidthRequest="38"
                                                 HeightRequest="38"
                                                 StrokeShape="RoundRectangle 19"
-                                                StrokeThickness="1.5"
-                                                Stroke="#AAFFFFFF"
-                                                BackgroundColor="#66000000"
+                                                StrokeThickness="0"
+                                                BackgroundColor="#59FFFFFF"
                                                 HorizontalOptions="Center"
                                                 VerticalOptions="Center">
-                                            <Label Text="▶"
-                                                   FontSize="15"
-                                                   TextColor="White"
-                                                   HorizontalOptions="Center"
-                                                   VerticalOptions="Center"
-                                                   Margin="2,0,0,0" />
+                                            <Label Text="▶" FontSize="14" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" Margin="2,0,0,0" />
                                         </Border>
 
-                                        <VerticalStackLayout VerticalOptions="End"
-                                                             Padding="8,10,8,8"
-                                                             BackgroundColor="#99000000"
-                                                             Spacing="2">
+                                        <VerticalStackLayout VerticalOptions="End" Padding="8,16,8,8" Spacing="2">
+                                            <VerticalStackLayout.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                    <GradientStop Color="#00000000" Offset="0" />
+                                                    <GradientStop Color="#CC000000" Offset="1" />
+                                                </LinearGradientBrush>
+                                            </VerticalStackLayout.Background>
                                             <Label Text="{Binding Title}"
                                                    FontSize="12"
-                                                   FontAttributes="Bold"
+                                                   FontFamily="OpenSansSemibold"
                                                    TextColor="White"
                                                    MaxLines="2"
                                                    LineBreakMode="TailTruncation" />
-                                            <Label Text="{Binding UploadedAt, StringFormat='{0:MMM dd}'}"
-                                                   FontSize="10"
-                                                   TextColor="#DDDDDD" />
+                                            <Label Text="{Binding UploadedAt, StringFormat='{0:MMM d}'}" FontSize="10" TextColor="#DDDDDD" />
                                         </VerticalStackLayout>
                                     </Grid>
                                 </Border>
@@ -294,10 +219,7 @@
                 </VerticalStackLayout>
             </Border>
 
-            <ActivityIndicator IsRunning="{Binding IsBusy}"
-                               IsVisible="{Binding IsBusy}"
-                               HorizontalOptions="Center"
-                               Margin="0,10,0,0" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Center" />
 
         </VerticalStackLayout>
     </ScrollView>

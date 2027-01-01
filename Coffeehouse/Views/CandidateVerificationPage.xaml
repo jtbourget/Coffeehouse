@@ -4,84 +4,67 @@
              xmlns:vm="clr-namespace:Coffeehouse.ViewModels"
              x:Class="Coffeehouse.Views.CandidateVerificationPage"
              x:DataType="vm:CandidateVerificationViewModel"
-             Title="Candidate Verification">
+             Title="Verification">
 
     <ScrollView>
-        <VerticalStackLayout Padding="24" Spacing="16">
+        <VerticalStackLayout Padding="20,12,20,32" Spacing="18">
 
-            <Border BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark=#2C241B}"
-                    StrokeThickness="0"
-                    StrokeShape="RoundRectangle 12"
-                    Padding="16">
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Get verified" Style="{StaticResource LargeTitle}" />
+                <Label Text="A reviewer checks your filing ID against official records and confirms your campaign email. Verified candidates get a badge and can post videos."
+                       Style="{StaticResource Secondary}" />
+            </VerticalStackLayout>
+
+            <!-- Profile being verified -->
+            <Border Style="{StaticResource HighlightCard}">
                 <VerticalStackLayout Spacing="4">
-                    <Label Text="{Binding Profile.Name}"
-                           FontSize="20"
-                           FontAttributes="Bold"
-                           TextColor="{StaticResource Primary}" />
-                    <Label Text="{Binding Profile.OcdId}"
-                           FontSize="13"
-                           TextColor="Gray" />
-                    <Label Text="{Binding Profile.FormattedStatus}"
-                           FontSize="13"
-                           FontAttributes="Bold"
-                           Margin="0,4,0,0" />
+                    <Label Text="{Binding Profile.Name}" Style="{StaticResource Headline}" />
+                    <Label Text="{Binding Profile.OcdId}" Style="{StaticResource Caption}" />
+                    <Label Text="{Binding Profile.FormattedStatus}" Style="{StaticResource AccentText}" FontSize="13" Margin="0,4,0,0" />
                 </VerticalStackLayout>
             </Border>
 
-            <Border BackgroundColor="#FCE8E6"
-                    Stroke="#D93025"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 8"
-                    Padding="12"
-                    IsVisible="{Binding HasGeneralError}">
-                <Label Text="{Binding GeneralError}"
-                       TextColor="#D93025"
-                       FontSize="14"
-                       HorizontalOptions="Center" />
+            <Border Style="{StaticResource ErrorBanner}" IsVisible="{Binding HasGeneralError}">
+                <Label Text="{Binding GeneralError}" Style="{StaticResource ErrorBannerText}" />
             </Border>
 
-            <VerticalStackLayout Spacing="4">
-                <Label Text="Official / Campaign Email *" FontAttributes="Bold" FontSize="14" />
-                <Entry Text="{Binding VerificationEmail}"
-                       Placeholder="e.g. campaign@candidateforoffice.org"
-                       Keyboard="Email"
-                       ReturnType="Next" />
-                <Label Text="{Binding EmailError}"
-                       TextColor="#D93025"
-                       FontSize="12"
-                       IsVisible="{Binding HasEmailError}" />
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Official or campaign email" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource InputField}">
+                    <Entry Text="{Binding VerificationEmail}"
+                           Placeholder="campaign@candidateforoffice.org"
+                           Keyboard="Email"
+                           ReturnType="Next" />
+                </Border>
+                <Label Text="{Binding EmailError}" Style="{StaticResource FieldError}" IsVisible="{Binding HasEmailError}" />
             </VerticalStackLayout>
 
-            <VerticalStackLayout Spacing="4">
-                <Label Text="FEC or State Filing ID *" FontAttributes="Bold" FontSize="14" />
-                <Entry Text="{Binding VerificationFilingId}"
-                       Placeholder="e.g. H8WI01234 or WI-2027-441"
-                       ReturnType="Next" />
-                <Label Text="{Binding FilingIdError}"
-                       TextColor="#D93025"
-                       FontSize="12"
-                       IsVisible="{Binding HasFilingIdError}" />
+            <VerticalStackLayout Spacing="8">
+                <Label Text="FEC or state filing ID" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource InputField}">
+                    <Entry Text="{Binding VerificationFilingId}"
+                           Placeholder="e.g. H8WI01234 or WI-2027-441"
+                           ReturnType="Next" />
+                </Border>
+                <Label Text="{Binding FilingIdError}" Style="{StaticResource FieldError}" IsVisible="{Binding HasFilingIdError}" />
             </VerticalStackLayout>
 
-            <VerticalStackLayout Spacing="4">
-                <Label Text="Supporting Statement / Proof Notes" FontAttributes="Bold" FontSize="14" />
-                <Editor Text="{Binding VerificationNotes}"
-                        Placeholder="Optional notes for the reviewer (office sought, campaign contact, etc.)..."
-                        HeightRequest="100"
-                        AutoSize="Disabled" />
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Notes for the reviewer (optional)" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource InputField}" Padding="10,4">
+                    <Editor Text="{Binding VerificationNotes}"
+                            Placeholder="Office sought, campaign contact, anything that helps"
+                            HeightRequest="110"
+                            AutoSize="Disabled" />
+                </Border>
             </VerticalStackLayout>
 
-            <Button Text="Submit Verification Request"
+            <Button Text="Submit for review"
                     Command="{Binding SubmitCommand}"
-                    HeightRequest="50"
-                    FontSize="16"
-                    FontAttributes="Bold"
                     IsEnabled="{Binding IsNotBusy}"
                     Margin="0,8,0,0" />
 
-            <ActivityIndicator IsRunning="{Binding IsBusy}"
-                               IsVisible="{Binding IsBusy}"
-                               HorizontalOptions="Center" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Center" />
 
         </VerticalStackLayout>
     </ScrollView>

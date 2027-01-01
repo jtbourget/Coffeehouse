@@ -177,6 +177,7 @@ namespace Coffeehouse.ViewModels
                     _isLoggedIn = value;
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(ProfileChipText));
+                    OnPropertyChanged(nameof(ProfileLabel));
                 }
             }
         }
@@ -191,6 +192,7 @@ namespace Coffeehouse.ViewModels
                     _currentUsername = value;
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(ProfileChipText));
+                    OnPropertyChanged(nameof(ProfileLabel));
                 }
             }
         }
@@ -205,6 +207,7 @@ namespace Coffeehouse.ViewModels
                     _currentRole = value;
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(ProfileChipText));
+                    OnPropertyChanged(nameof(ProfileLabel));
                 }
             }
         }
@@ -212,6 +215,11 @@ namespace Coffeehouse.ViewModels
         public string ProfileChipText => IsLoggedIn && !string.IsNullOrWhiteSpace(CurrentUsername)
             ? $"{CurrentUsername} ({CurrentRole ?? "User"})"
             : "Sign In";
+
+        /// <summary>Short text for the profile button in the header: the username, or "Sign in".</summary>
+        public string ProfileLabel => IsLoggedIn && !string.IsNullOrWhiteSpace(CurrentUsername)
+            ? CurrentUsername!
+            : "Sign in";
 
         /// <summary>
         /// Initializes a new instance of the <see cref="AddressViewModel"/> class.
