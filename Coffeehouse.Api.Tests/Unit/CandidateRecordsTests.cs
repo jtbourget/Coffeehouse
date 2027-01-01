@@ -59,13 +59,13 @@ public sealed class CandidateRecordsTests
         {
             Name = "2023 Virginia General Election",
             ElectionDate = new DateTime(2023, 11, 7),
-            Contests = [new Contest { OfficeName = "Fairfax County, Sheriff", OcdId = Fairfax, Source = BallotSources.Google, Candidates = [new Candidate { Name = "Pat Example" }] }]
+            Contests = [new Contest { OfficeName = "Fairfax County, Sheriff", OcdId = Fairfax, Source = BallotSources.Virginia, Candidates = [new Candidate { Name = "Pat Example" }] }]
         });
         _elections.Add(new Election
         {
             Name = "2027 Virginia General Election",
             ElectionDate = new DateTime(2027, 11, 2),
-            Contests = [new Contest { OfficeName = "Fairfax County, Sheriff", OcdId = Fairfax.ToUpperInvariant(), Source = BallotSources.Google, Candidates = [new Candidate { Name = "Pat Example" }] }]
+            Contests = [new Contest { OfficeName = "Fairfax County, Sheriff", OcdId = Fairfax.ToUpperInvariant(), Source = BallotSources.Virginia, Candidates = [new Candidate { Name = "Pat Example" }] }]
         });
         var fec = Fec();
 

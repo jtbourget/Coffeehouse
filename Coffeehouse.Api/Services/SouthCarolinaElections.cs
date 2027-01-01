@@ -9,9 +9,9 @@ namespace Coffeehouse.Api.Services;
 
 /// <summary>
 /// Reads the South Carolina Election Commission's candidate tracking (vrems.scvotes.sc.gov), where counties and towns enter
-/// every candidate who files, and its list of referendums. Kept: county offices and county council, solicitors, school boards,
-/// towns and their councils, state House and Senate races (often special elections that Google doesn't have yet), and county,
-/// town and school district questions. Statewide and federal races come from Google and the FEC. Special purpose districts
+/// every candidate who files, and its list of referendums. Kept: statewide offices such as Governor, state House and Senate,
+/// county offices and county council, solicitors, school boards, towns and their councils, and statewide amendments and
+/// county, town and school district questions. Federal races come from the FEC. Special purpose districts
 /// (fire, water, sewer) and races whose district can't be told from the office's name are left out. Everything is read for
 /// the whole state, so nothing about the voter is sent.
 /// </summary>
@@ -41,10 +41,23 @@ public class SouthCarolinaElections : ILocalElectionSource
         "Withdrew", "Deceased", "Not Certified", "Decertified", "Disqualified", "Petition Failed", "Defeated In Primary", "Defeated At Convention"
     ];
 
-    /// <summary>Statewide and federal offices, which come from Google and the FEC.</summary>
-    private static readonly Regex Statewide = new(
-        @"^(Governor|Lieutenant Governor|Secretary of State|State Treasurer|Attorney General|Comptroller General|State Superintendent|Commissioner of Agriculture|Adjutant General|U\.? ?S\.? |President)",
-        RegexOptions.IgnoreCase);
+    /// <summary>Federal offices, which come from the FEC.</summary>
+    private static readonly Regex Federal = new(@"^(U\.? ?S\.? |United States|President|Congress)", RegexOptions.IgnoreCase);
+
+    /// <summary>Offices elected by the whole state, by the start of their name in the list, and the name shown.</summary>
+    private static readonly (Regex Office, string Name)[] StateOffices =
+    [
+        // Elected together on one ticket since 2018.
+        (new(@"^Governor and Lieutenant Governor\b", RegexOptions.IgnoreCase), "Governor and Lieutenant Governor"),
+        (new(@"^Governor\b", RegexOptions.IgnoreCase), "Governor"),
+        (new(@"^Lieutenant Governor\b", RegexOptions.IgnoreCase), "Lieutenant Governor"),
+        (new(@"^Secretary of State\b", RegexOptions.IgnoreCase), "Secretary of State"),
+        (new(@"^State Treasurer\b", RegexOptions.IgnoreCase), "State Treasurer"),
+        (new(@"^Attorney General\b", RegexOptions.IgnoreCase), "Attorney General"),
+        (new(@"^Comptroller General\b", RegexOptions.IgnoreCase), "Comptroller General"),
+        (new(@"^(State )?Superintendent of Education\b", RegexOptions.IgnoreCase), "State Superintendent of Education"),
+        (new(@"^Commissioner of Agriculture\b", RegexOptions.IgnoreCase), "Commissioner of Agriculture")
+    ];
 
     /// <summary>County-wide offices by the start of their name in the list, and the name shown after the county's.</summary>
     private static readonly (Regex Office, string Name)[] CountyOffices =
@@ -194,21 +207,33 @@ public class SouthCarolinaElections : ILocalElectionSource
         }
         // Stored questions are told apart by their title, and a county can ask two under one.
         return questions
+            .DistinctBy(q => (q.AreaId, q.Title, q.Text))
             .GroupBy(q => (q.AreaId, q.Title))
             .SelectMany(g => g.Count() == 1 ? g : g.Select((q, i) => q with { Title = $"{q.Title}, Question {i + 1}" }))
             .ToList();
     }
 
-    /// <summary>A question for a county, town or school district, or null for a statewide, party or special district question.</summary>
+    /// <summary>
+    /// A statewide amendment, or a question for a county, town or school district; null for a party's or a special purpose
+    /// district's question.
+    /// </summary>
     public static LocalQuestion? Question(Dictionary<string, string> fields, string url)
     {
         string Field(string name) => fields.TryGetValue(name, out var value) ? value : "";
-        // Statewide amendments come from Google; advisory questions are only on a party's primary ballot.
-        if (Field("Referendum Type") != "Local Questions" || Field("Referendum Text") == "") return null;
-        if (SouthCarolinaAreas.CountyKey(Field("Responsible County")) is not { } county) return null;
-
+        if (Field("Referendum Text") == "") return null;
         var title = Regex.Replace(Field("Title"), @"\s+", " ").Trim();
         if (!title.Any(char.IsLower)) title = OfficeNames.WithoutCapitals(title);
+
+        if (Field("Referendum Type") == "Statewide Constitutional Amendments" && title != "")
+        {
+            // "Amendment 1" is only clear with the state it is for.
+            if (!title.Contains("South Carolina", StringComparison.OrdinalIgnoreCase)) title = $"South Carolina {title}";
+            return new LocalQuestion(title, Field("Referendum Text"), StateHelper.DivisionId("sc"), url);
+        }
+        // Advisory questions are only on a party's primary ballot.
+        if (Field("Referendum Type") != "Local Questions") return null;
+        if (SouthCarolinaAreas.CountyKey(Field("Responsible County")) is not { } county) return null;
+
         (string Area, string Name)? area = Field("District Type") switch
         {
             "" => (SouthCarolinaAreas.ForCounty(county), $"{SouthCarolinaAreas.CountyName(county)} County"),
@@ -240,7 +265,12 @@ public class SouthCarolinaElections : ILocalElectionSource
             return ($"State Senate, District {senate.Groups[1].Value}{suffix}", $"{StateHelper.DivisionId("sc")}/sldu:{senate.Groups[1].Value}");
         if (Regex.Match(office, @"^Solicitor,? Circuit (\d+)$", RegexOptions.IgnoreCase) is { Success: true } solicitor)
             return ($"Solicitor, Circuit {solicitor.Groups[1].Value}{suffix}", SouthCarolinaAreas.ForCircuit(int.Parse(solicitor.Groups[1].Value)));
-        if (Statewide.IsMatch(office) || office.StartsWith("State ", StringComparison.OrdinalIgnoreCase)) return null;
+        if (Federal.IsMatch(office)) return null;
+        foreach (var (pattern, name) in StateOffices)
+        {
+            if (pattern.IsMatch(office)) return ($"South Carolina {name}{suffix}", StateHelper.DivisionId("sc"));
+        }
+        if (office.StartsWith("State ", StringComparison.OrdinalIgnoreCase)) return null;
 
         // Every other race is for one county, or a town or school district, which is filed in its county. A town's race can
         // be filed with the state, and the town's name is enough.

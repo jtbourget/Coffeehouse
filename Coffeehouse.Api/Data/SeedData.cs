@@ -22,12 +22,38 @@ namespace Coffeehouse.Api.Data
             // 1. Purge all past 2026 elections, legacy mock elections, contests, candidates, and profiles
             PurgeMockData(context);
 
-            // 2. Store the statewide races and measures checked against an official source
+            // 2. Remove what the Google Civic Information API stored, before the app stopped using it
+            RemoveRetiredGoogleItems(context);
+
+            // 3. Store the statewide races and measures checked against an official source
             VerifiedBallotSeeder.SeedAsync(context).GetAwaiter().GetResult();
 
-            // 3. Clean candidate profiles
+            // 4. Clean candidate profiles
             SeedCandidateProfiles(context);
 
+            context.SaveChanges();
+        }
+
+        /// <summary>
+        /// Removes the races and referendums Google stored, with voters' picks in them, and the elections only Google listed
+        /// (those with an ExternalId) once nothing is left in them. Federal, verified and local races are stored again by
+        /// their own sources. Nothing is done once they are gone.
+        /// </summary>
+        public static void RemoveRetiredGoogleItems(AppDbContext context)
+        {
+            var contests = context.Contests.Where(c => c.Source == BallotSources.RetiredGoogle).ToList();
+            var referendums = context.Referendums.Where(r => r.Source == BallotSources.RetiredGoogle).ToList();
+            if (contests.Count == 0 && referendums.Count == 0) return;
+
+            var contestIds = contests.Select(c => c.Id).ToList();
+            var electionIds = contests.Select(c => c.ElectionId).Concat(referendums.Select(r => r.ElectionId)).Distinct().ToList();
+            context.FavoriteCandidates.RemoveRange(context.FavoriteCandidates.Where(f => contestIds.Contains(f.ContestId)));
+            context.Contests.RemoveRange(contests);
+            context.Referendums.RemoveRange(referendums);
+            context.SaveChanges();
+
+            context.Elections.RemoveRange(context.Elections
+                .Where(e => electionIds.Contains(e.Id) && e.ExternalId != null && !e.Contests.Any() && !e.Referendums.Any()));
             context.SaveChanges();
         }
 
@@ -87,7 +113,7 @@ namespace Coffeehouse.Api.Data
                 .Include(e => e.Contests)
                     .ThenInclude(c => c.Candidates)
                 .Include(e => e.Referendums)
-                .Where(e => e.ExternalId == null && // Elections from Google are real, whatever their name
+                .Where(e => e.ExternalId == null && // Elections Google listed are real, whatever their name
                             (e.ElectionDate < new DateTime(2027, 1, 1) ||
                              e.Name.Contains("2026") ||
                              mockElectionPatterns.Any(p => e.Name.Contains(p))))

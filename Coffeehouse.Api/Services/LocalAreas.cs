@@ -16,12 +16,16 @@ public static class LocalAreas
     public static bool IsIn(string areaId, string state) => IsLocal(areaId) && areaId.StartsWith(state, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Returns true for a state legislative district in a state, such as "ocd-division/country:us/state:sc/sldu:10". A state's
-    /// own list can have special elections for the legislature before Google publishes them.
+    /// Returns true for the state itself or one of its legislative districts, such as "ocd-division/country:us/state:sc" or
+    /// "ocd-division/country:us/state:sc/sldu:10", where a state's own lists have statewide and legislative races.
     /// </summary>
-    public static bool IsLegislativeDistrict(string areaId, string state) =>
-        areaId.StartsWith(StateHelper.DivisionId(state) + "/sld", StringComparison.OrdinalIgnoreCase)
-        && (areaId.Contains("/sldu:", StringComparison.OrdinalIgnoreCase) || areaId.Contains("/sldl:", StringComparison.OrdinalIgnoreCase));
+    public static bool IsStateOrLegislativeDistrict(string areaId, string state)
+    {
+        var division = StateHelper.DivisionId(state);
+        return areaId.Equals(division, StringComparison.OrdinalIgnoreCase)
+            || areaId.StartsWith(division + "/sldu:", StringComparison.OrdinalIgnoreCase)
+            || areaId.StartsWith(division + "/sldl:", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <param name="number">The state's four-digit district number.</param>
     public static string WisconsinSchool(string number) => $"wi:school:{number}";

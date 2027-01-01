@@ -18,20 +18,18 @@ public class CivicController : ControllerBase
     private readonly AppDbContext _context;
     private readonly Services.GeocodioService _civicService;
     private readonly Services.FederalRaceService _federalRaces;
-    private readonly Services.GoogleBallotService _googleBallots;
     private readonly Services.LocalBallotService _localBallots;
     private readonly Repositories.ICandidateProfileRepository _profiles;
     private readonly ILogger<CivicController> _logger;
 
     private static string? GetElectionState(Election election) => Services.StateHelper.GetElectionState(election);
 
-    public CivicController(AppDbContext context, Services.GeocodioService civicService, Services.FederalRaceService federalRaces, Services.GoogleBallotService googleBallots, Services.LocalBallotService localBallots, Repositories.ICandidateProfileRepository profiles, ILogger<CivicController> logger)
+    public CivicController(AppDbContext context, Services.GeocodioService civicService, Services.FederalRaceService federalRaces, Services.LocalBallotService localBallots, Repositories.ICandidateProfileRepository profiles, ILogger<CivicController> logger)
     {
         _profiles = profiles;
         _context = context;
         _civicService = civicService;
         _federalRaces = federalRaces;
-        _googleBallots = googleBallots;
         _localBallots = localBallots;
         _logger = logger;
     }
@@ -59,7 +57,6 @@ public class CivicController : ControllerBase
 
         var userOcdIds = new List<string>();
         var userState = string.Empty;
-        var published = Services.BallotItems.None;
         if (address != null)
         {
             var addressString = $"{address.Street}, {address.City}, {address.State} {address.ZipCode}";
@@ -100,19 +97,6 @@ public class CivicController : ControllerBase
                     _logger.LogWarning(ex, "Failed to refresh federal races.");
                 }
 
-                // Add the state races and referendums that election officials have published
-                if (Services.StateHelper.StateNameToCode.Values.Contains(userState))
-                {
-                    try
-                    {
-                        published = await _googleBallots.EnsureBallotAsync(addressString, userState);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Failed to refresh published ballots.");
-                    }
-                }
-
                 // Add local races and referendums in the states that have a source for them
                 try
                 {
@@ -140,10 +124,9 @@ public class CivicController : ControllerBase
             query = query.Where(e => e.OcdId == null || e.OcdId == division || e.OcdId.StartsWith(division + "/"));
         }
         var anyRace = address == null;
-        var contestIds = published.ContestIds.ToList();
 
         var elections = await query
-            .Include(e => e.Contests.Where(c => anyRace || userOcdIds.Contains(c.OcdId) || contestIds.Contains(c.Id)))
+            .Include(e => e.Contests.Where(c => anyRace || userOcdIds.Contains(c.OcdId)))
                 .ThenInclude(c => c.Candidates)
                     .ThenInclude(c => c.Videos)
             .Include(e => e.Referendums)
@@ -168,13 +151,13 @@ public class CivicController : ControllerBase
             {
                 // Strict filter: only keep contests and referendums that explicitly match userOcdIds
                 election.Contests = election.Contests
-                    .Where(c => published.ContestIds.Contains(c.Id) || (!string.IsNullOrEmpty(c.OcdId) && userOcdIds.Contains(c.OcdId)))
+                    .Where(c => !string.IsNullOrEmpty(c.OcdId) && userOcdIds.Contains(c.OcdId))
                     .ToList();
 
                 if (election.Referendums != null)
                 {
                     election.Referendums = election.Referendums
-                        .Where(r => published.ReferendumIds.Contains(r.Id) || (!string.IsNullOrEmpty(r.OcdId) && userOcdIds.Contains(r.OcdId)))
+                        .Where(r => !string.IsNullOrEmpty(r.OcdId) && userOcdIds.Contains(r.OcdId))
                         .ToList();
                 }
             }

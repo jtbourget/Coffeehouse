@@ -27,7 +27,7 @@ public class LocalBallotService
         {
             var areas = ids.Where(id => LocalAreas.IsIn(id, source.State)).ToHashSet();
             if (areas.Count == 0) continue;
-            areas.UnionWith(ids.Where(id => LocalAreas.IsLegislativeDistrict(id, source.State)));
+            areas.UnionWith(ids.Where(id => LocalAreas.IsStateOrLegislativeDistrict(id, source.State)));
 
             foreach (var published in await source.GetUpcomingAsync(today ?? DateTime.Today))
             {
@@ -71,7 +71,7 @@ public class LocalBallotService
             var candidates = race.Candidates.Select(c => new Candidate { Name = Limit(c.Name, 200), Party = Limit(c.Party, 100) }).ToList();
             if (contest == null)
             {
-                // A state legislative race can also come from Google, whose published ballot is kept.
+                // A statewide race can also be on the hand-checked list, which is kept.
                 var probe = new Contest { OfficeName = Limit(race.Office, 200), OcdId = race.AreaId, Source = source.Source,
                     Candidates = candidates.Select(c => new Candidate { Name = c.Name, Party = c.Party }).ToList() };
                 if (election.Contests.Any(c => c.Source != source.Source && BallotMatching.SameContest(c, probe))) continue;

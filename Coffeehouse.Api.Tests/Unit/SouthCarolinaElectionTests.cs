@@ -12,10 +12,14 @@ public sealed class SouthCarolinaElectionTests : IDisposable
 {
     private static readonly DateTime Today = new(2099, 1, 1);
     private const string Senate31 = "ocd-division/country:us/state:sc/sldu:31";
+    private const string State = "ocd-division/country:us/state:sc";
 
     private readonly SqliteDatabase _database = new();
 
     [Theory]
+    [InlineData("Governor and Lieutenant Governor", "State", "South Carolina Governor and Lieutenant Governor", "ocd-division/country:us/state:sc")]
+    [InlineData("State Treasurer", "State", "South Carolina State Treasurer", "ocd-division/country:us/state:sc")]
+    [InlineData("Commissioner of Agriculture", "State", "South Carolina Commissioner of Agriculture", "ocd-division/country:us/state:sc")]
     [InlineData("Sheriff", "ANDERSON", "Anderson County Sheriff", "sc:county:anderson")]
     [InlineData("County Treasurer", "MCCORMICK", "McCormick County Treasurer", "sc:county:mccormick")]
     [InlineData("Soil and Water District Commission", "AIKEN", "Aiken County Soil and Water District Commission", "sc:county:aiken")]
@@ -40,9 +44,9 @@ public sealed class SouthCarolinaElectionTests : IDisposable
         Assert.Equal((name, area), SouthCarolinaElections.Race(office, county, county, "Statewide General Election"));
 
     [Theory]
-    // Statewide and federal races come from Google and the FEC.
-    [InlineData("Governor", "State")]
-    [InlineData("U.S. House of Representatives District 3", "ANDERSON")]
+    // Federal races come from the FEC.
+    [InlineData("U.S. Senate", "State")]
+    [InlineData("U.S. House of Representatives, District 3", "State")]
     // Districts the map doesn't have.
     [InlineData("Fire District Commissioner, Mayo Fire District", "SPARTANBURG")]
     [InlineData("Watershed Conservation District, Big Creek", "ANDERSON")]
@@ -84,16 +88,19 @@ public sealed class SouthCarolinaElectionTests : IDisposable
                     Row("Statewide General Election", "School Trustee District, District 1 Area 5", "ANDERSON", "Dana Example", "Nonpartisan"),
                     Row("Statewide General Election", "School Trustee District, District 1 Area 4", "ANDERSON", "Kim Elsewhere", "Nonpartisan"),
                     Row("Statewide General Election", "Sheriff", "OCONEE", "Robin Elsewhere", "Republican"),
-                    Row("Statewide General Election", "Governor", "State", "Pat Statewide", "Republican")
+                    Row("Statewide General Election", "Governor and Lieutenant Governor", "State", "Pat Statewide", "Republican"),
+                    Row("Statewide General Election", "U.S. Senate", "State", "Pat Federal", "Republican")
                 ]
             }
         };
 
-        await EnsureAsync(site, "sc:county:anderson", "sc:school:anderson:1", "sc:school:anderson:1:seat:5");
+        // Geocodio gives the voter's state as an OCD ID.
+        await EnsureAsync(site, State, "sc:county:anderson", "sc:school:anderson:1", "sc:school:anderson:1:seat:5");
 
         var election = Assert.Single(await StoredAsync());
         Assert.Equal(("November 2099 South Carolina General Election", new DateTime(2099, 11, 3)), (election.Name, election.ElectionDate));
-        Assert.Equal(["Anderson County Sheriff", "Anderson School District 1 Board of Trustees, Area 5"], election.Contests.Select(c => c.OfficeName).Order());
+        Assert.Equal(["Anderson County Sheriff", "Anderson School District 1 Board of Trustees, Area 5", "South Carolina Governor and Lieutenant Governor"],
+            election.Contests.Select(c => c.OfficeName).Order());
         Assert.Equal([("Alex O'Example", "Republican"), ("Sam Example", "Democratic")],
             election.Contests.Single(c => c.OfficeName == "Anderson County Sheriff").Candidates.Select(c => (c.Name, c.Party)).Order());
         Assert.All(election.Contests, c => Assert.Equal(BallotSources.SouthCarolina, c.Source));
@@ -172,14 +179,14 @@ public sealed class SouthCarolinaElectionTests : IDisposable
     }
 
     [Fact]
-    public async Task ARaceGoogleAlreadyHas_IsLeftToGoogle()
+    public async Task ARaceOnTheHandCheckedList_IsLeftToIt()
     {
         using (var context = _database.CreateContext())
         {
             context.Elections.Add(new Election
             {
                 Name = "South Carolina Special Election", ElectionDate = new DateTime(2099, 3, 24), OcdId = StateHelper.DivisionId("SC"),
-                Contests = [new Contest { OfficeName = "SC State Senate District 31", OcdId = Senate31, Source = BallotSources.Google, Candidates = [new Candidate { Name = "Sam Example", Party = "Democratic" }] }]
+                Contests = [new Contest { OfficeName = "SC State Senate District 31", OcdId = Senate31, Source = BallotSources.Verified, Candidates = [new Candidate { Name = "Sam Example", Party = "Democratic" }] }]
             });
             await context.SaveChangesAsync();
         }
@@ -192,11 +199,11 @@ public sealed class SouthCarolinaElectionTests : IDisposable
         await EnsureAsync(site, "sc:county:florence", Senate31);
 
         var contest = Assert.Single(Assert.Single(await StoredAsync()).Contests);
-        Assert.Equal(("SC State Senate District 31", BallotSources.Google), (contest.OfficeName, contest.Source));
+        Assert.Equal(("SC State Senate District 31", BallotSources.Verified), (contest.OfficeName, contest.Source));
     }
 
     [Fact]
-    public async Task CountyTownAndSchoolQuestions_AreStored()
+    public async Task StatewideCountyTownAndSchoolQuestions_AreStored()
     {
         var site = new Site
         {
@@ -210,11 +217,12 @@ public sealed class SouthCarolinaElectionTests : IDisposable
                 ["4"] = Detail("Notice of Referendum", "GREENWOOD", "School District", "Greenwood School District 50", "Local Questions", "May the district build a school?"),
                 ["5"] = Detail("Belton Precinct Zoning Referendum", "ANDERSON", "Special Purpose District", "Belton", "Local Questions", "Shall the precinct be zoned?"),
                 ["6"] = Detail("Amendment 1", "", "", "", "Statewide Constitutional Amendments", "Must Section 1 be amended?"),
+                ["8"] = Detail("Amendment 1", "", "", "", "Statewide Constitutional Amendments", "Must Section 1 be amended?"),
                 ["7"] = Detail("Advisory Question 1", "", "", "", "Advisory Questions", "Should the party support this?")
             }
         };
 
-        await EnsureAsync(site, "sc:county:charleston", "sc:city:hollywood", "sc:county:greenwood", "sc:school:greenwood:50", "sc:county:anderson");
+        await EnsureAsync(site, State, "sc:county:charleston", "sc:city:hollywood", "sc:county:greenwood", "sc:school:greenwood:50", "sc:county:anderson");
 
         var referendums = Assert.Single(await StoredAsync()).Referendums.OrderBy(r => r.Title).ToList();
         Assert.Equal(
@@ -222,7 +230,9 @@ public sealed class SouthCarolinaElectionTests : IDisposable
             ("Capital Project Sales Tax Referendum, Question 1", "sc:county:charleston"),
             ("Capital Project Sales Tax Referendum, Question 2", "sc:county:charleston"),
             ("General Obligation Bond", "sc:city:hollywood"),
-            ("Greenwood School District 50 Notice of Referendum", "sc:school:greenwood:50")
+            ("Greenwood School District 50 Notice of Referendum", "sc:school:greenwood:50"),
+            // Listed twice, the same amendment is one question.
+            ("South Carolina Amendment 1", State)
         ], referendums.Select(r => (r.Title, r.OcdId)));
         Assert.Equal("Must a second sales tax be imposed?", referendums[1].Description);
     }

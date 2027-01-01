@@ -49,10 +49,6 @@ internal static class BallotServices
         new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), Config("FecApiKey", "test-key"),
             NullLogger<FecCandidateService>.Instance);
 
-    public static GoogleCivicService Google(HttpMessageHandler handler, IMemoryCache? cache = null) =>
-        new(new HttpClient(handler), cache ?? new MemoryCache(new MemoryCacheOptions()), Config("GoogleCivicApiKey", "test-key"),
-            NullLogger<GoogleCivicService>.Instance);
-
     public static ConnecticutElections Connecticut(HttpMessageHandler handler) =>
         new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), NullLogger<ConnecticutElections>.Instance);
 
