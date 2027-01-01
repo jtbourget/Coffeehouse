@@ -36,6 +36,8 @@
     <EmbeddedResource Include="BallotData\DelawareSchools.json.gz" LogicalName="DelawareSchools.json.gz" />
     <EmbeddedResource Include="BallotData\DelawareWilmington.json.gz" LogicalName="DelawareWilmington.json.gz" />
     <EmbeddedResource Include="BallotData\HawaiiCouncils.json.gz" LogicalName="HawaiiCouncils.json.gz" />
+    <EmbeddedResource Include="BallotData\OklahomaAreas.json" LogicalName="OklahomaAreas.json" />
+    <EmbeddedResource Include="BallotData\OklahomaWards.json.gz" LogicalName="OklahomaWards.json.gz" />
     <EmbeddedResource Include="BallotData\SouthCarolinaAreas.json" LogicalName="SouthCarolinaAreas.json" />
     <EmbeddedResource Include="BallotData\SouthCarolinaMap.json.gz" LogicalName="SouthCarolinaMap.json.gz" />
     <EmbeddedResource Include="BallotData\VirginiaAreas.json" LogicalName="VirginiaAreas.json" />

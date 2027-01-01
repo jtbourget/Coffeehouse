@@ -23,6 +23,9 @@ public static class BallotSources
     /// <summary>Candidate and referendum lists from the North Carolina State Board of Elections.</summary>
     public const string NorthCarolina = "North Carolina";
 
+    /// <summary>Races and propositions on the Oklahoma State Election Board's list of elections.</summary>
+    public const string Oklahoma = "Oklahoma";
+
     /// <summary>Candidate and referendum lists from the Virginia Department of Elections.</summary>
     public const string Virginia = "Virginia";
 
@@ -42,7 +45,7 @@ public static class BallotSources
     public const string WisconsinMyVote = "Wisconsin MyVote";
 
     /// <summary>Sources that update their own items, so startup cleanup must leave them alone.</summary>
-    public static readonly string[] Published = [Connecticut, Delaware, Hawaii, Minnesota, NorthCarolina, SouthCarolina, Virginia, Washington, WestVirginia, Wisconsin, WisconsinMyVote];
+    public static readonly string[] Published = [Connecticut, Delaware, Hawaii, Minnesota, NorthCarolina, Oklahoma, SouthCarolina, Virginia, Washington, WestVirginia, Wisconsin, WisconsinMyVote];
 
     /// <summary>BallotData/VerifiedBallots.json, checked by hand against the source listed there.</summary>
     public const string Verified = "Verified";

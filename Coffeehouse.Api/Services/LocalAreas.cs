@@ -44,6 +44,7 @@ public static class LocalAreas
         "DE" => ",census",
         "MN" => ",census,school",
         "NC" => ",census,school",
+        "OK" => ",census,school",
         // Only for towns: the map has every county's and city's districts.
         "VA" => ",census",
         "WI" => ",school",
@@ -58,6 +59,7 @@ public static class LocalAreas
         "HI" => HawaiiAreas.ForAddress(result),
         "MN" => MinnesotaAreas.ForAddress(result),
         "NC" => NorthCarolinaAreas.ForAddress(result),
+        "OK" => OklahomaAreas.ForAddress(result),
         "SC" => SouthCarolinaAreas.ForAddress(result),
         "VA" => VirginiaAreas.ForAddress(result),
         "WA" => WashingtonAreas.ForAddress(result),
