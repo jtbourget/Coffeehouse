@@ -51,32 +51,32 @@ namespace Coffeehouse.Models
         public bool IsNoSelected => string.Equals(_selectedStance, "NO", StringComparison.OrdinalIgnoreCase);
         public bool HasSelection => !string.IsNullOrEmpty(_selectedStance);
 
-        public Color YesButtonBackground => IsYesSelected ? Color.FromArgb("#2E7D32") : Colors.Transparent;
-        public Color YesButtonTextColor => IsYesSelected ? Colors.White : Color.FromArgb("#2E7D32");
-        public Color YesBorderColor => Color.FromArgb("#2E7D32");
+        public Color YesButtonBackground => IsYesSelected ? Palette.SuccessFill : Colors.Transparent;
+        public Color YesButtonTextColor => IsYesSelected ? Colors.White : Palette.Success;
+        public Color YesBorderColor => IsYesSelected ? Palette.SuccessFill : Palette.Outline;
 
-        public Color NoButtonBackground => IsNoSelected ? Color.FromArgb("#C62828") : Colors.Transparent;
-        public Color NoButtonTextColor => IsNoSelected ? Colors.White : Color.FromArgb("#C62828");
-        public Color NoBorderColor => Color.FromArgb("#C62828");
+        public Color NoButtonBackground => IsNoSelected ? Palette.DangerFill : Colors.Transparent;
+        public Color NoButtonTextColor => IsNoSelected ? Colors.White : Palette.Danger;
+        public Color NoBorderColor => IsNoSelected ? Palette.DangerFill : Palette.Outline;
 
-        public Color CardBorderColor => IsYesSelected 
-            ? Color.FromArgb("#2E7D32") 
-            : IsNoSelected 
-                ? Color.FromArgb("#C62828") 
-                : Color.FromArgb("#E0E0E0");
+        public Color CardBorderColor => IsYesSelected
+            ? Palette.Success
+            : IsNoSelected
+                ? Palette.Danger
+                : Palette.Outline;
 
         public string StatusText => SelectedStance switch
         {
-            "YES" => "✓ Your Stance: VOTE YES / FOR",
-            "NO" => "✕ Your Stance: VOTE NO / AGAINST",
-            _ => "Tap below to record your vote"
+            "YES" => "✓ Voting yes",
+            "NO" => "✕ Voting no",
+            _ => "Not decided"
         };
 
         public Color StatusTextColor => SelectedStance switch
         {
-            "YES" => Color.FromArgb("#2E7D32"),
-            "NO" => Color.FromArgb("#C62828"),
-            _ => Colors.Gray
+            "YES" => Palette.Success,
+            "NO" => Palette.Danger,
+            _ => Palette.TextSecondary
         };
 
         public event PropertyChangedEventHandler? PropertyChanged;

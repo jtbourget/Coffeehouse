@@ -7,91 +7,83 @@
              x:Name="VotingListView"
              Shell.NavBarIsVisible="False">
 
-    <Grid RowDefinitions="Auto,*" Padding="0" BackgroundColor="{AppThemeBinding Light=#f9f9f9, Dark=#1a1a1a}">
-        
+    <Grid RowDefinitions="Auto,*">
+
         <!-- Header -->
-        <VerticalStackLayout Grid.Row="0" Padding="25,30,25,20" Spacing="5">
-            <Label Text="Your Voting Lists" FontSize="26" FontAttributes="Bold" />
-            <Label Text="Tap an election to view the candidates you've saved." FontSize="14" TextColor="Gray" />
+        <VerticalStackLayout Grid.Row="0" Padding="20,24,20,16" Spacing="6">
+            <Label Text="My voting list" Style="{StaticResource LargeTitle}" />
+            <Label Text="Your picks for each election, ready to take to the polls." Style="{StaticResource Secondary}" />
         </VerticalStackLayout>
 
-        <!-- Address Missing Prompt -->
-        <VerticalStackLayout Grid.Row="1"
-                             IsVisible="{Binding IsAddressMissing}"
-                             Spacing="16"
-                             Padding="30"
-                             VerticalOptions="Center"
-                             HorizontalOptions="Center">
-            <Label Text="📍 Address Required"
-                   FontSize="22"
-                   FontAttributes="Bold"
-                   HorizontalTextAlignment="Center"
-                   TextColor="{StaticResource Primary}" />
-            <Label Text="You haven't entered an address yet. Enter your address first to load your localized ballot and view your voting list."
-                   FontSize="15"
-                   TextColor="Gray"
+        <!-- Address missing -->
+        <VerticalStackLayout Grid.Row="1" IsVisible="{Binding IsAddressMissing}" Style="{StaticResource EmptyState}" Spacing="12">
+            <Label Text="📍" Style="{StaticResource EmptyIcon}" />
+            <Label Text="Add your address first" Style="{StaticResource Title}" HorizontalTextAlignment="Center" />
+            <Label Text="We need your address to find your elections and the races on your ballot."
+                   Style="{StaticResource Secondary}"
                    HorizontalTextAlignment="Center" />
-            <Button Text="Go to Address Page"
+            <Button Text="Enter my address"
                     Command="{Binding GoToAddressCommand}"
-                    BackgroundColor="{StaticResource Primary}"
-                    TextColor="White"
-                    FontAttributes="Bold"
-                    CornerRadius="10"
-                    Padding="20,12"
-                    HorizontalOptions="Center" />
+                    HorizontalOptions="Center"
+                    Padding="28,0"
+                    Margin="0,8,0,0" />
         </VerticalStackLayout>
 
-        <!-- Loading Indicator -->
+        <!-- Loading -->
         <ActivityIndicator Grid.Row="1"
                            IsRunning="{Binding IsLoading}"
                            IsVisible="{Binding IsLoading}"
-                           Color="{StaticResource Primary}"
                            VerticalOptions="Center"
                            HorizontalOptions="Center" />
 
-        <!-- Empty Elections Prompt -->
-        <VerticalStackLayout Grid.Row="1"
-                             IsVisible="{Binding ShowNoElections}"
-                             Spacing="10"
-                             HorizontalOptions="Center"
-                             VerticalOptions="Center"
-                             Padding="30">
-            <Label Text="No upcoming elections scheduled at this time." FontSize="16" TextColor="Gray" HorizontalTextAlignment="Center" />
+        <!-- No elections -->
+        <VerticalStackLayout Grid.Row="1" IsVisible="{Binding ShowNoElections}" Style="{StaticResource EmptyState}">
+            <Label Text="🗓️" Style="{StaticResource EmptyIcon}" />
+            <Label Text="No upcoming elections" Style="{StaticResource Headline}" HorizontalTextAlignment="Center" />
+            <Label Text="Nothing is scheduled for your address right now."
+                   Style="{StaticResource Secondary}"
+                   HorizontalTextAlignment="Center" />
         </VerticalStackLayout>
 
-        <!-- Elections List -->
+        <!-- Elections -->
         <CollectionView Grid.Row="1"
                         IsVisible="{Binding HasElections}"
                         ItemsSource="{Binding Elections}"
-                        SelectionMode="None"
-                        Margin="15,0,15,0">
+                        SelectionMode="None">
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:Election">
-                    <Border Margin="5,5,5,15" Padding="20"
-                            StrokeShape="RoundRectangle 12"
-                            StrokeThickness="0"
-                            BackgroundColor="{AppThemeBinding Light=White, Dark=#2c2c2c}">
-                        
-                        <Border.Shadow>
-                            <Shadow Brush="Black" Offset="0,4" Radius="10" Opacity="0.08" />
-                        </Border.Shadow>
-
+                    <Border Style="{StaticResource ListCard}" Margin="20,0,20,12">
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer
                                 x:DataType="{x:Null}"
                                 Command="{Binding BindingContext.SelectElectionCommand, Source={x:Reference VotingListView}}"
                                 CommandParameter="{Binding .}" />
                         </Border.GestureRecognizers>
-                        
-                        <Grid ColumnDefinitions="*, Auto">
-                            <VerticalStackLayout Grid.Column="0" Spacing="6" VerticalOptions="Center">
-                                <Label Text="{Binding Name}" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
-                                <Label Text="{Binding ElectionDate, StringFormat='{0:MMMM dd, yyyy}'}" FontSize="14" TextColor="{AppThemeBinding Light=Black, Dark=White}" />
-                                <Label Text="{Binding VotingLocationName}" FontSize="13" TextColor="Gray" Margin="0,5,0,0" />
+
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                            <!-- Date tile -->
+                            <Border Grid.Column="0"
+                                    Style="{StaticResource Chip}"
+                                    WidthRequest="56"
+                                    Padding="0,8"
+                                    StrokeShape="RoundRectangle 14">
+                                <VerticalStackLayout HorizontalOptions="Center">
+                                    <Label Text="{Binding ElectionDate, StringFormat='{0:MMM}'}"
+                                           Style="{StaticResource AccentOverline}"
+                                           HorizontalTextAlignment="Center" />
+                                    <Label Text="{Binding ElectionDate, StringFormat='{0:%d}'}"
+                                           Style="{StaticResource Title}"
+                                           HorizontalTextAlignment="Center" />
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                <Label Text="{Binding Name}" Style="{StaticResource Headline}" />
+                                <Label Text="{Binding ElectionDate, StringFormat='{0:dddd, MMMM d, yyyy}'}" Style="{StaticResource Secondary}" />
+                                <Label Text="{Binding VotingLocationName}" Style="{StaticResource Caption}" LineBreakMode="TailTruncation" />
                             </VerticalStackLayout>
-                            
-                            <!-- Arrow Icon to indicate it's clickable -->
-                            <Label Grid.Column="1" Text="➔" FontSize="20" TextColor="{StaticResource Primary}" VerticalOptions="Center" FontAttributes="Bold" Opacity="0.5" />
+
+                            <Label Grid.Column="2" Style="{StaticResource Chevron}" />
                         </Grid>
                     </Border>
                 </DataTemplate>

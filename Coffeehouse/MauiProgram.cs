@@ -18,6 +18,8 @@ namespace Coffeehouse
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
 
+            RemoveNativeFieldChrome();
+
 #if DEBUG
             builder.Logging.AddDebug();
             builder.Logging.AddConsole();
@@ -104,6 +106,35 @@ namespace Coffeehouse
             builder.Services.AddTransient<NotificationsPage>();
 
             return builder.Build();
+        }
+
+        /// <summary>
+        /// Text fields sit inside rounded InputField borders (see Styles.xaml), so the platform's own
+        /// underline or box around Entry and Editor is removed to avoid drawing two outlines.
+        /// </summary>
+        private static void RemoveNativeFieldChrome()
+        {
+            Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("NoChrome", (handler, view) =>
+            {
+#if ANDROID
+                handler.PlatformView.BackgroundTintList =
+                    Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+#elif WINDOWS
+                handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+#elif IOS || MACCATALYST
+                handler.PlatformView.BorderStyle = UIKit.UITextBorderStyle.None;
+#endif
+            });
+
+            Microsoft.Maui.Handlers.EditorHandler.Mapper.AppendToMapping("NoChrome", (handler, view) =>
+            {
+#if ANDROID
+                handler.PlatformView.BackgroundTintList =
+                    Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+#elif WINDOWS
+                handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+#endif
+            });
         }
     }
 }

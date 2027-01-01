@@ -63,10 +63,10 @@ namespace Coffeehouse.Models
         public Color StanceColor => IsReferendum
             ? (ReferendumStance switch
             {
-                "YES" => Color.FromArgb("#2E7D32"),
-                "NO" => Color.FromArgb("#C62828"),
-                _ => Colors.Gray
+                "YES" => Palette.Success,
+                "NO" => Palette.Danger,
+                _ => Palette.TextSecondary
             })
-            : Color.FromArgb("#AA824E");
+            : Palette.Accent;
     }
 }
