@@ -9,10 +9,11 @@ namespace Coffeehouse.Api.Services;
 
 /// <summary>
 /// Reads the Hawaii Office of Elections' candidate report, which lists every candidate for state and county office and where
-/// each one stands: filed, on the primary ballot, on the general ballot, or elected. Only county offices are kept: mayor,
-/// prosecuting attorney and council. County races are nonpartisan, and a candidate who wins a majority at the August primary
-/// is elected there; otherwise the top two go on to November. The report is read for the whole state, so nothing about the
-/// voter is sent.
+/// each one stands: filed, on the primary ballot, on the general ballot, or elected. Kept: Governor, Lieutenant Governor, the
+/// Legislature, Office of Hawaiian Affairs trustees (elected statewide), and county mayor, prosecuting attorney and council.
+/// Federal offices come from the FEC. County and OHA races are nonpartisan, and a candidate who wins a majority at the August
+/// primary is elected there; otherwise the top two go on to November. State races have a primary for each party, and one for
+/// nonpartisan candidates. The report is read for the whole state, so nothing about the voter is sent.
 /// </summary>
 public class HawaiiElections : ILocalElectionSource
 {
@@ -111,9 +112,18 @@ public class HawaiiElections : ILocalElectionSource
             var races = new Dictionary<(string Office, string Area), List<LocalCandidate>>();
             foreach (var row in rows.Where(r => onBallot.Contains(r["Status"].Trim())))
             {
-                if (Race(row["Contests"]) is not { } race) continue;
+                var party = PartyName(row.GetValueOrDefault("Party"));
+                (string Office, string Area) race;
+                if (Race(row["Contests"]) is { } county) (race, party) = (county, "Nonpartisan");
+                else if (StateRace(row["Contests"]) is { } state)
+                {
+                    race = (state.Office, state.Area);
+                    if (!state.Partisan) party = "Nonpartisan";
+                    else if (primary) race.Office = PrimaryCalendar.OfficeName(state.Office, party);
+                }
+                else continue;
                 if (!races.TryGetValue(race, out var list)) races[race] = list = new List<LocalCandidate>();
-                var person = new LocalCandidate(PersonName(row["BallotName"]), "Nonpartisan");
+                var person = new LocalCandidate(PersonName(row["BallotName"]), party);
                 if (person.Name != "" && !list.Contains(person)) list.Add(person);
             }
             if (races.Count == 0) continue;
@@ -175,6 +185,61 @@ public class HawaiiElections : ILocalElectionSource
                 // Kauai's seven members are all elected at large, in one race.
                 return rest == "" ? ("Kauai County Council", area) : null;
         }
+    }
+
+    /// <summary>
+    /// A state office from the report's contest, and whether it has party primaries; null for a county or federal office.
+    /// "GOVERNOR", "STATE SENATOR, DIST 12 VACANCY", "STATE REPRESENTATIVE, DIST 41", "OHA MAUI RESIDENT TRUSTEE".
+    /// </summary>
+    public static (string Office, string Area, bool Partisan)? StateRace(string contest)
+    {
+        contest = Regex.Replace(contest, @"\s+", " ").Trim().ToUpperInvariant();
+        var vacancy = Regex.IsMatch(contest, @"\bVACANCY$");
+        contest = Regex.Replace(contest, @"\s*\bVACANCY$", "");
+        var suffix = vacancy ? " (unexpired term)" : "";
+
+        var seat = Regex.Match(contest, @"^STATE (SENATOR|REPRESENTATIVE), DIST(?:RICT)?\.? ([IVXLC]+|\d+)$");
+        if (seat.Success && Number(seat.Groups[2].Value) is { } number)
+        {
+            var race = seat.Groups[1].Value == "SENATOR" ? StateRaces.Senate("HI", number.ToString()) : StateRaces.House("HI", number.ToString());
+            return race is { } r ? (r.Office + suffix, r.Area, true) : null;
+        }
+        if (contest is "GOVERNOR" or "LIEUTENANT GOVERNOR")
+        {
+            var race = StateRaces.Statewide("HI", OfficeNames.WithoutCapitals(contest) + suffix);
+            return (race.Office, race.Area, true);
+        }
+        // Every voter elects the trustees, whatever their island (Rice v. Cayetano, 528 U.S. 495 (2000)).
+        var trustee = Regex.Match(contest, @"^OHA (AT-LARGE|[A-Z]+ RESIDENT) TRUSTEE$");
+        if (trustee.Success)
+        {
+            var seatName = OfficeNames.WithoutCapitals(trustee.Groups[1].Value).Replace("At-Large", "At-large");
+            var race = StateRaces.Statewide("HI", $"Office of Hawaiian Affairs Trustee, {seatName}{suffix}");
+            return (race.Office, race.Area, false);
+        }
+        return null;
+    }
+
+    /// <summary>"41" or "XII" becomes 41 or 12.</summary>
+    private static int? Number(string text)
+    {
+        if (int.TryParse(text, out var value)) return value > 0 ? value : null;
+        var numerals = new Dictionary<char, int> { ['I'] = 1, ['V'] = 5, ['X'] = 10, ['L'] = 50, ['C'] = 100 };
+        var total = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var current = numerals[text[i]];
+            total += i + 1 < text.Length && numerals[text[i + 1]] > current ? -current : current;
+        }
+        return total > 0 ? total : null;
+    }
+
+    /// <summary>"DEMOCRATIC" becomes "Democratic"; "NONPARTISAN" and "NONPARTISAN SPECIAL" are "Nonpartisan".</summary>
+    private static string PartyName(string? party)
+    {
+        var name = (party ?? "").Trim();
+        if (name == "" || name.StartsWith("NONPARTISAN", StringComparison.OrdinalIgnoreCase)) return "Nonpartisan";
+        return PrimaryCalendar.PartyName(OfficeNames.WithoutCapitals(name));
     }
 
     /// <summary>

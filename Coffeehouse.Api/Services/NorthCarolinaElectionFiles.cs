@@ -12,7 +12,8 @@ namespace Coffeehouse.Api.Services;
 
 /// <summary>
 /// Reads the candidate list (CSV) and referendum lists (PDF) that the North Carolina State Board of Elections publishes for each
-/// year. Only whole files are downloaded, so nothing about the voter is sent.
+/// year: statewide offices, the General Assembly, local offices, and local and statewide referendums. Federal offices come from
+/// the FEC. Only whole files are downloaded, so nothing about the voter is sent.
 /// </summary>
 public class NorthCarolinaElectionFiles : ILocalElectionSource
 {
@@ -78,7 +79,10 @@ public class NorthCarolinaElectionFiles : ILocalElectionSource
         {
             if (ReferendumDate(file) is { } date && date >= today)
             {
-                questions.AddRange(ReadQuestions(await DownloadAsync(file), Url(file)).Select(q => (date, q)));
+                Func<string, string?> area = file.Contains("/statewide_", StringComparison.OrdinalIgnoreCase)
+                    ? _ => StateHelper.DivisionId("NC")
+                    : NorthCarolinaAreas.ForReferendum;
+                questions.AddRange(ReadQuestions(await DownloadAsync(file), Url(file), area).Select(q => (date, q)));
             }
         }
 
@@ -107,12 +111,12 @@ public class NorthCarolinaElectionFiles : ILocalElectionSource
     }
 
     /// <summary>
-    /// Returns the date in a name such as referendums_20261103.pdf or referendums_11042025.pdf, or null for other files.
-    /// The statewide list is a separate file.
+    /// Returns the date in a name such as referendums_20261103.pdf, referendums_11042025.pdf or, for the statewide list,
+    /// statewide_referendums_20261103.pdf; null for other files.
     /// </summary>
     private static DateTime? ReferendumDate(string file)
     {
-        var digits = Regex.Match(file, @"/referendums_(\d{8})\.pdf$", RegexOptions.IgnoreCase).Groups[1].Value;
+        var digits = Regex.Match(file, @"/(?:statewide_)?referendums_(\d{8})\.pdf$", RegexOptions.IgnoreCase).Groups[1].Value;
         return DateTime.TryParseExact(digits, digits.StartsWith("20") ? "yyyyMMdd" : "MMddyyyy", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var date) ? date : null;
     }
@@ -130,9 +134,11 @@ public class NorthCarolinaElectionFiles : ILocalElectionSource
         while (parser.ReadFields() is { } row)
         {
             var isPrimary = row[primary] == "TRUE";
-            if (NorthCarolinaAreas.ForContest(row[contest], row[county], isPrimary) is not { } area) continue;
+            string office, area;
+            if (NorthCarolinaAreas.ForContest(row[contest], row[county], isPrimary) is { } local) (office, area) = (OfficeNames.Display(row[contest]), local);
+            else if (StateRace(row[contest]) is { } state) (office, area) = state;
+            else continue;
 
-            var office = OfficeNames.Display(row[contest]);
             if (isPrimary) office = PrimaryCalendar.OfficeName(office, PartyName(row[contestParty]));
             entries.Add((DateTime.ParseExact(row[day], "MM/dd/yyyy", CultureInfo.InvariantCulture), office, area,
                 new LocalCandidate(row[name].Trim(), PartyName(row[party]) ?? "Nonpartisan")));
@@ -142,6 +148,24 @@ public class NorthCarolinaElectionFiles : ILocalElectionSource
         return entries.GroupBy(e => (e.Date, e.Office, e.AreaId))
             .Select(g => (g.Key.Date, new LocalRace(g.Key.Office, g.Key.AreaId, g.Select(e => e.Candidate).Distinct().ToList())))
             .ToList();
+    }
+
+    /// <summary>
+    /// A statewide or General Assembly contest, such as "NC STATE SENATE DISTRICT 01", "NC HOUSE OF REPRESENTATIVES DISTRICT 120"
+    /// or "NC COURT OF APPEALS JUDGE SEAT 01"; null for any other.
+    /// </summary>
+    public static (string Office, string Area)? StateRace(string contest)
+    {
+        var text = Regex.Replace(contest, @"\s+", " ").Trim().ToUpperInvariant();
+        var unexpired = Regex.IsMatch(text, @"\(UNEXPIRED[^)]*\)") ? " (unexpired term)" : "";
+        text = Regex.Replace(text, @"\s*\((UNEXPIRED|VOTE)[^)]*\)", "").Trim();
+        if (!text.StartsWith("NC ")) return null;
+        (string Office, string Area)? race = Regex.Match(text, @"^NC (STATE SENATE|HOUSE OF REPRESENTATIVES) DISTRICT (\d+)$") is { Success: true } seat
+            ? seat.Groups[1].Value == "STATE SENATE" ? StateRaces.Senate("NC", seat.Groups[2].Value) : StateRaces.House("NC", seat.Groups[2].Value)
+            // The Council of State and the appellate courts. Anything else with a district isn't elected statewide.
+            : text.Contains("DISTRICT") ? null
+            : StateRaces.Statewide("NC", OfficeNames.Display(text[3..]));
+        return race is { } r ? (r.Office + unexpired, r.Area) : null;
     }
 
     private static string? PartyName(string code) => code.Trim() switch
@@ -160,7 +184,8 @@ public class NorthCarolinaElectionFiles : ILocalElectionSource
     /// Reads the questions by their position on the page. The title is at the left edge, the choices ("For") are indented,
     /// and the text of each choice is to their right.
     /// </summary>
-    private static List<LocalQuestion> ReadQuestions(byte[] pdf, string url)
+    /// <param name="areaOf">The area that votes on a question, from its title.</param>
+    private static List<LocalQuestion> ReadQuestions(byte[] pdf, string url, Func<string, string?> areaOf)
     {
         const double choiceLeft = 60, textLeft = 165, countySize = 9;
         var found = new List<(string Title, List<(string Choice, StringBuilder Text)> Choices)>();
@@ -189,7 +214,7 @@ public class NorthCarolinaElectionFiles : ILocalElectionSource
         var questions = new List<LocalQuestion>();
         foreach (var (title, choices) in found)
         {
-            if (NorthCarolinaAreas.ForReferendum(title) is not { } area) continue;
+            if (areaOf(title) is not { } area) continue;
             // Every choice usually repeats the question.
             var texts = choices.Select(c => c.Text.ToString().Trim()).ToList();
             var text = texts.Distinct().Count() == 1 ? texts[0] : string.Join("\n", choices.Zip(texts, (c, t) => $"{c.Choice}: {t}"));

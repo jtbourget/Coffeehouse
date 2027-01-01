@@ -75,6 +75,43 @@ public sealed class NorthCarolinaElectionTests : IDisposable
         Assert.Equal(("Alex Example, Jr.", "Democratic"), contest.Candidates.Select(c => (c.Name, c.Party)).Single());
     }
 
+    [Theory]
+    [InlineData("NC STATE SENATE DISTRICT 01", "North Carolina State Senate, District 1", "ocd-division/country:us/state:nc/sldu:1")]
+    [InlineData("NC HOUSE OF REPRESENTATIVES DISTRICT 120", "North Carolina House of Representatives, District 120", "ocd-division/country:us/state:nc/sldl:120")]
+    [InlineData("NC COURT OF APPEALS JUDGE SEAT 01", "North Carolina Court of Appeals Judge Seat 1", "ocd-division/country:us/state:nc")]
+    [InlineData("NC AUDITOR (UNEXPIRED)", "North Carolina Auditor (unexpired term)", "ocd-division/country:us/state:nc")]
+    public void StateContests_AreNamedAndPlaced(string contest, string office, string area) =>
+        Assert.Equal((office, area), NorthCarolinaElectionFiles.StateRace(contest));
+
+    [Theory]
+    [InlineData("US SENATE")]
+    [InlineData("US HOUSE OF REPRESENTATIVES DISTRICT 01")]
+    [InlineData("CITY OF CHARLOTTE MAYOR")]
+    public void FederalAndLocalContests_AreNotStateRaces(string contest) => Assert.Null(NorthCarolinaElectionFiles.StateRace(contest));
+
+    [Fact]
+    public async Task StateRacesAndAmendments_AreStoredForTheVotersDistrict()
+    {
+        const string house = "\"11/03/2099\",\"MECKLENBURG\",\"NC HOUSE OF REPRESENTATIVES DISTRICT 099\",\"Pat State\",\"3 PRIVATE RD\",\"\",\"REP\",\"FALSE\"";
+        var files = Files(Mayor, house, house.Replace("MECKLENBURG", "UNION"), house.Replace("099", "098").Replace("Pat State", "Kim Elsewhere"));
+        files.Files["statewide_referendums_20991103.pdf"] = Pdf(
+            (36, 7, "CONSTITUTIONAL AMENDMENT - REQUIRE PHOTO ID FOR VOTING"),
+            (72, 7, "For"), (174, 7, "Constitutional amendment to require photo identification."),
+            (72, 7, "Against"), (174, 7, "Constitutional amendment to require photo identification."));
+
+        await EnsureAsync(files, Charlotte, "ocd-division/country:us/state:nc", "ocd-division/country:us/state:nc/sldl:99");
+
+        var election = Assert.Single(await StoredAsync());
+        // The race is listed under each of its counties, but is one race.
+        var race = Assert.Single(election.Contests, c => c.OcdId == "ocd-division/country:us/state:nc/sldl:99");
+        Assert.Equal(("North Carolina House of Representatives, District 99", "Pat State"), (race.OfficeName, Assert.Single(race.Candidates).Name));
+        Assert.DoesNotContain(election.Contests, c => c.OfficeName.Contains("District 98"));
+        var amendment = Assert.Single(election.Referendums, r => r.OcdId == "ocd-division/country:us/state:nc");
+        Assert.Equal(("Constitutional Amendment - Require Photo Id for Voting", "Constitutional amendment to require photo identification."),
+            (amendment.Title, amendment.Description));
+        Assert.EndsWith("/statewide_referendums_20991103.pdf", amendment.SourceUrl);
+    }
+
     [Fact]
     public async Task DistrictRaces_AreStoredForVotersInTheDistrict()
     {
@@ -178,7 +215,11 @@ public sealed class NorthCarolinaElectionTests : IDisposable
         : url.EndsWith("/Candidate_Listing_2099.csv") ? (HttpStatusCode.OK, string.Join("\r\n", rows.Prepend(Header)))
         : (HttpStatusCode.NotFound, ""))
     {
-        Files = { ["referendums_11032099.pdf"] = Pdf((36, 7, "CONSTITUTIONAL AMENDMENT - PROPERTY TAX LEVY LIMIT"), (72, 7, "For"), (174, 7, "Limits.")) }
+        Files =
+        {
+            ["referendums_11032099.pdf"] = Pdf((36, 7, "CONSTITUTIONAL AMENDMENT - PROPERTY TAX LEVY LIMIT"), (72, 7, "For"), (174, 7, "Limits.")),
+            ["statewide_referendums_20991103.pdf"] = Pdf((36, 7, "CONSTITUTIONAL AMENDMENT - PROPERTY TAX LEVY LIMIT"), (72, 7, "For"), (174, 7, "Limits."))
+        }
     };
 
     private static string List(params string[] names) =>

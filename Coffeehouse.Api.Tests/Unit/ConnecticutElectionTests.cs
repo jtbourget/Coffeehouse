@@ -55,15 +55,41 @@ public sealed class ConnecticutElectionTests : IDisposable
     }
 
     [Fact]
-    public async Task StateOffices_AreLeftOut()
+    public async Task StateOffices_AreOnlyForTheVotersDistrict()
     {
         await EnsureAsync(Site(kind: "SE"), NewHaven);
 
-        // In a state election, only the offices the town elects, such as Registrar of Voters, are local.
         var election = Assert.Single(await StoredAsync());
         Assert.Equal("2099 Connecticut General Election", election.Name);
         Assert.Equal(["New Haven, Mayor"], election.Contests.Select(c => c.OfficeName));
     }
+
+    [Fact]
+    public async Task StateOfficesAndQuestions_AreStoredOnceForTheVotersDistrict()
+    {
+        await EnsureAsync(Site(kind: "SE"), NewHaven, "ocd-division/country:us/state:ct", "ocd-division/country:us/state:ct/sldl:92");
+
+        var election = Assert.Single(await StoredAsync());
+        // The race is listed under both towns, but is one race with one candidate.
+        var house = Assert.Single(election.Contests, c => c.OcdId == "ocd-division/country:us/state:ct/sldl:92");
+        Assert.Equal("Connecticut House of Representatives, District 92", house.OfficeName);
+        Assert.Equal("Jo Example", Assert.Single(house.Candidates).Name);
+        var question = Assert.Single(election.Referendums, r => r.OcdId == "ocd-division/country:us/state:ct");
+        Assert.Equal(("Connecticut, Question 2", "Shall the Constitution of the State be amended?"), (question.Title, question.Description));
+    }
+
+    [Theory]
+    [InlineData("SW", "Governor and Lieutenant Governor", "Connecticut Governor and Lieutenant Governor", "ocd-division/country:us/state:ct")]
+    [InlineData("S", "State Senator 13", "Connecticut State Senate, District 13", "ocd-division/country:us/state:ct/sldu:13")]
+    [InlineData("A", "139th State Representative To Fill Vacancy", "Connecticut House of Representatives, District 139 (unexpired term)", "ocd-division/country:us/state:ct/sldl:139")]
+    public void StateOffices_AreNamedAndPlaced(string type, string office, string name, string area) =>
+        Assert.Equal((name, area), ConnecticutElections.StateRace(type, office));
+
+    [Theory]
+    [InlineData("C", "Representative in Congress 1")]
+    [InlineData("PD", "Judge of Probate 01")]
+    [InlineData("SM", "Mayor")]
+    public void OtherOffices_AreNotStateRaces(string type, string office) => Assert.Null(ConnecticutElections.StateRace(type, office));
 
     [Fact]
     public async Task EachPartysPrimary_IsOneElection()

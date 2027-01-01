@@ -12,6 +12,7 @@ public sealed class VirginiaElectionTests : IDisposable
     private const string Chesterfield = "va:county:041";
     private const string Dale = "va:county:041:DALE DISTRICT";
     private const string BelleHaven = "va:town:05912";
+    private const string State = "ocd-division/country:us/state:va";
 
     private const string Header = "<tr><td>Locality</td><td>Office Title</td><td>District</td><td>Number of Seats</td>" +
         "<td>Special Office Unexpired Term End Date</td><td>Candidate Party</td><td>Candidate Name</td><td>Campaign Email</td></tr>";
@@ -19,6 +20,9 @@ public sealed class VirginiaElectionTests : IDisposable
     private const string Supervisor = "<tr><td>CHESTERFIELD COUNTY</td><td>Member Board of Supervisors</td><td>Dale District</td><td>1</td><td></td><td>Independent</td><td>Alex  Example, Jr.</td></tr>";
     private const string Sheriff = "<tr><td>CHESTERFIELD COUNTY</td><td>Sheriff</td><td>Chesterfield County</td><td>1</td><td></td><td>Republican</td><td>Pat Example</td><td>private@example.com</td></tr>";
     private const string Mayor = "<tr><td>ACCOMACK COUNTY</td><td>Mayor - Belle Haven</td><td>Town of Belle Haven</td><td>1</td><td>12/31/2100</td><td>Independent</td><td>Sam Example</td><td></td></tr>";
+
+    private const string StateHeader = "<tr><td>Office Ballot Order</td><td>Office Title</td><td>District</td><td>Political Party</td><td>Ballot Order</td>" +
+        "<td>Candidate Name</td><td>Incumbent</td><td>Candidate Status</td><td>Campaign Email</td></tr>";
 
     private const string Referendums = """
         <table><tr><td>Locality</td><td>Active</td><td>Referendum Area</td><td>Referendum Title</td><td>Referendum Text</td></tr>
@@ -60,7 +64,7 @@ public sealed class VirginiaElectionTests : IDisposable
     [InlineData("CHESTERFIELD COUNTY", null, "Shall the County levy a sales tax?", Chesterfield)]
     [InlineData("FREDERICK COUNTY", null, "Shall the Town of Stephens City, Virginia contract a debt?", "va:town:75344")]
     [InlineData("PULASKI COUNTY", "District", "Shall pari-mutuel wagering be permitted?", null)]
-    [InlineData("", "Statewide", "Should the Constitution be amended?", null)]
+    [InlineData("", "Statewide", "Should the Constitution be amended?", "ocd-division/country:us/state:va")]
     public void Referendums_AreMatchedToTheAreaThatVotesOnThem(string locality, string? area, string text, string? expected) =>
         Assert.Equal(expected, VirginiaAreas.ForReferendum(locality, area, text));
 
@@ -84,6 +88,46 @@ public sealed class VirginiaElectionTests : IDisposable
         // The site asks programs not to download its spreadsheets.
         Assert.DoesNotContain(site.Urls, u => u.EndsWith(".xlsx"));
     }
+
+    [Fact]
+    public async Task StatewideAndGeneralAssemblyRaces_AreStoredForTheVotersDistricts()
+    {
+        string[] stateRows =
+        [
+            "<tr><td>1</td><td>Governor</td><td></td><td>Democrat</td><td>1</td><td>Pat Statewide</td><td>No</td><td>Qualified</td><td></td></tr>",
+            "<tr><td>2</td><td>Attorney General</td><td></td><td>Republican</td><td>1</td><td>Lee Statewide</td><td>No</td><td>Qualified</td><td></td></tr>",
+            "<tr><td>3</td><td>Member, House of Delegates</td><td>48</td><td>Republican</td><td>1</td><td>Sam Delegate</td><td>No</td><td>Qualified</td><td></td></tr>",
+            "<tr><td>3</td><td>Member, House of Delegates</td><td>49</td><td>Democrat</td><td>1</td><td>Kim Elsewhere</td><td>No</td><td>Qualified</td><td></td></tr>",
+            "<tr><td>4</td><td>Member, Senate of Virginia</td><td>9</td><td>Democrat</td><td>1</td><td>Jo Senator</td><td>No</td><td>Withdrawn</td><td></td></tr>",
+            "<tr><td>5</td><td>Member, House of Representatives</td><td>5</td><td>Democrat</td><td>1</td><td>Pat Federal</td><td>No</td><td>Qualified</td><td></td></tr>"
+        ];
+
+        await EnsureAsync(Site(rows: [Supervisor], stateRows: stateRows), Dale, State, State + "/sldl:48", State + "/sldu:9");
+
+        var election = Assert.Single(await StoredAsync());
+        Assert.Equal(
+        [
+            ("Chesterfield County, Member Board of Supervisors, Dale District", Dale),
+            ("Virginia Attorney General", State),
+            ("Virginia Governor", State),
+            ("Virginia House of Delegates, District 48", State + "/sldl:48")
+        ], election.Contests.Select(c => (c.OfficeName, c.OcdId)).Order());
+        Assert.Equal(("Pat Statewide", "Democratic"), election.Contests.Single(c => c.OfficeName == "Virginia Governor").Candidates.Select(c => (c.Name, c.Party)).Single());
+        // Constitutional amendments are on every ballot in the state.
+        Assert.Contains(election.Referendums, r => (r.Title, r.OcdId) == ("Virginia, Proposed Constitutional Amendment Question 1", State));
+    }
+
+    [Theory]
+    [InlineData("Governor", "", "Virginia Governor", "ocd-division/country:us/state:va")]
+    [InlineData("Lieutenant Governor", "", "Virginia Lieutenant Governor", "ocd-division/country:us/state:va")]
+    [InlineData("Member, House of Delegates", "048", "Virginia House of Delegates, District 48", "ocd-division/country:us/state:va/sldl:48")]
+    [InlineData("Member, Senate of Virginia - Special", "9", "Virginia State Senate, District 9", "ocd-division/country:us/state:va/sldu:9")]
+    public void StateOffices_AreNamedAndPlacedByDistrict(string office, string district, string name, string area) =>
+        Assert.Equal((name, area), VirginiaElections.StateRace(office, district));
+
+    [Fact]
+    public void FederalOffices_AreLeftToTheFec() =>
+        Assert.Null(VirginiaElections.StateRace("Member, House of Representatives", "5"));
 
     [Fact]
     public async Task TownRaces_AreNamedAfterTheTown_AndTheRestOfATermIsSeparate()
@@ -166,16 +210,19 @@ public sealed class VirginiaElectionTests : IDisposable
     public void Dispose() => _database.Dispose();
 
     /// <summary>Answers like the state's site, with one election's local candidate list and referendums.</summary>
-    private static StubHttpHandler Site(string heading = "November 3, 2099 General and Special Elections", string[]? rows = null, string header = Header) => new(url =>
+    private static StubHttpHandler Site(string heading = "November 3, 2099 General and Special Elections", string[]? rows = null, string header = Header,
+        string[]? stateRows = null) => new(url =>
         (HttpStatusCode.OK, url switch
         {
             _ when url.EndsWith("/local-offices/") => $"<h1>Local Offices</h1><table>{header}{string.Join("", rows ?? [])}</table>",
+            _ when url.EndsWith("/statewide-and-house-of-del/") => $"<h1>Statewide</h1><table>{StateHeader}{string.Join("", stateRows ?? [])}</table>",
             _ when url.EndsWith("/november-2099-referendums/") => Referendums,
             _ => $"""
                 <main><h1>Candidates &amp; Referendums</h1><h2><span>Qualified Candidate Lists</span></h2>
                 <h4><span>{heading}</span></h4>
                 <ul><li><a href="/casting-a-ballot/candidate-list/local-offices/">2099 Local Offices Candidate List</a></li>
                 <li><a href="/media/castyourballot/candidatelist/2099/Local-Offices.xlsx">Local Offices Candidate List (spreadsheet)</a></li>
+                <li><a href="/casting-a-ballot/candidate-list/statewide-and-house-of-del/">2099 Statewide and VA House of Delegates Candidates List</a></li>
                 <li><a href="/casting-a-ballot/candidate-list/all-offices/">2099 All Offices Candidates List by Locality</a></li></ul>
                 <h3>Note:</h3><p><a href="/casting-a-ballot/previous-candidate-lists/">Previous Candidate Lists</a></p>
                 <h2>Referendum Lists</h2><h4>{heading}</h4>

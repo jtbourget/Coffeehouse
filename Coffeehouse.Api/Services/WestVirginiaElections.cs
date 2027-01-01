@@ -9,10 +9,12 @@ namespace Coffeehouse.Api.Services;
 
 /// <summary>
 /// Reads the West Virginia Secretary of State's candidate listing (candidates.wvsos.gov), which has every candidate who filed
-/// with the state or a county clerk. Only county offices are kept: county commission, board of education, magistrate,
-/// conservation district supervisor and the rest of a county officer's term. Each is elected by the voters of the whole county;
-/// magisterial districts and magistrate divisions only say where candidates live or which seat they seek. Everything is read for
-/// the whole state, so nothing about the voter is sent.
+/// with the state or a county clerk. Kept: statewide offices and the state's appeals courts, the State Senate and House of
+/// Delegates, and county offices: county commission, board of education, magistrate, conservation district supervisor and the
+/// rest of a county officer's term. Each county office is elected by the voters of the whole county; magisterial districts and
+/// magistrate divisions only say where candidates live or which seat they seek. Federal offices come from the FEC; party
+/// committees, circuit and family judges (by judicial circuit) and city offices are left out. Everything is read for the whole
+/// state, so nothing about the voter is sent.
 /// </summary>
 public class WestVirginiaElections : ILocalElectionSource
 {
@@ -44,6 +46,19 @@ public class WestVirginiaElections : ILocalElectionSource
 
     /// <summary>Elected without a party, at the primary election: the voters' only choice, not a party's nomination.</summary>
     private static readonly string[] Nonpartisan = ["BOARD OF EDUCATION", "MAGISTRATE", "CONSERVATION DISTRICT SUPERVISOR"];
+
+    /// <summary>Offices the listing calls "STATEWIDE", by the start of their name, and the name shown. Judges are nonpartisan.</summary>
+    private static readonly (Regex Office, string Name, bool Nonpartisan)[] StatewideOffices =
+    [
+        (new(@"^GOVERNOR\b"), "Governor", false),
+        (new(@"^SECRETARY OF STATE\b"), "Secretary of State", false),
+        (new(@"^(STATE )?AUDITOR\b"), "State Auditor", false),
+        (new(@"^(STATE )?TREASURER\b"), "State Treasurer", false),
+        (new(@"^COMMISSIONER OF AGRICULTURE\b"), "Commissioner of Agriculture", false),
+        (new(@"^ATTORNEY GENERAL\b"), "Attorney General", false),
+        (new(@"^JUSTICE OF (THE )?SUPREME COURT OF APPEALS\b"), "Justice of the Supreme Court of Appeals", true),
+        (new(@"^JUDGE OF THE INTERMEDIATE COURT OF APPEALS\b"), "Judge of the Intermediate Court of Appeals", true)
+    ];
 
     public async Task<List<LocalElection>> GetUpcomingAsync(DateTime today)
     {
@@ -110,9 +125,14 @@ public class WestVirginiaElections : ILocalElectionSource
         return elections.OrderBy(e => e.Date).ToList();
     }
 
-    /// <summary>The race's office and area, or null for an office that isn't a county's.</summary>
+    /// <summary>The race's office and area, or null for an office that isn't kept.</summary>
     private static (string Office, string Area)? Race(Candidate candidate, bool primary)
     {
+        if (StateRace(candidate.OfficeName, candidate.OfficeDescription) is { } state)
+        {
+            return primary && !state.Nonpartisan ? (PrimaryCalendar.OfficeName(state.Office, PartyName(candidate.Party)), state.Area) : (state.Office, state.Area);
+        }
+
         var office = Regex.Replace(candidate.OfficeName ?? "", @"\s+", " ").Trim();
         var unexpired = Regex.IsMatch(office, @"\s*-\s*UNEXPIRED$", RegexOptions.IgnoreCase);
         office = Regex.Replace(office, @"\s*-\s*UNEXPIRED$", "", RegexOptions.IgnoreCase);
@@ -130,6 +150,35 @@ public class WestVirginiaElections : ILocalElectionSource
         if (unexpired) title += " (unexpired term)";
         if (primary && !Nonpartisan.Contains(office, StringComparer.OrdinalIgnoreCase)) title = PrimaryCalendar.OfficeName(title, PartyName(candidate.Party));
         return (title, area);
+    }
+
+    /// <summary>
+    /// A statewide or legislative office, such as "STATE SENATE - UNEXPIRED - DISTRICT 17" or "JUSTICE OF SUPREME COURT OF APPEALS
+    /// (UNEXPIRED TERM) - DIVISION 1"; null for any other.
+    /// </summary>
+    public static (string Office, string Area, bool Nonpartisan)? StateRace(string? listed, string? description)
+    {
+        var office = Regex.Replace(listed ?? "", @"\s+", " ").Trim().ToUpperInvariant();
+        var unexpired = office.Contains("UNEXPIRED");
+        office = Regex.Replace(office, @"\s*(-\s*UNEXPIRED\b|\(UNEXPIRED TERM\))", "").Trim();
+        var suffix = unexpired ? " (unexpired term)" : "";
+
+        var district = Regex.Match(office, @"^(HOUSE OF DELEGATES|STATE SENATE) - DISTRICT (\d+)$");
+        if (district.Success)
+        {
+            var seat = district.Groups[1].Value == "STATE SENATE" ? StateRaces.Senate("WV", district.Groups[2].Value) : StateRaces.House("WV", district.Groups[2].Value);
+            return seat is { } s ? (s.Office + suffix, s.Area, false) : null;
+        }
+        if (!string.Equals(description?.Trim(), "STATEWIDE", StringComparison.OrdinalIgnoreCase)) return null;
+        foreach (var (pattern, name, nonpartisan) in StatewideOffices)
+        {
+            if (!pattern.IsMatch(office)) continue;
+            var division = Regex.Match(office, @"- DIVISION (\d+)$");
+            var title = name + (division.Success ? $", Division {division.Groups[1].Value}" : "") + suffix;
+            var race = StateRaces.Statewide("WV", title);
+            return (race.Office, race.Area, nonpartisan);
+        }
+        return null;
     }
 
     /// <summary>Names are listed in capitals: "SAM O'NEIL MD" becomes "Sam O'Neil MD".</summary>
@@ -162,5 +211,6 @@ public class WestVirginiaElections : ILocalElectionSource
         [property: JsonPropertyName("partyDescription")] string? Party,
         [property: JsonPropertyName("candidateBallotName")] string? BallotName,
         string? TownName,
-        string? DivisionNumber);
+        string? DivisionNumber,
+        string? OfficeDescription);
 }

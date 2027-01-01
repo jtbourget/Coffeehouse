@@ -59,7 +59,7 @@ public sealed class MinnesotaElectionTests : IDisposable
     }
 
     [Fact]
-    public async Task Questions_CoverCitiesSchoolsAndCounties_ButNotTheWholeState()
+    public async Task LocalQuestions_CoverCitiesSchoolsAndCounties()
     {
         var files = Files([], questions: [CityQuestion, SchoolQuestion, SchoolQuestion.Replace("10;5031", "27;5031"), CountyQuestion, Amendment]);
 
@@ -73,6 +73,44 @@ public sealed class MinnesotaElectionTests : IDisposable
             "School District Question 1 (ISD #110): Referendum Revenue"
         }, referendums.Select(r => r.Title).Order());
         Assert.All(referendums, r => Assert.EndsWith("/20991103/BallotQuestions.txt", r.SourceUrl));
+    }
+
+    [Theory]
+    [InlineData("Governor & Lt Governor", "Minnesota Governor and Lieutenant Governor", "ocd-division/country:us/state:mn")]
+    [InlineData("State Representative District 10A", "Minnesota House of Representatives, District 10A", "ocd-division/country:us/state:mn/sldl:10a")]
+    [InlineData("Special Election for State Senator District 29", "Minnesota State Senate, District 29 (special election)", "ocd-division/country:us/state:mn/sldu:29")]
+    [InlineData("Associate Justice - Supreme Court 4", "Minnesota Supreme Court Associate Justice, Seat 4", "ocd-division/country:us/state:mn")]
+    [InlineData("Judge - Court of Appeals 13", "Minnesota Court of Appeals Judge, Seat 13", "ocd-division/country:us/state:mn")]
+    public void StateOffices_AreNamedAndPlaced(string office, string name, string area) =>
+        Assert.Equal((name, area), MinnesotaElectionFiles.StateRace(office));
+
+    [Theory]
+    [InlineData("U.S. Senator")]
+    [InlineData("U.S. Representative District 1")]
+    [InlineData("Judge - 10th District Court 1")]
+    public void OtherOffices_AreNotStateRaces(string office) => Assert.Null(MinnesotaElectionFiles.StateRace(office));
+
+    [Fact]
+    public async Task StateRacesAndAmendments_AreStoredForTheVotersDistrict()
+    {
+        var files = Files([], county:
+        [
+            "03310402;Amy Klobuchar and Ben Schierer;0331;Governor & Lt Governor;88;04;DFL",
+            "01880301;Pat State;0188;State Representative District 10A;88;03;R",
+            "01880302;Kim Elsewhere;0188;State Representative District 10B;88;04;DFL",
+            "3;Peggy Flanagan;0102;U.S. Senator;88;04;DFL"
+        ], questions: [Amendment]);
+
+        await EnsureAsync(files, MinnesotaAreas.County("27"), "ocd-division/country:us/state:mn", "ocd-division/country:us/state:mn/sldl:10a");
+
+        var election = await StoredElectionAsync();
+        Assert.Equal(
+        [
+            ("Minnesota Governor and Lieutenant Governor", "Democratic-Farmer-Labor"),
+            ("Minnesota House of Representatives, District 10A", "Republican")
+        ], election.Contests.Select(c => (c.OfficeName, Assert.Single(c.Candidates).Party)).Order());
+        var amendment = Assert.Single(election.Referendums);
+        Assert.Equal(("Constitutional Amendment 1: Schools", "ocd-division/country:us/state:mn"), (amendment.Title, amendment.OcdId));
     }
 
     [Fact]

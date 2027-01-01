@@ -259,16 +259,18 @@ public class SouthCarolinaElections : ILocalElectionSource
         office = Regex.Replace(office, @"\s*\([^)]*term\)", "", RegexOptions.IgnoreCase).Trim(' ', ',', '-');
         var suffix = term + (unexpired ? " (unexpired term)" : "");
 
-        if (Regex.Match(office, @"^State House of Representatives,? District (\d+)$", RegexOptions.IgnoreCase) is { Success: true } house)
-            return ($"State House of Representatives, District {house.Groups[1].Value}{suffix}", $"{StateHelper.DivisionId("sc")}/sldl:{house.Groups[1].Value}");
-        if (Regex.Match(office, @"^State Senate,? District (\d+)$", RegexOptions.IgnoreCase) is { Success: true } senate)
-            return ($"State Senate, District {senate.Groups[1].Value}{suffix}", $"{StateHelper.DivisionId("sc")}/sldu:{senate.Groups[1].Value}");
+        if (Regex.Match(office, @"^State House of Representatives,? District (\d+)$", RegexOptions.IgnoreCase) is { Success: true } house
+            && StateRaces.House("SC", house.Groups[1].Value) is { } houseRace)
+            return (houseRace.Office + suffix, houseRace.Area);
+        if (Regex.Match(office, @"^State Senate,? District (\d+)$", RegexOptions.IgnoreCase) is { Success: true } senate
+            && StateRaces.Senate("SC", senate.Groups[1].Value) is { } senateRace)
+            return (senateRace.Office + suffix, senateRace.Area);
         if (Regex.Match(office, @"^Solicitor,? Circuit (\d+)$", RegexOptions.IgnoreCase) is { Success: true } solicitor)
             return ($"Solicitor, Circuit {solicitor.Groups[1].Value}{suffix}", SouthCarolinaAreas.ForCircuit(int.Parse(solicitor.Groups[1].Value)));
         if (Federal.IsMatch(office)) return null;
         foreach (var (pattern, name) in StateOffices)
         {
-            if (pattern.IsMatch(office)) return ($"South Carolina {name}{suffix}", StateHelper.DivisionId("sc"));
+            if (pattern.IsMatch(office)) return StateRaces.Statewide("SC", name + suffix);
         }
         if (office.StartsWith("State ", StringComparison.OrdinalIgnoreCase)) return null;
 

@@ -27,8 +27,8 @@ public sealed class SouthCarolinaElectionTests : IDisposable
     [InlineData("County Council at Large", "GREENVILLE", "Greenville County Council, At Large", "sc:county:greenville")]
     [InlineData("County Council Chair", "SALUDA", "Saluda County Council Chair", "sc:county:saluda")]
     [InlineData("Solicitor Circuit 10", "ANDERSON", "Solicitor, Circuit 10", "sc:circuit:10")]
-    [InlineData("State House of Representatives, District 7", "ANDERSON", "State House of Representatives, District 7", "ocd-division/country:us/state:sc/sldl:7")]
-    [InlineData("State Senate District 15 (Unexpired Term)", "YORK", "State Senate, District 15 (unexpired term)", "ocd-division/country:us/state:sc/sldu:15")]
+    [InlineData("State House of Representatives, District 7", "ANDERSON", "South Carolina House of Representatives, District 7", "ocd-division/country:us/state:sc/sldl:7")]
+    [InlineData("State Senate District 15 (Unexpired Term)", "YORK", "South Carolina State Senate, District 15 (unexpired term)", "ocd-division/country:us/state:sc/sldu:15")]
     [InlineData("Mayor, Liberty", "PICKENS", "Mayor of Liberty", "sc:city:liberty")]
     [InlineData("City Council, Columbia District 3", "RICHLAND", "Columbia City Council, District 3", "sc:city:columbia:district:3")]
     [InlineData("City Council, Columbia At Large", "RICHLAND", "Columbia City Council, At Large", "sc:city:columbia")]
@@ -173,7 +173,7 @@ public sealed class SouthCarolinaElectionTests : IDisposable
         var elections = (await StoredAsync()).OrderBy(e => e.ElectionDate).ToList();
         Assert.Equal(["January 2099 South Carolina Primary Elections", "March 2099 South Carolina Local Elections"], elections.Select(e => e.Name));
         var primary = Assert.Single(elections[0].Contests);
-        Assert.Equal(("State Senate, District 31 (Republican primary)", Senate31), (primary.OfficeName, primary.OcdId));
+        Assert.Equal(("South Carolina State Senate, District 31 (Republican primary)", Senate31), (primary.OfficeName, primary.OcdId));
         Assert.Equal(2, primary.Candidates.Count);
         Assert.Equal([("Sam Example", "Democratic")], Assert.Single(elections[1].Contests).Candidates.Select(c => (c.Name, c.Party)));
     }

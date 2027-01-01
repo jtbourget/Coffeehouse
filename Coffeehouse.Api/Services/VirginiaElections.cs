@@ -7,7 +7,9 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Coffeehouse.Api.Services;
 
 /// <summary>
-/// Reads the local candidate and referendum lists that the Virginia Department of Elections publishes for each election.
+/// Reads the candidate and referendum lists that the Virginia Department of Elections publishes for each election: local
+/// offices, statewide offices (Governor, Lieutenant Governor, Attorney General) and the General Assembly. Federal offices
+/// come from the FEC.
 /// Everything is read for the whole state, so nothing about the voter is sent. The site asks automated programs not to
 /// download its spreadsheets, so only the lists it also shows as web pages are read.
 /// </summary>
@@ -100,7 +102,7 @@ public class VirginiaElections : ILocalElectionSource
         var primary = sections.Any(s => s.Heading.Contains("Primar", StringComparison.OrdinalIgnoreCase));
         var races = new List<LocalRace>();
         var questions = new List<LocalQuestion>();
-        // Only the web pages: links to spreadsheets end in their file name. Federal and state offices have their own lists.
+        // Only the web pages: links to spreadsheets end in their file name. Federal offices have their own lists, left to the FEC.
         foreach (var (text, link) in sections.SelectMany(s => s.Links).DistinctBy(l => l.Url).Where(l => !Regex.IsMatch(l.Url, @"\.\w{3,4}$")))
         {
             var url = new Uri(new Uri(Site), link).AbsoluteUri;
@@ -110,6 +112,13 @@ public class VirginiaElections : ILocalElectionSource
                 && !text.Contains("Referend", StringComparison.OrdinalIgnoreCase))
             {
                 races.AddRange(ReadRaces(await _httpClient.GetStringAsync(url), primary));
+            }
+            // "Statewide Offices", "Virginia House of Delegates", "Statewide and VA House of Delegates" or "General Assembly Special
+            // Elections", but not "All Offices" lists, which repeat them.
+            else if (Regex.IsMatch(text, @"Statewide|House of Delegates|General Assembly|Senate of Virginia", RegexOptions.IgnoreCase)
+                && !Regex.IsMatch(text, @"\bAll Offices\b|Referend", RegexOptions.IgnoreCase))
+            {
+                races.AddRange(ReadStateRaces(await _httpClient.GetStringAsync(url), primary));
             }
             else if (text.Contains("Referend", StringComparison.OrdinalIgnoreCase))
             {
@@ -154,6 +163,41 @@ public class VirginiaElections : ILocalElectionSource
         return races;
     }
 
+    /// <summary>Statewide and General Assembly races, whose lists have no locality.</summary>
+    private static List<LocalRace> ReadStateRaces(string page, bool primary)
+    {
+        var table = ReadTable(page);
+        var (office, district, name) = (table.Column("Office Title"), table.Column("District"), table.Column("Candidate Name", "Name"));
+        var party = table.Column("Political Party", "Candidate Party", "Political Party Descr");
+        var status = table.OptionalColumn("Candidate Status");
+
+        var races = new List<LocalRace>();
+        foreach (var row in table.Rows)
+        {
+            if (status >= 0 && !row[status].Equals("Qualified", StringComparison.OrdinalIgnoreCase)) continue;
+            if (StateRace(row[office], row[district]) is not { } race) continue;
+            var title = race.Office + (Special.IsMatch(row[office]) ? " (unexpired term)" : "");
+            if (primary) title = PrimaryCalendar.OfficeName(title, row[party]);
+            races.Add(new LocalRace(title, race.Area, [new LocalCandidate(row[name], PrimaryCalendar.PartyName(row[party]))]));
+        }
+        return races;
+    }
+
+    /// <summary>A statewide or General Assembly office, or null for any other, such as a federal office.</summary>
+    public static (string Office, string Area)? StateRace(string office, string district)
+    {
+        var title = Special.Replace(office.Trim(), "").Trim();
+        if (Regex.IsMatch(title, @"House of Delegates", RegexOptions.IgnoreCase)) return StateRaces.House("VA", district);
+        if (Regex.IsMatch(title, @"Senate of Virginia|State Senate", RegexOptions.IgnoreCase)) return StateRaces.Senate("VA", district);
+        return title.ToLowerInvariant() switch
+        {
+            "governor" => StateRaces.Statewide("VA", "Governor"),
+            "lieutenant governor" => StateRaces.Statewide("VA", "Lieutenant Governor"),
+            "attorney general" => StateRaces.Statewide("VA", "Attorney General"),
+            _ => null
+        };
+    }
+
     /// <summary>"CHESTERFIELD COUNTY", "Member Board of Supervisors" and "Dale District" become "Chesterfield County, Member Board of Supervisors, Dale District".</summary>
     private static string Office(string locality, string office, string district, string area)
     {
@@ -189,7 +233,7 @@ public class VirginiaElections : ILocalElectionSource
             if (active >= 0 && row[active].Equals("No", StringComparison.OrdinalIgnoreCase)) continue;
             if (VirginiaAreas.ForReferendum(row[locality], area >= 0 ? row[area] : null, row[text]) is not { } place) continue;
 
-            var county = OfficeNames.WithoutCapitals(row[locality].Replace("&", "and"));
+            var county = place == StateHelper.DivisionId("VA") ? "Virginia" : OfficeNames.WithoutCapitals(row[locality].Replace("&", "and"));
             var name = OfficeNames.WithoutCapitals(row[title]);
             // "[]YES []NO" are the ballot's boxes.
             var question = Regex.Replace(row[text], @"\s*\[\s*\]\s*(YES|NO)\b", "", RegexOptions.IgnoreCase).Trim();

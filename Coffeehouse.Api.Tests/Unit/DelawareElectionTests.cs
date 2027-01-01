@@ -51,6 +51,30 @@ public sealed class DelawareElectionTests : IDisposable
     public void SchoolSeats_AreMatchedToTheAreaThatVotesOnThem(string district, string seat, string? area) =>
         Assert.Equal(area, DelawareAreas.ForSchoolSeat(district, seat));
 
+    [Theory]
+    [InlineData("State Senator District 5", "Delaware State Senate, District 5", "ocd-division/country:us/state:de/sldu:5")]
+    [InlineData("State Representative District 20", "Delaware House of Representatives, District 20", "ocd-division/country:us/state:de/sldl:20")]
+    [InlineData("Auditor of Accounts", "Delaware Auditor of Accounts", "ocd-division/country:us/state:de")]
+    [InlineData("Governor", "Delaware Governor", "ocd-division/country:us/state:de")]
+    public void StateOffices_AreNamedAndPlaced(string office, string name, string area) =>
+        Assert.Equal((name, area), DelawareElections.StateRace(office));
+
+    [Theory]
+    [InlineData("U.S. Senator")]
+    [InlineData("Representative in Congress")]
+    [InlineData("New Castle County Sheriff")]
+    public void OtherOffices_AreNotStateRaces(string office) => Assert.Null(DelawareElections.StateRace(office));
+
+    [Fact]
+    public async Task GeneralAssemblyRaces_AreStoredForTheVotersDistrict()
+    {
+        await EnsureAsync(Site(), Today, [.. CityHall, "ocd-division/country:us/state:de", "ocd-division/country:us/state:de/sldl:4"]);
+
+        var election = Assert.Single(await StoredAsync(), e => e.ElectionDate == new DateTime(2099, 11, 3));
+        Assert.Contains(election.Contests, c => (c.OfficeName, c.OcdId) == ("Delaware House of Representatives, District 4", "ocd-division/country:us/state:de/sldl:4"));
+        Assert.DoesNotContain(election.Contests, c => c.OfficeName.Contains("Senator"));
+    }
+
     [Fact]
     public async Task StoresOnlyTheVotersOwnRaces()
     {

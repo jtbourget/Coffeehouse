@@ -7,9 +7,10 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Coffeehouse.Api.Services;
 
 /// <summary>
-/// Reads the candidate lists that the Delaware Department of Elections publishes for each election: county offices and the
-/// City of Wilmington in primaries, general and special elections, and every school board election. Also lists upcoming school
-/// referendums. Everything is read for the whole state, so nothing about the voter is sent.
+/// Reads the candidate lists that the Delaware Department of Elections publishes for each election: statewide offices, the
+/// General Assembly, county offices and the City of Wilmington in primaries, general and special elections, and every school
+/// board election. Also lists upcoming school referendums. Federal offices come from the FEC. Everything is read for the whole
+/// state, so nothing about the voter is sent.
 /// </summary>
 public class DelawareElections : ILocalElectionSource
 {
@@ -145,13 +146,36 @@ public class DelawareElections : ILocalElectionSource
         {
             if (row.Count <= status || !Text(row[status]).Equals("Qualified", StringComparison.OrdinalIgnoreCase)) continue;
             var title = Regex.Replace(Text(row[office]), @"\s+", " ");
-            if (DelawareAreas.ForOffice(title) is not { } area) continue;
+            string area;
+            if (DelawareAreas.ForOffice(title) is { } local) area = local;
+            else if (StateRace(title) is { } state) (title, area) = state;
+            else continue;
 
             var partyName = PartyName(Text(row[party]));
             races.Add(new LocalRace(primary ? PrimaryCalendar.OfficeName(title, partyName) : title, area,
                 [new LocalCandidate(CandidateName(row[candidate]), partyName)]));
         }
         return races;
+    }
+
+    /// <summary>A statewide or General Assembly office, such as "State Senator District 5" or "Auditor of Accounts"; null for any other.</summary>
+    public static (string Office, string Area)? StateRace(string office)
+    {
+        office = Regex.Replace(office, @"\s+", " ").Trim();
+        if (Regex.Match(office, @"^State Senator,? District (\d+)$", RegexOptions.IgnoreCase) is { Success: true } senate)
+            return StateRaces.Senate("DE", senate.Groups[1].Value);
+        if (Regex.Match(office, @"^State Representative,? District (\d+)$", RegexOptions.IgnoreCase) is { Success: true } house)
+            return StateRaces.House("DE", house.Groups[1].Value);
+        return office.ToLowerInvariant() switch
+        {
+            "governor" => StateRaces.Statewide("DE", "Governor"),
+            "lieutenant governor" => StateRaces.Statewide("DE", "Lieutenant Governor"),
+            "attorney general" => StateRaces.Statewide("DE", "Attorney General"),
+            "state treasurer" => StateRaces.Statewide("DE", "State Treasurer"),
+            "auditor of accounts" => StateRaces.Statewide("DE", "Auditor of Accounts"),
+            "insurance commissioner" => StateRaces.Statewide("DE", "Insurance Commissioner"),
+            _ => null
+        };
     }
 
     // --- School boards ---
