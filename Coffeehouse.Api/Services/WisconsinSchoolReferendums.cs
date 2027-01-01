@@ -108,7 +108,7 @@ public class WisconsinSchoolReferendums : ILocalElectionSource
         return questions;
     }
 
-    private static string ElectionName(DateTime date) => date.Month switch
+    internal static string ElectionName(DateTime date) => date.Month switch
     {
         2 => $"{date.Year} Wisconsin Spring Primary",
         4 => $"{date.Year} Wisconsin Spring Election",

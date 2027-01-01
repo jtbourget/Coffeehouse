@@ -172,6 +172,9 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddHttpClient<ILocalElectionSource, SouthCarolinaElections>(nameof(SouthCarolinaElections), client => client.Timeout = TimeSpan.FromSeconds(60));
     services.AddHttpClient<ILocalElectionSource, WestVirginiaElections>(nameof(WestVirginiaElections), client => client.Timeout = TimeSpan.FromSeconds(30));
     services.AddHttpClient<ILocalElectionSource, WashingtonElections>(nameof(WashingtonElections), client => client.Timeout = TimeSpan.FromSeconds(30));
+    // Sends the voter's address, so the default client logs, which would record it, are removed.
+    services.AddHttpClient<IAddressBallotSource, WisconsinBallots>(nameof(WisconsinBallots), client => client.Timeout = TimeSpan.FromSeconds(15))
+        .RemoveAllLoggers();
 
     // --- Authentication and Authorization ---
     if (authenticationOptions.Enabled)

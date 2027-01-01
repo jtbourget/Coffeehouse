@@ -38,8 +38,11 @@ public static class BallotSources
     /// <summary>School referendums from the Wisconsin Department of Public Instruction.</summary>
     public const string Wisconsin = "Wisconsin";
 
+    /// <summary>Sample ballots, looked up by address, from the Wisconsin Elections Commission's MyVote Wisconsin.</summary>
+    public const string WisconsinMyVote = "Wisconsin MyVote";
+
     /// <summary>Sources that update their own items, so startup cleanup must leave them alone.</summary>
-    public static readonly string[] Published = [Connecticut, Delaware, Hawaii, Minnesota, NorthCarolina, SouthCarolina, Virginia, Washington, WestVirginia, Wisconsin];
+    public static readonly string[] Published = [Connecticut, Delaware, Hawaii, Minnesota, NorthCarolina, SouthCarolina, Virginia, Washington, WestVirginia, Wisconsin, WisconsinMyVote];
 
     /// <summary>BallotData/VerifiedBallots.json, checked by hand against the source listed there.</summary>
     public const string Verified = "Verified";
