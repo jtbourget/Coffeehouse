@@ -77,6 +77,42 @@ public sealed class WestVirginiaElectionTests : IDisposable
         Assert.All(election.Contests.Single(c => c.OfficeName.StartsWith("Kanawha County Board")).Candidates, c => Assert.Equal("Nonpartisan", c.Party));
     }
 
+    [Theory]
+    [InlineData("HOUSE OF DELEGATES - DISTRICT 52", "STATE RACE", "West Virginia House of Delegates, District 52", "ocd-division/country:us/state:wv/sldl:52", false)]
+    [InlineData("STATE SENATE - UNEXPIRED - DISTRICT 17", "STATE RACE", "West Virginia State Senate, District 17 (unexpired term)", "ocd-division/country:us/state:wv/sldu:17", false)]
+    [InlineData("GOVERNOR", "STATEWIDE", "West Virginia Governor", "ocd-division/country:us/state:wv", false)]
+    [InlineData("JUSTICE OF SUPREME COURT OF APPEALS (UNEXPIRED TERM) - DIVISION 1", "STATEWIDE",
+        "West Virginia Justice of the Supreme Court of Appeals, Division 1 (unexpired term)", "ocd-division/country:us/state:wv", true)]
+    public void StateOffices_AreNamedAndPlaced(string office, string description, string name, string area, bool nonpartisan) =>
+        Assert.Equal((name, area, nonpartisan), WestVirginiaElections.StateRace(office, description));
+
+    [Theory]
+    [InlineData("U.S. SENATE", "FEDERAL")]
+    [InlineData("STATE EXECUTIVE COMMITTEE - MALE - DISTRICT 8", "STATE RACE")]
+    [InlineData("CIRCUIT COURT JUDGE - UNEXPIRED - DISTRICT 13", "STATE RACE")]
+    // Only an office the listing calls statewide is taken for one.
+    [InlineData("TREASURER", "COUNTY")]
+    public void OtherOffices_AreNotStateRaces(string office, string description) =>
+        Assert.Null(WestVirginiaElections.StateRace(office, description));
+
+    [Fact]
+    public async Task StateRaces_AreStoredForTheVotersState_ByPartyAtThePrimary()
+    {
+        var site = Site(
+            Candidate("PRIMARY", "HOUSE OF DELEGATES - DISTRICT 52", "REPUBLICAN", "PAT STATE", "", description: "STATE RACE"),
+            Candidate("PRIMARY", "HOUSE OF DELEGATES - DISTRICT 53", "REPUBLICAN", "LEE ELSEWHERE", "", description: "STATE RACE"),
+            Candidate("PRIMARY", "JUDGE OF THE INTERMEDIATE COURT OF APPEALS", "NON-PARTISAN", "ROBIN JUDGE", "", description: "STATEWIDE"),
+            Candidate("PRIMARY", "U.S. SENATE", "REPUBLICAN", "PAT FEDERAL", "", description: "FEDERAL"));
+
+        await EnsureAsync(site, Kanawha, "ocd-division/country:us/state:wv", "ocd-division/country:us/state:wv/sldl:52");
+
+        Assert.Equal(
+        [
+            "West Virginia House of Delegates, District 52 (Republican primary)",
+            "West Virginia Judge of the Intermediate Court of Appeals"
+        ], Assert.Single(await StoredAsync()).Contests.Select(c => c.OfficeName).Order());
+    }
+
     [Fact]
     public async Task ReadsEveryPageOfTheListing()
     {
@@ -128,7 +164,8 @@ public sealed class WestVirginiaElectionTests : IDisposable
 
     public void Dispose() => _database.Dispose();
 
-    private static object Candidate(string type, string office, string party, string name, string county, string? date = null, string? division = null) => new
+    private static object Candidate(string type, string office, string party, string name, string county, string? date = null, string? division = null,
+        string description = "COUNTY") => new
     {
         electionName = $"{date ?? (type == "PRIMARY" ? "05/12/2099" : "11/03/2099")} - {type} 2099",
         electionDate = date ?? (type == "PRIMARY" ? "05/12/2099" : "11/03/2099"),
@@ -138,6 +175,7 @@ public sealed class WestVirginiaElectionTests : IDisposable
         candidateBallotName = name,
         townName = county,
         divisionNumber = division,
+        officeDescription = description,
         candidateEmail = "private@example.com",
         residentialAddress = new { city = "PRIVATE", countyDescription = county }
     };

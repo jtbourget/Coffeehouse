@@ -18,16 +18,16 @@ public class LocalBallotService
         _sources = sources;
     }
 
-    /// <param name="areaIds">The voter's areas. Only those from <see cref="LocalAreas"/> are used.</param>
+    /// <param name="areaIds">The voter's areas. Those from <see cref="LocalAreas"/> are used, and the state's own and legislative OCD IDs.</param>
     /// <param name="today">Date to look ahead from; today if not given.</param>
     public async Task EnsureBallotAsync(IEnumerable<string> areaIds, DateTime? today = null)
     {
         var ids = areaIds.ToList();
         foreach (var source in _sources)
         {
-            var areas = ids.Where(id => LocalAreas.IsIn(id, source.State)).ToHashSet();
+            // Statewide and legislative races count too, so a voter whose address is too vague for local districts gets them.
+            var areas = ids.Where(id => LocalAreas.IsIn(id, source.State) || LocalAreas.IsStateOrLegislativeDistrict(id, source.State)).ToHashSet();
             if (areas.Count == 0) continue;
-            areas.UnionWith(ids.Where(id => LocalAreas.IsStateOrLegislativeDistrict(id, source.State)));
 
             foreach (var published in await source.GetUpcomingAsync(today ?? DateTime.Today))
             {

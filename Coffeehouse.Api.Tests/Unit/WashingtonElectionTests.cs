@@ -72,6 +72,40 @@ public sealed class WashingtonElectionTests : IDisposable
         Assert.Equal(39, site.Urls.Count(u => u.Contains("&c=") && u.Contains("CandidateList")));
     }
 
+    [Theory]
+    [InlineData("Statewide", "Statewide", "Lt. Governor", "Washington Lieutenant Governor", "ocd-division/country:us/state:wa")]
+    [InlineData("Judicial", "Supreme Court", "Justice Position #02", "Washington Supreme Court Justice, Position 2", "ocd-division/country:us/state:wa")]
+    [InlineData("LEGISLATIVE", "LEGISLATIVE DISTRICT 31", "State Senator", "Washington State Senate, District 31", "ocd-division/country:us/state:wa/sldu:31")]
+    [InlineData("Legislative", "Legislative District 1", "State Representative Pos. 2", "Washington House of Representatives, District 1, Position 2", "ocd-division/country:us/state:wa/sldl:1")]
+    public void StateRaces_AreNamedAndPlaced(string type, string district, string race, string office, string area) =>
+        Assert.Equal((office, area), WashingtonElections.StateRace(type, district, race));
+
+    [Theory]
+    [InlineData("Federal", "Federal", "U.S. Senator")]
+    [InlineData("Congressional", "Congressional District 1", "U.S. Representative")]
+    [InlineData("Judicial", "Court of Appeals, Division 1, District 1", "Judge Position 5")]
+    [InlineData("City/Town", "CITY OF OLYMPIA", "MAYOR")]
+    public void OtherRaces_AreNotStateRaces(string type, string district, string race) => Assert.Null(WashingtonElections.StateRace(type, district, race));
+
+    [Fact]
+    public async Task StateRacesAndMeasures_AreStoredForTheVotersDistrict()
+    {
+        const string house = "\"Legislative\",\"Legislative District 22\",\"State Representative Pos. 1\",\"Pat State\",\"\",\"\",\"DEMOCRATIC\",\"Active\",\"In General\"";
+        const string amendment = """
+            {"JurisdictionID":"2","Jurisdiction":"State Measures","CountyCode":"99","MeasureName":"Senate Joint Resolution No. 8201",
+            "ShortDescription":"The legislature has proposed a constitutional amendment.","BallotTitle":"<p>Should this amendment be approved?</p>","TextFor":"Approved","TextAgainst":"Rejected"}
+            """;
+        var site = Site(rows: [Mayor, house, house.Replace("22", "35").Replace("Pat State", "Kim Elsewhere")], measure: amendment);
+
+        await EnsureAsync(site, Olympia, "ocd-division/country:us/state:wa", "ocd-division/country:us/state:wa/sldl:22");
+
+        var election = Assert.Single(await StoredAsync());
+        Assert.Equal(["City of Olympia, Mayor", "Washington House of Representatives, District 22, Position 1"], election.Contests.Select(c => c.OfficeName).Order());
+        var measure = Assert.Single(election.Referendums);
+        Assert.Equal(("Washington, Senate Joint Resolution No. 8201: The legislature has proposed a constitutional amendment.", "ocd-division/country:us/state:wa"),
+            (measure.Title, measure.OcdId));
+    }
+
     [Fact]
     public async Task CountywideRaces_AreNamedAfterTheCounty()
     {

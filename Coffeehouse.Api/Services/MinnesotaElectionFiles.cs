@@ -8,8 +8,10 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Coffeehouse.Api.Services;
 
 /// <summary>
-/// Reads the election files that the Minnesota Secretary of State publishes as plain text, with one folder per election day.
-/// Only whole files are downloaded, so nothing about the voter is sent.
+/// Reads the election files that the Minnesota Secretary of State publishes as plain text, with one folder per election day:
+/// statewide offices, the Supreme Court and Court of Appeals, the Legislature, local offices, and local questions and
+/// constitutional amendments. Federal offices come from the FEC. Only whole files are downloaded, so nothing about the voter
+/// is sent.
 /// </summary>
 public class MinnesotaElectionFiles : ILocalElectionSource
 {
@@ -97,7 +99,7 @@ public class MinnesotaElectionFiles : ILocalElectionSource
             var county = await ReadRowsAsync($"{folder}/cand.txt");
             var questions = await ReadRowsAsync(questionsUrl);
 
-            election = new LocalElection(ElectionName(date), date, ReadRaces(local, county), ReadQuestions(questions, questionsUrl));
+            election = new LocalElection(ElectionName(date), date, ReadRaces(local, county, date.Month == 8), ReadQuestions(questions, questionsUrl));
             succeeded = true;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
@@ -123,7 +125,8 @@ public class MinnesotaElectionFiles : ILocalElectionSource
             .ToList();
     }
 
-    private static List<LocalRace> ReadRaces(List<string[]> local, List<string[]> county)
+    /// <param name="primary">Whether it is the August primary, where each party has its own race for a partisan office.</param>
+    private static List<LocalRace> ReadRaces(List<string[]> local, List<string[]> county, bool primary)
     {
         var entries = new List<(string Office, string AreaId, LocalCandidate Candidate)>();
 
@@ -139,11 +142,17 @@ public class MinnesotaElectionFiles : ILocalElectionSource
         }
 
         // Candidate ID; name; office ID; office; county (88 = more than one); party number; party
-        foreach (var row in county.Where(r => r.Length >= 7 && r[4] != "88"))
+        foreach (var row in county.Where(r => r.Length >= 7))
         {
-            if (CountyArea(row[3], row[4]) is { } area)
+            var party = row[6] == "NP" ? "Nonpartisan" : row[6];
+            if (row[4] != "88")
             {
-                entries.Add((row[3], area, new LocalCandidate(row[1], row[6] == "NP" ? "Nonpartisan" : row[6])));
+                if (CountyArea(row[3], row[4]) is { } area) entries.Add((row[3], area, new LocalCandidate(row[1], party)));
+            }
+            else if (StateRace(row[3]) is { } state)
+            {
+                var office = primary && party != "Nonpartisan" ? PrimaryCalendar.OfficeName(state.Office, PartyName(party)) : state.Office;
+                entries.Add((office, state.Area, new LocalCandidate(row[1], PartyName(party))));
             }
         }
 
@@ -154,14 +163,55 @@ public class MinnesotaElectionFiles : ILocalElectionSource
             .ToList();
     }
 
+    /// <summary>
+    /// A statewide, appellate court or Legislature office, such as "Governor & Lt Governor", "State Representative District 10A"
+    /// or "Associate Justice - Supreme Court 4"; null for any other. District court judges are elected by judicial district,
+    /// which isn't mapped.
+    /// </summary>
+    public static (string Office, string Area)? StateRace(string office)
+    {
+        office = Regex.Replace(office, @"\s+", " ").Trim();
+        var special = Regex.IsMatch(office, "^Special Election for ", RegexOptions.IgnoreCase) ? " (special election)" : "";
+        office = Regex.Replace(office, "^Special Election for ", "", RegexOptions.IgnoreCase);
+        (string Office, string Area)? race = office switch
+        {
+            _ when Regex.Match(office, @"^State Senator District (\d+)$", RegexOptions.IgnoreCase) is { Success: true } senate =>
+                StateRaces.Senate("MN", senate.Groups[1].Value),
+            _ when Regex.Match(office, @"^State Representative District (\d+[AB])$", RegexOptions.IgnoreCase) is { Success: true } house =>
+                StateRaces.House("MN", house.Groups[1].Value),
+            "Governor & Lt Governor" => StateRaces.Statewide("MN", "Governor and Lieutenant Governor"),
+            "Secretary of State" or "State Auditor" or "Attorney General" => StateRaces.Statewide("MN", office),
+            _ when Regex.Match(office, @"^(Chief Justice|Associate Justice) - Supreme Court(?: (\d+))?$", RegexOptions.IgnoreCase) is { Success: true } justice =>
+                StateRaces.Statewide("MN", $"Supreme Court {justice.Groups[1].Value}" + (justice.Groups[2].Success ? $", Seat {justice.Groups[2].Value}" : "")),
+            _ when Regex.Match(office, @"^Judge - Court of Appeals (\d+)$", RegexOptions.IgnoreCase) is { Success: true } appeals =>
+                StateRaces.Statewide("MN", $"Court of Appeals Judge, Seat {appeals.Groups[1].Value}"),
+            _ => null
+        };
+        return race is { } r ? (r.Office + special, r.Area) : null;
+    }
+
+    /// <summary>The file gives parties by their abbreviations.</summary>
+    private static string PartyName(string party) => party switch
+    {
+        "DFL" => "Democratic-Farmer-Labor",
+        "R" => "Republican",
+        "LIB" => "Libertarian",
+        "GP" => "Green",
+        "IND" => "Independence-Alliance",
+        "FI" => "Forward",
+        "NP" or "Nonpartisan" => "Nonpartisan",
+        _ => party
+    };
+
     private static List<LocalQuestion> ReadQuestions(List<string[]> rows, string url)
     {
         var questions = new List<LocalQuestion>();
         // County (88 = statewide); office ID; city or township; school district; number; subject; text
         foreach (var row in rows.Where(r => r.Length >= 7))
         {
-            var area = AreaId(row[2], row[3], row[4]) ?? (row[0] == "88" ? null : MinnesotaAreas.County(row[0]));
-            if (area == null || (row[2] + row[3]).Length == 0 && !row[4].StartsWith("COUNTY QUESTION", StringComparison.OrdinalIgnoreCase)) continue;
+            var statewide = row[0] == "88" && (row[2] + row[3]).Length == 0;
+            var area = statewide ? StateHelper.DivisionId("MN") : AreaId(row[2], row[3], row[4]) ?? (row[0] == "88" ? null : MinnesotaAreas.County(row[0]));
+            if (area == null || !statewide && (row[2] + row[3]).Length == 0 && !row[4].StartsWith("COUNTY QUESTION", StringComparison.OrdinalIgnoreCase)) continue;
 
             // "CITY QUESTION 1 (Hopkins)" becomes "City Question 1 (Hopkins)".
             var note = row[4].IndexOf('(');

@@ -7,9 +7,10 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Coffeehouse.Api.Services;
 
 /// <summary>
-/// Reads the local candidates and ballot questions of each upcoming election from the Connecticut Secretary of the State's
-/// election site, where towns enter their own ballots. Everything is read for the whole state, so nothing about the voter is
-/// sent. Only races the whole town votes on are kept, because there is no map of wards and council districts.
+/// Reads the candidates and ballot questions of each upcoming election from the Connecticut Secretary of the State's election
+/// site, where towns enter their own ballots. Everything is read for the whole state, so nothing about the voter is sent.
+/// Kept: statewide offices, the General Assembly, statewide questions, and town races the whole town votes on, because there
+/// is no map of wards and council districts. Federal offices come from the FEC; probate judges are left out.
 /// </summary>
 public class ConnecticutElections : ILocalElectionSource
 {
@@ -17,7 +18,7 @@ public class ConnecticutElections : ILocalElectionSource
     private const string Data = Site + "ng-app/data/";
     private const string CacheKey = "connecticut_elections";
 
-    /// <summary>Offices the town elects, as opposed to state ("S", "A"), federal ("C", "SW") and probate ("PD") offices.</summary>
+    /// <summary>Offices the town elects, as opposed to statewide ("SW"), state senate ("S"), state house ("A"), federal ("C") and probate ("PD") offices.</summary>
     private const string TownOffice = "SM";
 
     private readonly HttpClient _httpClient;
@@ -131,9 +132,12 @@ public class ConnecticutElections : ILocalElectionSource
             if (!towns.TryGetValue(town.Name, out var townName)) continue;
             foreach (var race in town.Value.EnumerateObject())
             {
-                if (!offices.TryGetValue(race.Name, out var office) || Text(office, "OT") != TownOffice) continue;
+                if (!offices.TryGetValue(race.Name, out var office)) continue;
                 var officeName = Clean(Text(office, "NM"));
-                if (ConnecticutAreas.ForRace(townName, officeName) is not { } area) continue;
+                string title, area;
+                if (Text(office, "OT") == TownOffice && ConnecticutAreas.ForRace(townName, officeName) is { } townArea) (title, area) = ($"{townName}, {officeName}", townArea);
+                else if (StateRace(Text(office, "OT"), officeName) is { } state) (title, area) = state;
+                else continue;
 
                 // Someone nominated by several parties is listed once for each, and towns list write-in candidates.
                 var people = race.Value.EnumerateArray()
@@ -147,11 +151,31 @@ public class ConnecticutElections : ILocalElectionSource
                     .ToList();
                 if (people.Count == 0) continue;
 
-                var title = $"{townName}, {officeName}";
                 races.Add(new LocalRace(primary != null ? PrimaryCalendar.OfficeName(title, primary) : title, area, people));
             }
         }
-        return races;
+        // A state race is listed under each of its towns.
+        return races.GroupBy(r => (r.Office, r.AreaId))
+            .Select(g => new LocalRace(g.Key.Office, g.Key.AreaId, g.SelectMany(r => r.Candidates).DistinctBy(c => c.Name.ToUpperInvariant()).ToList()))
+            .ToList();
+    }
+
+    /// <summary>
+    /// A statewide or General Assembly office by its type and name, such as "SW" "Governor and Lieutenant Governor", "S" "State
+    /// Senator 13" or "A" "139th State Representative To Fill Vacancy"; null for any other.
+    /// </summary>
+    public static (string Office, string Area)? StateRace(string type, string office)
+    {
+        var vacancy = Regex.IsMatch(office, @"\b(To Fill Vacancy|Vacancy)\b", RegexOptions.IgnoreCase) ? " (unexpired term)" : "";
+        var number = Regex.Match(office, @"\d+") is { Success: true } n ? n.Value : "";
+        var race = type switch
+        {
+            "SW" => StateRaces.Statewide("CT", Regex.Replace(office, @"\s*To Fill Vacancy\s*", "", RegexOptions.IgnoreCase).Trim()),
+            "S" when number != "" => StateRaces.Senate("CT", number),
+            "A" when number != "" => StateRaces.House("CT", number),
+            _ => ((string, string)?)null
+        };
+        return race is { } r ? (r.Item1 + vacancy, r.Item2) : null;
     }
 
     /// <summary>"Republican Party" becomes "Republican", and "Petitioning Candidate" "Petitioning".</summary>
@@ -172,9 +196,14 @@ public class ConnecticutElections : ILocalElectionSource
             .Select(t => (Area: ConnecticutAreas.ForTown(t.Name), Town: t.Name.Trim(),
                 Questions: t.Value.ValueKind == JsonValueKind.Array ? t.Value.EnumerateArray().Select(q => Text(q, "QN")).ToList() : []))
             .ToList();
-        // A question to amend the state's constitution is listed under every town. Those come from elsewhere.
+        // A question to amend the state's constitution is listed under every town, and is on every ballot in the state.
         var everywhere = byTown.SelectMany(t => t.Questions.Select(Question).Distinct()).GroupBy(q => q.Text)
             .Where(g => g.Count() > towns / 2).Select(g => g.Key).ToHashSet();
+        foreach (var (number, text) in byTown.SelectMany(t => t.Questions.Select(Question)).Where(q => everywhere.Contains(q.Text)).DistinctBy(q => q.Text))
+        {
+            var title = number != null ? $"Connecticut, Question {number}" : $"Connecticut, {Shorten(text)}";
+            questions.Add(new LocalQuestion(title, text, StateHelper.DivisionId("CT"), Site));
+        }
 
         foreach (var (area, town, texts) in byTown)
         {

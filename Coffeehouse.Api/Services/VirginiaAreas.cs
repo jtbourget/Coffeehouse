@@ -77,6 +77,8 @@ public static class VirginiaAreas
     /// <param name="area">What the list says the referendum covers, such as "Locality" or "District". Older lists don't say.</param>
     public static string? ForReferendum(string locality, string? area, string text)
     {
+        // A proposed constitutional amendment is on every ballot in the state.
+        if (Clean(area ?? "") == "STATEWIDE") return StateHelper.DivisionId("VA");
         if (!Data.Value.Localities.TryGetValue(Clean(locality), out var code)) return null;
         // "Shall the Town of Stephens City contract a debt...".
         var towns = Regex.Matches(Clean(text), @"\bTOWN OF ([A-Z]+(?: [A-Z]+)?)").Select(m => Town(m.Groups[1].Value)

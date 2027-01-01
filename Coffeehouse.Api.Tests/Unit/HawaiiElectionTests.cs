@@ -87,6 +87,41 @@ public sealed class HawaiiElectionTests : IDisposable
         Assert.Equal([(Honolulu, BallotSources.Hawaii), (HonoluluSix, BallotSources.Hawaii)], election.Contests.Select(c => (c.OcdId, c.Source)).Order());
     }
 
+    [Theory]
+    [InlineData("GOVERNOR", "Hawaii Governor", "ocd-division/country:us/state:hi", true)]
+    [InlineData("STATE SENATOR, DIST 12 VACANCY", "Hawaii State Senate, District 12 (unexpired term)", "ocd-division/country:us/state:hi/sldu:12", true)]
+    [InlineData("STATE REPRESENTATIVE, DIST 41", "Hawaii House of Representatives, District 41", "ocd-division/country:us/state:hi/sldl:41", true)]
+    [InlineData("OHA MAUI RESIDENT TRUSTEE", "Hawaii Office of Hawaiian Affairs Trustee, Maui Resident", "ocd-division/country:us/state:hi", false)]
+    [InlineData("OHA AT-LARGE TRUSTEE", "Hawaii Office of Hawaiian Affairs Trustee, At-large", "ocd-division/country:us/state:hi", false)]
+    public void StateContests_AreNamedAndPlaced(string contest, string office, string area, bool partisan) =>
+        Assert.Equal((office, area, partisan), HawaiiElections.StateRace(contest));
+
+    [Theory]
+    [InlineData("U.S. REPRESENTATIVE, DIST I")]
+    [InlineData("HONOLULU MAYOR")]
+    public void FederalAndCountyContests_AreNotStateRaces(string contest) => Assert.Null(HawaiiElections.StateRace(contest));
+
+    [Fact]
+    public async Task StateRaces_HaveAPrimaryForEachParty_AndOhaIsNonpartisan()
+    {
+        var site = Site(
+            Row("STATE REPRESENTATIVE, DIST 26", "DEMOCRATIC", "STATE, Pat", "In Primary"),
+            Row("STATE REPRESENTATIVE, DIST 26", "REPUBLICAN", "STATE, Lee", "In Primary"),
+            Row("STATE REPRESENTATIVE, DIST 27", "DEMOCRATIC", "ELSEWHERE, Kim", "In Primary"),
+            Row("OHA AT-LARGE TRUSTEE", "NONPARTISAN SPECIAL", "TRUSTEE, Pat", "In Primary"),
+            Row("U.S. REPRESENTATIVE, DIST I", "DEMOCRATIC", "FEDERAL, Pat", "In Primary"));
+
+        await EnsureAsync(site, BeforeThePrimary, Honolulu, "ocd-division/country:us/state:hi", "ocd-division/country:us/state:hi/sldl:26");
+
+        var election = Assert.Single(await StoredAsync());
+        Assert.Equal(
+        [
+            ("Hawaii House of Representatives, District 26 (Democratic primary)", "Democratic"),
+            ("Hawaii House of Representatives, District 26 (Republican primary)", "Republican"),
+            ("Hawaii Office of Hawaiian Affairs Trustee, At-large", "Nonpartisan")
+        ], election.Contests.Select(c => (c.OfficeName, Assert.Single(c.Candidates).Party)).Order());
+    }
+
     [Fact]
     public async Task AfterThePrimary_TheGeneralHasOnlyThoseStillRunning()
     {

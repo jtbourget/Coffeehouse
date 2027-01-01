@@ -9,8 +9,9 @@ using Microsoft.VisualBasic.FileIO;
 namespace Coffeehouse.Api.Services;
 
 /// <summary>
-/// Reads the candidate list and the voters' guide that the Washington Secretary of State publishes for each election.
-/// Everything is read for the whole state, so nothing about the voter is sent.
+/// Reads the candidate list and the voters' guide that the Washington Secretary of State publishes for each election:
+/// statewide offices, the Supreme Court, the Legislature, local offices, and state and local measures. Federal offices come
+/// from the FEC. Everything is read for the whole state, so nothing about the voter is sent.
 /// </summary>
 public class WashingtonElections : ILocalElectionSource
 {
@@ -194,13 +195,46 @@ public class WashingtonElections : ILocalElectionSource
         {
             // A race with one or two candidates skips the primary, and its candidates are only marked as on the general ballot.
             if (row[status] != "Active" || row[stage] != (primary ? "In Primary" : "In General")) continue;
-            if (WashingtonAreas.ForRace(row[type], row[district], county) is not { } area) continue;
+            string office, area;
+            if (WashingtonAreas.ForRace(row[type], row[district], county) is { } local)
+            {
+                (office, area) = (Office(row[type], row[district], row[race], WashingtonAreas.Counties[county].Name), local);
+            }
+            else if (StateRace(row[type], row[district], row[race]) is { } state) (office, area) = state;
+            else continue;
 
-            var office = Office(row[type], row[district], row[race], WashingtonAreas.Counties[county].Name);
             if (primary) office = PrimaryCalendar.OfficeName(office, null);
             found.Add((office, area, new LocalCandidate(Regex.Replace(row[name].Trim(), @"\s+", " "), PartyName(row[party]))));
         }
         return found;
+    }
+
+    /// <summary>
+    /// A statewide, Supreme Court or Legislature race from its district type, district and race, such as "Statewide" "Statewide"
+    /// "Lt. Governor" or "Legislative" "Legislative District 1" "State Representative Pos. 2"; null for any other.
+    /// </summary>
+    public static (string Office, string Area)? StateRace(string type, string district, string race)
+    {
+        type = type.Trim().ToUpperInvariant();
+        race = Regex.Replace(race.Trim(), @"\s+", " ");
+        if (type == "STATEWIDE")
+        {
+            return StateRaces.Statewide("WA", Regex.Replace(OfficeNames.Display(race), @"^Lt\.? ", "Lieutenant ", RegexOptions.IgnoreCase));
+        }
+        if (type == "JUDICIAL" && district.Trim().Equals("Supreme Court", StringComparison.OrdinalIgnoreCase)
+            && Regex.Match(race, @"Position\s*#?\s*0*(\d+)", RegexOptions.IgnoreCase) is { Success: true } justice)
+        {
+            return StateRaces.Statewide("WA", $"Supreme Court Justice, Position {justice.Groups[1].Value}");
+        }
+        if (type != "LEGISLATIVE" || Regex.Match(district, @"(\d+)") is not { Success: true } number) return null;
+        if (Regex.IsMatch(race, @"^State Senator\b", RegexOptions.IgnoreCase)) return StateRaces.Senate("WA", number.Value);
+        if (Regex.Match(race, @"^State Representative,? Pos(?:ition|\.)?\s*(\d+)", RegexOptions.IgnoreCase) is { Success: true } position
+            && StateRaces.House("WA", number.Value) is { } house)
+        {
+            // Each district elects two representatives, each to a numbered position.
+            return ($"{house.Office}, Position {position.Groups[1].Value}", house.Area);
+        }
+        return null;
     }
 
     /// <summary>"CITY OF LACEY" and "COUNCIL POSITION 1" become "City of Lacey, Council Position 1".</summary>
@@ -236,7 +270,7 @@ public class WashingtonElections : ILocalElectionSource
 
         var url = $"{BaseUrl}/genericvoterguide.aspx?e={election.Id}";
         return measures
-            .Select(m => (Measure: m, Area: WashingtonAreas.ForMeasure(m.JurisdictionId, m.CountyCode)))
+            .Select(m => (Measure: m, Area: m.JurisdictionId == StateMeasures ? StateHelper.DivisionId("WA") : WashingtonAreas.ForMeasure(m.JurisdictionId, m.CountyCode)))
             .Where(m => m.Area != null)
             .Select(m => new LocalQuestion(Title(m.Measure), Text(m.Measure), m.Area!, url))
             .ToList();
@@ -252,9 +286,17 @@ public class WashingtonElections : ILocalElectionSource
         return _cache.Set(key, measure, TimeSpan.FromDays(1));
     }
 
+    /// <summary>The voters' guide's jurisdiction for measures the whole state votes on, such as initiatives and amendments.</summary>
+    private const string StateMeasures = "2";
+
     private static string Title(Measure measure)
     {
-        var place = measure.JurisdictionId == "3" ? $"{WashingtonAreas.Counties[measure.CountyCode!].Name} County" : OfficeNames.Display(measure.Jurisdiction ?? "");
+        var place = measure.JurisdictionId switch
+        {
+            StateMeasures => "Washington",
+            "3" => $"{WashingtonAreas.Counties[measure.CountyCode!].Name} County",
+            _ => OfficeNames.Display(measure.Jurisdiction ?? "")
+        };
         var title = OfficeNames.WithoutCapitals(measure.MeasureName ?? "");
         if (!title.Contains(place, StringComparison.OrdinalIgnoreCase)) title = $"{place}, {title}";
         // The name is often only "Proposition No. 1".
