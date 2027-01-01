@@ -170,6 +170,8 @@ static int RunWebApplication(WebApplicationBuilder builder, string[] args)
     services.AddHttpClient<ILocalElectionSource, DelawareElections>(nameof(DelawareElections), client => client.Timeout = TimeSpan.FromSeconds(30));
     services.AddHttpClient<ILocalElectionSource, VirginiaElections>(nameof(VirginiaElections), client => client.Timeout = TimeSpan.FromSeconds(30));
     services.AddHttpClient<ILocalElectionSource, HawaiiElections>(nameof(HawaiiElections), client => client.Timeout = TimeSpan.FromSeconds(30));
+    // One request per election date plus one per referendum, so it gets longer.
+    services.AddHttpClient<ILocalElectionSource, SouthCarolinaElections>(nameof(SouthCarolinaElections), client => client.Timeout = TimeSpan.FromSeconds(60));
     services.AddHttpClient<ILocalElectionSource, WestVirginiaElections>(nameof(WestVirginiaElections), client => client.Timeout = TimeSpan.FromSeconds(30));
     services.AddHttpClient<ILocalElectionSource, WashingtonElections>(nameof(WashingtonElections), client => client.Timeout = TimeSpan.FromSeconds(30));
 

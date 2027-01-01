@@ -1,0 +1,3750 @@
+{
+ "counties": {
+  "abbeville": {
+   "name": "Abbeville",
+   "circuit": 8
+  },
+  "aiken": {
+   "name": "Aiken",
+   "circuit": 2
+  },
+  "allendale": {
+   "name": "Allendale",
+   "circuit": 14
+  },
+  "anderson": {
+   "name": "Anderson",
+   "circuit": 10
+  },
+  "bamberg": {
+   "name": "Bamberg",
+   "circuit": 2
+  },
+  "barnwell": {
+   "name": "Barnwell",
+   "circuit": 2
+  },
+  "beaufort": {
+   "name": "Beaufort",
+   "circuit": 14
+  },
+  "berkeley": {
+   "name": "Berkeley",
+   "circuit": 9
+  },
+  "calhoun": {
+   "name": "Calhoun",
+   "circuit": 1
+  },
+  "charleston": {
+   "name": "Charleston",
+   "circuit": 9
+  },
+  "cherokee": {
+   "name": "Cherokee",
+   "circuit": 7
+  },
+  "chester": {
+   "name": "Chester",
+   "circuit": 6
+  },
+  "chesterfield": {
+   "name": "Chesterfield",
+   "circuit": 4
+  },
+  "clarendon": {
+   "name": "Clarendon",
+   "circuit": 3
+  },
+  "colleton": {
+   "name": "Colleton",
+   "circuit": 14
+  },
+  "darlington": {
+   "name": "Darlington",
+   "circuit": 4
+  },
+  "dillon": {
+   "name": "Dillon",
+   "circuit": 4
+  },
+  "dorchester": {
+   "name": "Dorchester",
+   "circuit": 1
+  },
+  "edgefield": {
+   "name": "Edgefield",
+   "circuit": 11
+  },
+  "fairfield": {
+   "name": "Fairfield",
+   "circuit": 6
+  },
+  "florence": {
+   "name": "Florence",
+   "circuit": 12
+  },
+  "georgetown": {
+   "name": "Georgetown",
+   "circuit": 15
+  },
+  "greenville": {
+   "name": "Greenville",
+   "circuit": 13
+  },
+  "greenwood": {
+   "name": "Greenwood",
+   "circuit": 8
+  },
+  "hampton": {
+   "name": "Hampton",
+   "circuit": 14
+  },
+  "horry": {
+   "name": "Horry",
+   "circuit": 15
+  },
+  "jasper": {
+   "name": "Jasper",
+   "circuit": 14
+  },
+  "kershaw": {
+   "name": "Kershaw",
+   "circuit": 5
+  },
+  "lancaster": {
+   "name": "Lancaster",
+   "circuit": 6
+  },
+  "laurens": {
+   "name": "Laurens",
+   "circuit": 8
+  },
+  "lee": {
+   "name": "Lee",
+   "circuit": 3
+  },
+  "lexington": {
+   "name": "Lexington",
+   "circuit": 11
+  },
+  "marion": {
+   "name": "Marion",
+   "circuit": 12
+  },
+  "marlboro": {
+   "name": "Marlboro",
+   "circuit": 4
+  },
+  "mccormick": {
+   "name": "McCormick",
+   "circuit": 11
+  },
+  "newberry": {
+   "name": "Newberry",
+   "circuit": 8
+  },
+  "oconee": {
+   "name": "Oconee",
+   "circuit": 10
+  },
+  "orangeburg": {
+   "name": "Orangeburg",
+   "circuit": 1
+  },
+  "pickens": {
+   "name": "Pickens",
+   "circuit": 13
+  },
+  "richland": {
+   "name": "Richland",
+   "circuit": 5
+  },
+  "saluda": {
+   "name": "Saluda",
+   "circuit": 11
+  },
+  "spartanburg": {
+   "name": "Spartanburg",
+   "circuit": 7
+  },
+  "sumter": {
+   "name": "Sumter",
+   "circuit": 3
+  },
+  "union": {
+   "name": "Union",
+   "circuit": 16
+  },
+  "williamsburg": {
+   "name": "Williamsburg",
+   "circuit": 3
+  },
+  "york": {
+   "name": "York",
+   "circuit": 16
+  }
+ },
+ "councils": {
+  "abbeville": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "aiken": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "allendale": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "anderson": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "bamberg": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "barnwell": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "beaufort": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "berkeley": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "calhoun": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "charleston": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "cherokee": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "chester": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "chesterfield": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "clarendon": [
+   1,
+   2,
+   3
+  ],
+  "colleton": [
+   23,
+   45
+  ],
+  "darlington": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "dillon": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "dorchester": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "edgefield": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "fairfield": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "florence": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "georgetown": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "greenville": [
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28
+  ],
+  "greenwood": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "hampton": [
+   0
+  ],
+  "horry": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "jasper": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "kershaw": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "lancaster": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "laurens": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "lee": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "lexington": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "marion": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "marlboro": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "mccormick": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "newberry": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "oconee": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "orangeburg": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "pickens": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "richland": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "saluda": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "spartanburg": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "sumter": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "union": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "williamsburg": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "york": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ "towns": [
+  {
+   "id": "city:abbeville",
+   "name": "Abbeville",
+   "county": "abbeville",
+   "districts": []
+  },
+  {
+   "id": "city:aiken",
+   "name": "Aiken",
+   "county": "aiken",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:allendale",
+   "name": "Allendale",
+   "county": "allendale",
+   "districts": []
+  },
+  {
+   "id": "city:anderson",
+   "name": "Anderson",
+   "county": "anderson",
+   "districts": []
+  },
+  {
+   "id": "city:andrews",
+   "name": "Andrews",
+   "county": "georgetown",
+   "districts": []
+  },
+  {
+   "id": "city:arcadialakes",
+   "name": "Arcadia Lakes",
+   "county": "richland",
+   "districts": []
+  },
+  {
+   "id": "city:atlanticbeach",
+   "name": "Atlantic Beach",
+   "county": "horry",
+   "districts": []
+  },
+  {
+   "id": "city:awendaw",
+   "name": "Awendaw",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:aynor",
+   "name": "Aynor",
+   "county": "horry",
+   "districts": []
+  },
+  {
+   "id": "city:bamberg",
+   "name": "Bamberg",
+   "county": "bamberg",
+   "districts": []
+  },
+  {
+   "id": "city:barnwell",
+   "name": "Barnwell",
+   "county": "barnwell",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:batesburgleesville",
+   "name": "Batesburg-Leesville",
+   "county": "lexington",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "id": "city:beaufort",
+   "name": "Beaufort",
+   "county": "beaufort",
+   "districts": []
+  },
+  {
+   "id": "city:belton",
+   "name": "Belton",
+   "county": "anderson",
+   "districts": []
+  },
+  {
+   "id": "city:bennettsville",
+   "name": "Bennettsville",
+   "county": "marlboro",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:bethune",
+   "name": "Bethune",
+   "county": "kershaw",
+   "districts": []
+  },
+  {
+   "id": "city:bishopville",
+   "name": "Bishopville",
+   "county": "lee",
+   "districts": []
+  },
+  {
+   "id": "city:blacksburg",
+   "name": "Blacksburg",
+   "county": "cherokee",
+   "districts": []
+  },
+  {
+   "id": "city:blackville",
+   "name": "Blackville",
+   "county": "barnwell",
+   "districts": []
+  },
+  {
+   "id": "city:blenheim",
+   "name": "Blenheim",
+   "county": "marlboro",
+   "districts": []
+  },
+  {
+   "id": "city:bluffton",
+   "name": "Bluffton",
+   "county": "beaufort",
+   "districts": []
+  },
+  {
+   "id": "city:blythewood",
+   "name": "Blythewood",
+   "county": "richland",
+   "districts": []
+  },
+  {
+   "id": "city:bonneau",
+   "name": "Bonneau",
+   "county": "berkeley",
+   "districts": []
+  },
+  {
+   "id": "city:bowman",
+   "name": "Bowman",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:branchville",
+   "name": "Branchville",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:briarcliffeacres",
+   "name": "Briarcliffe Acres",
+   "county": "horry",
+   "districts": []
+  },
+  {
+   "id": "city:brunson",
+   "name": "Brunson",
+   "county": "hampton",
+   "districts": []
+  },
+  {
+   "id": "city:burnettown",
+   "name": "Burnettown",
+   "county": "aiken",
+   "districts": []
+  },
+  {
+   "id": "city:calhounfalls",
+   "name": "Calhoun Falls",
+   "county": "abbeville",
+   "districts": []
+  },
+  {
+   "id": "city:camden",
+   "name": "Camden",
+   "county": "kershaw",
+   "districts": []
+  },
+  {
+   "id": "city:cameron",
+   "name": "Cameron",
+   "county": "calhoun",
+   "districts": []
+  },
+  {
+   "id": "city:campobello",
+   "name": "Campobello",
+   "county": "spartanburg",
+   "districts": []
+  },
+  {
+   "id": "city:carlisle",
+   "name": "Carlisle",
+   "county": "union",
+   "districts": []
+  },
+  {
+   "id": "city:cayce",
+   "name": "Cayce",
+   "county": "lexington",
+   "districts": []
+  },
+  {
+   "id": "city:central",
+   "name": "Central",
+   "county": "pickens",
+   "districts": []
+  },
+  {
+   "id": "city:centralpacolet",
+   "name": "Central Pacolet",
+   "county": "spartanburg",
+   "districts": []
+  },
+  {
+   "id": "city:chapin",
+   "name": "Chapin",
+   "county": "lexington",
+   "districts": []
+  },
+  {
+   "id": "city:charleston",
+   "name": "Charleston",
+   "county": "charleston",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ]
+  },
+  {
+   "id": "city:cheraw",
+   "name": "Cheraw",
+   "county": "chesterfield",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:chesnee",
+   "name": "Chesnee",
+   "county": "spartanburg",
+   "districts": []
+  },
+  {
+   "id": "city:chester",
+   "name": "Chester",
+   "county": "chester",
+   "districts": []
+  },
+  {
+   "id": "city:chesterfield",
+   "name": "Chesterfield",
+   "county": "chesterfield",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:clemson",
+   "name": "Clemson",
+   "county": "pickens",
+   "districts": []
+  },
+  {
+   "id": "city:clinton",
+   "name": "Clinton",
+   "county": "laurens",
+   "districts": []
+  },
+  {
+   "id": "city:clio",
+   "name": "Clio",
+   "county": "marlboro",
+   "districts": []
+  },
+  {
+   "id": "city:clover",
+   "name": "Clover",
+   "county": "york",
+   "districts": []
+  },
+  {
+   "id": "city:columbia",
+   "name": "Columbia",
+   "county": "richland",
+   "districts": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "id": "city:conway",
+   "name": "Conway",
+   "county": "horry",
+   "districts": []
+  },
+  {
+   "id": "city:cope",
+   "name": "Cope",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:cordova",
+   "name": "Cordova",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:cottageville",
+   "name": "Cottageville",
+   "county": "colleton",
+   "districts": []
+  },
+  {
+   "id": "city:coward",
+   "name": "Coward",
+   "county": "florence",
+   "districts": []
+  },
+  {
+   "id": "city:cowpens",
+   "name": "Cowpens",
+   "county": "spartanburg",
+   "districts": []
+  },
+  {
+   "id": "city:crosshill",
+   "name": "Cross Hill",
+   "county": "laurens",
+   "districts": []
+  },
+  {
+   "id": "city:darlington",
+   "name": "Darlington",
+   "county": "darlington",
+   "districts": []
+  },
+  {
+   "id": "city:denmark",
+   "name": "Denmark",
+   "county": "bamberg",
+   "districts": []
+  },
+  {
+   "id": "city:dillon",
+   "name": "Dillon",
+   "county": "dillon",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:donalds",
+   "name": "Donalds",
+   "county": "abbeville",
+   "districts": []
+  },
+  {
+   "id": "city:duewest",
+   "name": "Due West",
+   "county": "abbeville",
+   "districts": []
+  },
+  {
+   "id": "city:duncan",
+   "name": "Duncan",
+   "county": "spartanburg",
+   "districts": []
+  },
+  {
+   "id": "city:easley",
+   "name": "Easley",
+   "county": "pickens",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:eastover",
+   "name": "Eastover",
+   "county": "richland",
+   "districts": []
+  },
+  {
+   "id": "city:edgefield",
+   "name": "Edgefield",
+   "county": "edgefield",
+   "districts": []
+  },
+  {
+   "id": "city:edistobeach",
+   "name": "Edisto Beach",
+   "county": "colleton",
+   "districts": []
+  },
+  {
+   "id": "city:ehrhardt",
+   "name": "Ehrhardt",
+   "county": "bamberg",
+   "districts": []
+  },
+  {
+   "id": "city:elgin",
+   "name": "Elgin",
+   "county": "kershaw",
+   "districts": []
+  },
+  {
+   "id": "city:elko",
+   "name": "Elko",
+   "county": "barnwell",
+   "districts": []
+  },
+  {
+   "id": "city:elloree",
+   "name": "Elloree",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:estill",
+   "name": "Estill",
+   "county": "hampton",
+   "districts": []
+  },
+  {
+   "id": "city:eutawville",
+   "name": "Eutawville",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:fairfax",
+   "name": "Fairfax",
+   "county": "allendale",
+   "districts": []
+  },
+  {
+   "id": "city:florence",
+   "name": "Florence",
+   "county": "florence",
+   "districts": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "city:follybeach",
+   "name": "Folly Beach",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:forestacres",
+   "name": "Forest Acres",
+   "county": "richland",
+   "districts": []
+  },
+  {
+   "id": "city:fortlawn",
+   "name": "Fort Lawn",
+   "county": "chester",
+   "districts": []
+  },
+  {
+   "id": "city:fortmill",
+   "name": "Fort Mill",
+   "county": "york",
+   "districts": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "id": "city:fountaininn",
+   "name": "Fountain Inn",
+   "county": "greenville",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:furman",
+   "name": "Furman",
+   "county": "hampton",
+   "districts": []
+  },
+  {
+   "id": "city:gaffney",
+   "name": "Gaffney",
+   "county": "cherokee",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:gaston",
+   "name": "Gaston",
+   "county": "lexington",
+   "districts": []
+  },
+  {
+   "id": "city:georgetown",
+   "name": "Georgetown",
+   "county": "georgetown",
+   "districts": []
+  },
+  {
+   "id": "city:gifford",
+   "name": "Gifford",
+   "county": "hampton",
+   "districts": []
+  },
+  {
+   "id": "city:gilbert",
+   "name": "Gilbert",
+   "county": "lexington",
+   "districts": []
+  },
+  {
+   "id": "city:goosecreek",
+   "name": "Goose Creek",
+   "county": "berkeley",
+   "districts": []
+  },
+  {
+   "id": "city:govan",
+   "name": "Govan",
+   "county": "bamberg",
+   "districts": []
+  },
+  {
+   "id": "city:graycourt",
+   "name": "Gray Court",
+   "county": "laurens",
+   "districts": []
+  },
+  {
+   "id": "city:greatfalls",
+   "name": "Great Falls",
+   "county": "chester",
+   "districts": []
+  },
+  {
+   "id": "city:greeleyville",
+   "name": "Greeleyville",
+   "county": "williamsburg",
+   "districts": []
+  },
+  {
+   "id": "city:greenville",
+   "name": "Greenville",
+   "county": "greenville",
+   "districts": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "id": "city:greenwood",
+   "name": "Greenwood",
+   "county": "greenwood",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:greer",
+   "name": "Greer",
+   "county": "greenville",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:hampton",
+   "name": "Hampton",
+   "county": "hampton",
+   "districts": []
+  },
+  {
+   "id": "city:hanahan",
+   "name": "Hanahan",
+   "county": "berkeley",
+   "districts": []
+  },
+  {
+   "id": "city:hardeeville",
+   "name": "Hardeeville",
+   "county": "jasper",
+   "districts": []
+  },
+  {
+   "id": "city:harleyville",
+   "name": "Harleyville",
+   "county": "dorchester",
+   "districts": []
+  },
+  {
+   "id": "city:hartsville",
+   "name": "Hartsville",
+   "county": "darlington",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:heathsprings",
+   "name": "Heath Springs",
+   "county": "lancaster",
+   "districts": []
+  },
+  {
+   "id": "city:hemingway",
+   "name": "Hemingway",
+   "county": "williamsburg",
+   "districts": []
+  },
+  {
+   "id": "city:hickorygrove",
+   "name": "Hickory Grove",
+   "county": "york",
+   "districts": []
+  },
+  {
+   "id": "city:hilda",
+   "name": "Hilda",
+   "county": "barnwell",
+   "districts": []
+  },
+  {
+   "id": "city:hiltonheadisland",
+   "name": "Hilton Head Island",
+   "county": "beaufort",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:hodges",
+   "name": "Hodges",
+   "county": "greenwood",
+   "districts": []
+  },
+  {
+   "id": "city:hollyhill",
+   "name": "Holly Hill",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:hollywood",
+   "name": "Hollywood",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:honeapath",
+   "name": "Honea Path",
+   "county": "anderson",
+   "districts": []
+  },
+  {
+   "id": "city:inman",
+   "name": "Inman",
+   "county": "spartanburg",
+   "districts": []
+  },
+  {
+   "id": "city:irmo",
+   "name": "Irmo",
+   "county": "richland",
+   "districts": []
+  },
+  {
+   "id": "city:isleofpalms",
+   "name": "Isle of Palms",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:iva",
+   "name": "Iva",
+   "county": "anderson",
+   "districts": []
+  },
+  {
+   "id": "city:jackson",
+   "name": "Jackson",
+   "county": "aiken",
+   "districts": []
+  },
+  {
+   "id": "city:jamesisland",
+   "name": "James Island",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:jamestown",
+   "name": "Jamestown",
+   "county": "berkeley",
+   "districts": []
+  },
+  {
+   "id": "city:jefferson",
+   "name": "Jefferson",
+   "county": "chesterfield",
+   "districts": []
+  },
+  {
+   "id": "city:jenkinsville",
+   "name": "Jenkinsville",
+   "county": "fairfield",
+   "districts": []
+  },
+  {
+   "id": "city:johnsonville",
+   "name": "Johnsonville",
+   "county": "florence",
+   "districts": []
+  },
+  {
+   "id": "city:johnston",
+   "name": "Johnston",
+   "county": "edgefield",
+   "districts": []
+  },
+  {
+   "id": "city:jonesville",
+   "name": "Jonesville",
+   "county": "union",
+   "districts": []
+  },
+  {
+   "id": "city:kershaw",
+   "name": "Kershaw",
+   "county": "lancaster",
+   "districts": []
+  },
+  {
+   "id": "city:kiawahisland",
+   "name": "Kiawah Island",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:kingstree",
+   "name": "Kingstree",
+   "county": "williamsburg",
+   "districts": []
+  },
+  {
+   "id": "city:kline",
+   "name": "Kline",
+   "county": "barnwell",
+   "districts": []
+  },
+  {
+   "id": "city:lakecity",
+   "name": "Lake City",
+   "county": "florence",
+   "districts": []
+  },
+  {
+   "id": "city:lakeview",
+   "name": "Lake View",
+   "county": "dillon",
+   "districts": []
+  },
+  {
+   "id": "city:lamar",
+   "name": "Lamar",
+   "county": "darlington",
+   "districts": []
+  },
+  {
+   "id": "city:lancaster",
+   "name": "Lancaster",
+   "county": "lancaster",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:landrum",
+   "name": "Landrum",
+   "county": "spartanburg",
+   "districts": []
+  },
+  {
+   "id": "city:lane",
+   "name": "Lane",
+   "county": "williamsburg",
+   "districts": []
+  },
+  {
+   "id": "city:latta",
+   "name": "Latta",
+   "county": "dillon",
+   "districts": []
+  },
+  {
+   "id": "city:laurens",
+   "name": "Laurens",
+   "county": "laurens",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:lexington",
+   "name": "Lexington",
+   "county": "lexington",
+   "districts": []
+  },
+  {
+   "id": "city:liberty",
+   "name": "Liberty",
+   "county": "pickens",
+   "districts": [
+    12,
+    22,
+    32,
+    42
+   ]
+  },
+  {
+   "id": "city:lincolnville",
+   "name": "Lincolnville",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:littlemountain",
+   "name": "Little Mountain",
+   "county": "newberry",
+   "districts": []
+  },
+  {
+   "id": "city:livingston",
+   "name": "Livingston",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:lockhart",
+   "name": "Lockhart",
+   "county": "union",
+   "districts": []
+  },
+  {
+   "id": "city:lodge",
+   "name": "Lodge",
+   "county": "colleton",
+   "districts": []
+  },
+  {
+   "id": "city:loris",
+   "name": "Loris",
+   "county": "horry",
+   "districts": []
+  },
+  {
+   "id": "city:lowndesville",
+   "name": "Lowndesville",
+   "county": "abbeville",
+   "districts": []
+  },
+  {
+   "id": "city:lowrys",
+   "name": "Lowrys",
+   "county": "chester",
+   "districts": []
+  },
+  {
+   "id": "city:luray",
+   "name": "Luray",
+   "county": "hampton",
+   "districts": []
+  },
+  {
+   "id": "city:lyman",
+   "name": "Lyman",
+   "county": "spartanburg",
+   "districts": []
+  },
+  {
+   "id": "city:lynchburg",
+   "name": "Lynchburg",
+   "county": "lee",
+   "districts": []
+  },
+  {
+   "id": "city:manning",
+   "name": "Manning",
+   "county": "clarendon",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:marion",
+   "name": "Marion",
+   "county": "marion",
+   "districts": []
+  },
+  {
+   "id": "city:mauldin",
+   "name": "Mauldin",
+   "county": "greenville",
+   "districts": []
+  },
+  {
+   "id": "city:mayesville",
+   "name": "Mayesville",
+   "county": "sumter",
+   "districts": []
+  },
+  {
+   "id": "city:mcbee",
+   "name": "McBee",
+   "county": "chesterfield",
+   "districts": []
+  },
+  {
+   "id": "city:mcclellanville",
+   "name": "McClellanville",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:mccoll",
+   "name": "McColl",
+   "county": "marlboro",
+   "districts": []
+  },
+  {
+   "id": "city:mcconnells",
+   "name": "McConnells",
+   "county": "york",
+   "districts": []
+  },
+  {
+   "id": "city:mccormick",
+   "name": "McCormick",
+   "county": "mccormick",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:meggett",
+   "name": "Meggett",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:monckscorner",
+   "name": "Moncks Corner",
+   "county": "berkeley",
+   "districts": []
+  },
+  {
+   "id": "city:monetta",
+   "name": "Monetta",
+   "county": "saluda",
+   "districts": []
+  },
+  {
+   "id": "city:mountcroghan",
+   "name": "Mount Croghan",
+   "county": "chesterfield",
+   "districts": []
+  },
+  {
+   "id": "city:mountpleasant",
+   "name": "Mount Pleasant",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:mullins",
+   "name": "Mullins",
+   "county": "marion",
+   "districts": []
+  },
+  {
+   "id": "city:myrtlebeach",
+   "name": "Myrtle Beach",
+   "county": "horry",
+   "districts": []
+  },
+  {
+   "id": "city:neeses",
+   "name": "Neeses",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:newberry",
+   "name": "Newberry",
+   "county": "newberry",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:newellenton",
+   "name": "New Ellenton",
+   "county": "aiken",
+   "districts": []
+  },
+  {
+   "id": "city:nichols",
+   "name": "Nichols",
+   "county": "marion",
+   "districts": []
+  },
+  {
+   "id": "city:ninetysix",
+   "name": "Ninety Six",
+   "county": "greenwood",
+   "districts": []
+  },
+  {
+   "id": "city:norris",
+   "name": "Norris",
+   "county": "pickens",
+   "districts": []
+  },
+  {
+   "id": "city:north",
+   "name": "North",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:northaugusta",
+   "name": "North Augusta",
+   "county": "aiken",
+   "districts": []
+  },
+  {
+   "id": "city:northcharleston",
+   "name": "North Charleston",
+   "county": "charleston",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  {
+   "id": "city:northmyrtlebeach",
+   "name": "North Myrtle Beach",
+   "county": "horry",
+   "districts": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "id": "city:norway",
+   "name": "Norway",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:olanta",
+   "name": "Olanta",
+   "county": "florence",
+   "districts": []
+  },
+  {
+   "id": "city:olar",
+   "name": "Olar",
+   "county": "bamberg",
+   "districts": []
+  },
+  {
+   "id": "city:orangeburg",
+   "name": "Orangeburg",
+   "county": "orangeburg",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:pacolet",
+   "name": "Pacolet",
+   "county": "spartanburg",
+   "districts": []
+  },
+  {
+   "id": "city:pageland",
+   "name": "Pageland",
+   "county": "chesterfield",
+   "districts": []
+  },
+  {
+   "id": "city:pamplico",
+   "name": "Pamplico",
+   "county": "florence",
+   "districts": []
+  },
+  {
+   "id": "city:parksville",
+   "name": "Parksville",
+   "county": "mccormick",
+   "districts": []
+  },
+  {
+   "id": "city:patrick",
+   "name": "Patrick",
+   "county": "chesterfield",
+   "districts": []
+  },
+  {
+   "id": "city:pawleysisland",
+   "name": "Pawleys Island",
+   "county": "georgetown",
+   "districts": []
+  },
+  {
+   "id": "city:paxville",
+   "name": "Paxville",
+   "county": "clarendon",
+   "districts": []
+  },
+  {
+   "id": "city:peak",
+   "name": "Peak",
+   "county": "newberry",
+   "districts": []
+  },
+  {
+   "id": "city:pelion",
+   "name": "Pelion",
+   "county": "lexington",
+   "districts": []
+  },
+  {
+   "id": "city:pelzer",
+   "name": "Pelzer",
+   "county": "anderson",
+   "districts": []
+  },
+  {
+   "id": "city:pendleton",
+   "name": "Pendleton",
+   "county": "anderson",
+   "districts": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "id": "city:perry",
+   "name": "Perry",
+   "county": "aiken",
+   "districts": []
+  },
+  {
+   "id": "city:pickens",
+   "name": "Pickens",
+   "county": "pickens",
+   "districts": []
+  },
+  {
+   "id": "city:pineridge",
+   "name": "Pine Ridge",
+   "county": "lexington",
+   "districts": []
+  },
+  {
+   "id": "city:pinewood",
+   "name": "Pinewood",
+   "county": "sumter",
+   "districts": []
+  },
+  {
+   "id": "city:plumbranch",
+   "name": "Plum Branch",
+   "county": "mccormick",
+   "districts": []
+  },
+  {
+   "id": "city:pomaria",
+   "name": "Pomaria",
+   "county": "newberry",
+   "districts": []
+  },
+  {
+   "id": "city:portroyal",
+   "name": "Port Royal",
+   "county": "beaufort",
+   "districts": []
+  },
+  {
+   "id": "city:prosperity",
+   "name": "Prosperity",
+   "county": "newberry",
+   "districts": []
+  },
+  {
+   "id": "city:quinby",
+   "name": "Quinby",
+   "county": "florence",
+   "districts": []
+  },
+  {
+   "id": "city:ravenel",
+   "name": "Ravenel",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:reevesville",
+   "name": "Reevesville",
+   "county": "dorchester",
+   "districts": []
+  },
+  {
+   "id": "city:reidville",
+   "name": "Reidville",
+   "county": "spartanburg",
+   "districts": []
+  },
+  {
+   "id": "city:richburg",
+   "name": "Richburg",
+   "county": "chester",
+   "districts": []
+  },
+  {
+   "id": "city:ridgeland",
+   "name": "Ridgeland",
+   "county": "jasper",
+   "districts": []
+  },
+  {
+   "id": "city:ridgespring",
+   "name": "Ridge Spring",
+   "county": "saluda",
+   "districts": []
+  },
+  {
+   "id": "city:ridgeville",
+   "name": "Ridgeville",
+   "county": "dorchester",
+   "districts": []
+  },
+  {
+   "id": "city:ridgeway",
+   "name": "Ridgeway",
+   "county": "fairfield",
+   "districts": []
+  },
+  {
+   "id": "city:rockhill",
+   "name": "Rock Hill",
+   "county": "york",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:rockville",
+   "name": "Rockville",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:rowesville",
+   "name": "Rowesville",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:ruby",
+   "name": "Ruby",
+   "county": "chesterfield",
+   "districts": []
+  },
+  {
+   "id": "city:salem",
+   "name": "Salem",
+   "county": "oconee",
+   "districts": []
+  },
+  {
+   "id": "city:salley",
+   "name": "Salley",
+   "county": "aiken",
+   "districts": []
+  },
+  {
+   "id": "city:saluda",
+   "name": "Saluda",
+   "county": "saluda",
+   "districts": []
+  },
+  {
+   "id": "city:santee",
+   "name": "Santee",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:scotia",
+   "name": "Scotia",
+   "county": "hampton",
+   "districts": []
+  },
+  {
+   "id": "city:scranton",
+   "name": "Scranton",
+   "county": "florence",
+   "districts": []
+  },
+  {
+   "id": "city:seabrookisland",
+   "name": "Seabrook Island",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:sellers",
+   "name": "Sellers",
+   "county": "marion",
+   "districts": []
+  },
+  {
+   "id": "city:seneca",
+   "name": "Seneca",
+   "county": "oconee",
+   "districts": []
+  },
+  {
+   "id": "city:sharon",
+   "name": "Sharon",
+   "county": "york",
+   "districts": []
+  },
+  {
+   "id": "city:silverstreet",
+   "name": "Silverstreet",
+   "county": "newberry",
+   "districts": []
+  },
+  {
+   "id": "city:simpsonville",
+   "name": "Simpsonville",
+   "county": "greenville",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:sixmile",
+   "name": "Six Mile",
+   "county": "pickens",
+   "districts": []
+  },
+  {
+   "id": "city:smoaks",
+   "name": "Smoaks",
+   "county": "colleton",
+   "districts": []
+  },
+  {
+   "id": "city:smyrna",
+   "name": "Smyrna",
+   "county": "york",
+   "districts": []
+  },
+  {
+   "id": "city:snelling",
+   "name": "Snelling",
+   "county": "barnwell",
+   "districts": []
+  },
+  {
+   "id": "city:societyhill",
+   "name": "Society Hill",
+   "county": "darlington",
+   "districts": []
+  },
+  {
+   "id": "city:southcongaree",
+   "name": "South Congaree",
+   "county": "lexington",
+   "districts": []
+  },
+  {
+   "id": "city:spartanburg",
+   "name": "Spartanburg",
+   "county": "spartanburg",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:springdale",
+   "name": "Springdale",
+   "county": "lexington",
+   "districts": []
+  },
+  {
+   "id": "city:springfield",
+   "name": "Springfield",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:starr",
+   "name": "Starr",
+   "county": "anderson",
+   "districts": []
+  },
+  {
+   "id": "city:stgeorge",
+   "name": "St. George",
+   "county": "dorchester",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:stmatthews",
+   "name": "St. Matthews",
+   "county": "calhoun",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:ststephen",
+   "name": "St. Stephen",
+   "county": "berkeley",
+   "districts": []
+  },
+  {
+   "id": "city:stuckey",
+   "name": "Stuckey",
+   "county": "williamsburg",
+   "districts": []
+  },
+  {
+   "id": "city:sullivansisland",
+   "name": "Sullivan's Island",
+   "county": "charleston",
+   "districts": []
+  },
+  {
+   "id": "city:summerton",
+   "name": "Summerton",
+   "county": "clarendon",
+   "districts": []
+  },
+  {
+   "id": "city:summerville",
+   "name": "Summerville",
+   "county": "dorchester",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:summit",
+   "name": "Summit",
+   "county": "lexington",
+   "districts": []
+  },
+  {
+   "id": "city:sumter",
+   "name": "Sumter",
+   "county": "sumter",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "id": "city:surfsidebeach",
+   "name": "Surfside Beach",
+   "county": "horry",
+   "districts": []
+  },
+  {
+   "id": "city:swansea",
+   "name": "Swansea",
+   "county": "lexington",
+   "districts": []
+  },
+  {
+   "id": "city:sycamore",
+   "name": "Sycamore",
+   "county": "allendale",
+   "districts": []
+  },
+  {
+   "id": "city:tatum",
+   "name": "Tatum",
+   "county": "marlboro",
+   "districts": []
+  },
+  {
+   "id": "city:tegacay",
+   "name": "Tega Cay",
+   "county": "york",
+   "districts": []
+  },
+  {
+   "id": "city:timmonsville",
+   "name": "Timmonsville",
+   "county": "florence",
+   "districts": []
+  },
+  {
+   "id": "city:travelersrest",
+   "name": "Travelers Rest",
+   "county": "greenville",
+   "districts": []
+  },
+  {
+   "id": "city:trenton",
+   "name": "Trenton",
+   "county": "edgefield",
+   "districts": []
+  },
+  {
+   "id": "city:troy",
+   "name": "Troy",
+   "county": "greenwood",
+   "districts": []
+  },
+  {
+   "id": "city:turbeville",
+   "name": "Turbeville",
+   "county": "clarendon",
+   "districts": []
+  },
+  {
+   "id": "city:ulmer",
+   "name": "Ulmer",
+   "county": "allendale",
+   "districts": []
+  },
+  {
+   "id": "city:union",
+   "name": "Union",
+   "county": "union",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "city:vance",
+   "name": "Vance",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:vanwyck",
+   "name": "Van Wyck",
+   "county": "lancaster",
+   "districts": []
+  },
+  {
+   "id": "city:varnville",
+   "name": "Varnville",
+   "county": "hampton",
+   "districts": []
+  },
+  {
+   "id": "city:wagener",
+   "name": "Wagener",
+   "county": "aiken",
+   "districts": []
+  },
+  {
+   "id": "city:walhalla",
+   "name": "Walhalla",
+   "county": "oconee",
+   "districts": []
+  },
+  {
+   "id": "city:walterboro",
+   "name": "Walterboro",
+   "county": "colleton",
+   "districts": []
+  },
+  {
+   "id": "city:ward",
+   "name": "Ward",
+   "county": "saluda",
+   "districts": []
+  },
+  {
+   "id": "city:wareshoals",
+   "name": "Ware Shoals",
+   "county": "greenwood",
+   "districts": []
+  },
+  {
+   "id": "city:waterloo",
+   "name": "Waterloo",
+   "county": "laurens",
+   "districts": []
+  },
+  {
+   "id": "city:wellford",
+   "name": "Wellford",
+   "county": "spartanburg",
+   "districts": []
+  },
+  {
+   "id": "city:westcolumbia",
+   "name": "West Columbia",
+   "county": "lexington",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "id": "city:westminster",
+   "name": "Westminster",
+   "county": "oconee",
+   "districts": []
+  },
+  {
+   "id": "city:westpelzer",
+   "name": "West Pelzer",
+   "county": "anderson",
+   "districts": []
+  },
+  {
+   "id": "city:westunion",
+   "name": "West Union",
+   "county": "oconee",
+   "districts": []
+  },
+  {
+   "id": "city:whitmire",
+   "name": "Whitmire",
+   "county": "newberry",
+   "districts": []
+  },
+  {
+   "id": "city:williams",
+   "name": "Williams",
+   "county": "colleton",
+   "districts": []
+  },
+  {
+   "id": "city:williamston",
+   "name": "Williamston",
+   "county": "anderson",
+   "districts": []
+  },
+  {
+   "id": "city:williston",
+   "name": "Williston",
+   "county": "barnwell",
+   "districts": []
+  },
+  {
+   "id": "city:windsor",
+   "name": "Windsor",
+   "county": "aiken",
+   "districts": []
+  },
+  {
+   "id": "city:winnsboro",
+   "name": "Winnsboro",
+   "county": "fairfield",
+   "districts": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "id": "city:woodford",
+   "name": "Woodford",
+   "county": "orangeburg",
+   "districts": []
+  },
+  {
+   "id": "city:woodruff",
+   "name": "Woodruff",
+   "county": "spartanburg",
+   "districts": []
+  },
+  {
+   "id": "city:yemassee",
+   "name": "Yemassee",
+   "county": "hampton",
+   "districts": []
+  },
+  {
+   "id": "city:york",
+   "name": "York",
+   "county": "york",
+   "districts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  }
+ ],
+ "schools": [
+  {
+   "id": "school:abbeville",
+   "name": "Abbeville County School District",
+   "county": "abbeville",
+   "counties": [
+    "abbeville"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7",
+    "8": "Area 8",
+    "9": "Area 9"
+   }
+  },
+  {
+   "id": "school:aiken",
+   "name": "Aiken County School District",
+   "county": "aiken",
+   "counties": [
+    "aiken"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7",
+    "8": "Area 8",
+    "9": "Area 9"
+   }
+  },
+  {
+   "id": "school:allendale",
+   "name": "Allendale County School District",
+   "county": "allendale",
+   "counties": [
+    "allendale"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5"
+   }
+  },
+  {
+   "id": "school:anderson:1",
+   "name": "Anderson School District 1",
+   "county": "anderson",
+   "counties": [
+    "anderson"
+   ],
+   "number": 1,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7"
+   }
+  },
+  {
+   "id": "school:anderson:2",
+   "name": "Anderson School District 2",
+   "county": "anderson",
+   "counties": [
+    "anderson"
+   ],
+   "number": 2,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6"
+   }
+  },
+  {
+   "id": "school:anderson:3",
+   "name": "Anderson School District 3",
+   "county": "anderson",
+   "counties": [
+    "anderson"
+   ],
+   "number": 3,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4"
+   }
+  },
+  {
+   "id": "school:anderson:4",
+   "name": "Anderson School District 4",
+   "county": "anderson",
+   "counties": [
+    "anderson"
+   ],
+   "number": 4,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5"
+   }
+  },
+  {
+   "id": "school:anderson:5",
+   "name": "Anderson School District 5",
+   "county": "anderson",
+   "counties": [
+    "anderson"
+   ],
+   "number": 5,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7"
+   }
+  },
+  {
+   "id": "school:bamberg",
+   "name": "Bamberg County School District",
+   "county": "bamberg",
+   "counties": [
+    "bamberg"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5",
+    "6": "District 6",
+    "7": "District 7"
+   }
+  },
+  {
+   "id": "school:barnwell",
+   "name": "Barnwell County School District",
+   "county": "barnwell",
+   "counties": [
+    "barnwell"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5"
+   }
+  },
+  {
+   "id": "school:beaufort",
+   "name": "Beaufort County School District",
+   "county": "beaufort",
+   "counties": [
+    "beaufort"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5",
+    "6": "District 6",
+    "7": "District 7",
+    "8": "District 8",
+    "9": "District 9",
+    "10": "District 10",
+    "11": "District 11"
+   }
+  },
+  {
+   "id": "school:berkeley",
+   "name": "Berkeley County School District",
+   "county": "berkeley",
+   "counties": [
+    "berkeley"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7",
+    "8": "Area 8"
+   }
+  },
+  {
+   "id": "school:calhoun",
+   "name": "Calhoun County School District",
+   "county": "calhoun",
+   "counties": [
+    "calhoun"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5"
+   }
+  },
+  {
+   "id": "school:charleston",
+   "name": "Charleston County School District",
+   "county": "charleston",
+   "counties": [
+    "charleston"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5",
+    "6": "District 6",
+    "7": "District 7",
+    "8": "District 8",
+    "9": "District 9"
+   }
+  },
+  {
+   "id": "school:cherokee",
+   "name": "Cherokee County School District",
+   "county": "cherokee",
+   "counties": [
+    "cherokee"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7",
+    "8": "Area 8",
+    "9": "Area 9"
+   }
+  },
+  {
+   "id": "school:chester",
+   "name": "Chester County School District",
+   "county": "chester",
+   "counties": [
+    "chester"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6"
+   }
+  },
+  {
+   "id": "school:chesterfield",
+   "name": "Chesterfield County School District",
+   "county": "chesterfield",
+   "counties": [
+    "chesterfield"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5",
+    "6": "District 6",
+    "7": "District 7",
+    "8": "District 8",
+    "9": "District 9"
+   }
+  },
+  {
+   "id": "school:clarendon",
+   "name": "Clarendon County School District",
+   "county": "clarendon",
+   "counties": [
+    "clarendon"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7",
+    "8": "Area 8",
+    "9": "Area 9"
+   }
+  },
+  {
+   "id": "school:colleton",
+   "name": "Colleton County School District",
+   "county": "colleton",
+   "counties": [
+    "colleton"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7"
+   }
+  },
+  {
+   "id": "school:darlington",
+   "name": "Darlington County School District",
+   "county": "darlington",
+   "counties": [
+    "darlington"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7",
+    "8": "Area 8"
+   }
+  },
+  {
+   "id": "school:dillon:3",
+   "name": "Dillon School District 3",
+   "county": "dillon",
+   "counties": [
+    "dillon"
+   ],
+   "number": 3,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:dillon:4",
+   "name": "Dillon School District 4",
+   "county": "dillon",
+   "counties": [
+    "dillon"
+   ],
+   "number": 4,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:dorchester:2",
+   "name": "Dorchester School District 2",
+   "county": "dorchester",
+   "counties": [
+    "dorchester"
+   ],
+   "number": 2,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7"
+   }
+  },
+  {
+   "id": "school:dorchester:4",
+   "name": "Dorchester School District 4",
+   "county": "dorchester",
+   "counties": [
+    "dorchester"
+   ],
+   "number": 4,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5"
+   }
+  },
+  {
+   "id": "school:edgefield",
+   "name": "Edgefield County School District",
+   "county": "edgefield",
+   "counties": [
+    "edgefield"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7"
+   }
+  },
+  {
+   "id": "school:fairfield",
+   "name": "Fairfield County School District",
+   "county": "fairfield",
+   "counties": [
+    "fairfield"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7"
+   }
+  },
+  {
+   "id": "school:florence:1",
+   "name": "Florence School District 1",
+   "county": "florence",
+   "counties": [
+    "florence"
+   ],
+   "number": 1,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7",
+    "8": "Area 8",
+    "9": "Area 9"
+   }
+  },
+  {
+   "id": "school:florence:2",
+   "name": "Florence School District 2",
+   "county": "florence",
+   "counties": [
+    "florence"
+   ],
+   "number": 2,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:florence:3",
+   "name": "Florence School District 3",
+   "county": "florence",
+   "counties": [
+    "florence"
+   ],
+   "number": 3,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7"
+   }
+  },
+  {
+   "id": "school:florence:5",
+   "name": "Florence School District 5",
+   "county": "florence",
+   "counties": [
+    "florence"
+   ],
+   "number": 5,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4"
+   }
+  },
+  {
+   "id": "school:georgetown",
+   "name": "Georgetown County School District",
+   "county": "georgetown",
+   "counties": [
+    "georgetown"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5",
+    "6": "District 6",
+    "7": "District 7"
+   }
+  },
+  {
+   "id": "school:greenville",
+   "name": "Greenville County School District",
+   "county": "greenville",
+   "counties": [
+    "greenville"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "17": "Area 17",
+    "18": "Area 18",
+    "19": "Area 19",
+    "20": "Area 20",
+    "21": "Area 21",
+    "22": "Area 22",
+    "23": "Area 23",
+    "24": "Area 24",
+    "25": "Area 25",
+    "26": "Area 26",
+    "27": "Area 27",
+    "28": "Area 28"
+   }
+  },
+  {
+   "id": "school:greenwood:50",
+   "name": "Greenwood School District 50",
+   "county": "greenwood",
+   "counties": [
+    "greenwood"
+   ],
+   "number": 50,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7",
+    "8": "Area 8",
+    "9": "Area 9"
+   }
+  },
+  {
+   "id": "school:greenwood:51",
+   "name": "Greenwood School District 51",
+   "county": "greenwood",
+   "counties": [
+    "greenwood"
+   ],
+   "number": 51,
+   "names": [
+    "Ware Shoals"
+   ],
+   "seats": {}
+  },
+  {
+   "id": "school:greenwood:52",
+   "name": "Greenwood School District 52",
+   "county": "greenwood",
+   "counties": [
+    "greenwood"
+   ],
+   "number": 52,
+   "names": [
+    "Ninety Six"
+   ],
+   "seats": {}
+  },
+  {
+   "id": "school:hampton",
+   "name": "Hampton County School District",
+   "county": "hampton",
+   "counties": [
+    "hampton"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7"
+   }
+  },
+  {
+   "id": "school:horry",
+   "name": "Horry County School District",
+   "county": "horry",
+   "counties": [
+    "horry"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5",
+    "6": "District 6",
+    "7": "District 7",
+    "8": "District 8",
+    "9": "District 9",
+    "10": "District 10",
+    "11": "District 11"
+   }
+  },
+  {
+   "id": "school:jasper",
+   "name": "Jasper County School District",
+   "county": "jasper",
+   "counties": [
+    "jasper"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7",
+    "8": "Area 8",
+    "9": "Area 9"
+   }
+  },
+  {
+   "id": "school:kershaw",
+   "name": "Kershaw County School District",
+   "county": "kershaw",
+   "counties": [
+    "kershaw"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7",
+    "8": "Area 8",
+    "9": "Area 9"
+   }
+  },
+  {
+   "id": "school:lancaster",
+   "name": "Lancaster County School District",
+   "county": "lancaster",
+   "counties": [
+    "lancaster"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5",
+    "6": "District 6",
+    "7": "District 7"
+   }
+  },
+  {
+   "id": "school:laurens:55",
+   "name": "Laurens School District 55",
+   "county": "laurens",
+   "counties": [
+    "laurens"
+   ],
+   "number": 55,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7"
+   }
+  },
+  {
+   "id": "school:laurens:56",
+   "name": "Laurens School District 56",
+   "county": "laurens",
+   "counties": [
+    "laurens"
+   ],
+   "number": 56,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7"
+   }
+  },
+  {
+   "id": "school:lee",
+   "name": "Lee County School District",
+   "county": "lee",
+   "counties": [
+    "lee"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5",
+    "6": "District 6",
+    "7": "District 7"
+   }
+  },
+  {
+   "id": "school:lexington:1",
+   "name": "Lexington School District 1",
+   "county": "lexington",
+   "counties": [
+    "lexington"
+   ],
+   "number": 1,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:lexington:2",
+   "name": "Lexington School District 2",
+   "county": "lexington",
+   "counties": [
+    "lexington"
+   ],
+   "number": 2,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:lexington:3",
+   "name": "Lexington School District 3",
+   "county": "lexington",
+   "counties": [
+    "lexington"
+   ],
+   "number": 3,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:lexington:4",
+   "name": "Lexington School District 4",
+   "county": "lexington",
+   "counties": [
+    "lexington"
+   ],
+   "number": 4,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:lexington:5",
+   "name": "Lexington-Richland School District 5",
+   "county": "lexington",
+   "counties": [
+    "lexington",
+    "richland"
+   ],
+   "number": 5,
+   "names": [
+    "Lexington-Richland",
+    "Lexington Richland"
+   ],
+   "seats": {}
+  },
+  {
+   "id": "school:marion",
+   "name": "Marion School District 10",
+   "county": "marion",
+   "counties": [
+    "marion"
+   ],
+   "number": 10,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5",
+    "6": "District 6",
+    "7": "District 7"
+   }
+  },
+  {
+   "id": "school:marlboro",
+   "name": "Marlboro County School District",
+   "county": "marlboro",
+   "counties": [
+    "marlboro"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5",
+    "6": "District 6",
+    "7": "District 7",
+    "8": "District 8"
+   }
+  },
+  {
+   "id": "school:mccormick",
+   "name": "McCormick County School District",
+   "county": "mccormick",
+   "counties": [
+    "mccormick"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:newberry",
+   "name": "Newberry County School District",
+   "county": "newberry",
+   "counties": [
+    "newberry"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7"
+   }
+  },
+  {
+   "id": "school:oconee",
+   "name": "Oconee County School District",
+   "county": "oconee",
+   "counties": [
+    "oconee"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5"
+   }
+  },
+  {
+   "id": "school:orangeburg",
+   "name": "Orangeburg County School District",
+   "county": "orangeburg",
+   "counties": [
+    "orangeburg"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5",
+    "6": "District 6",
+    "7": "District 7"
+   }
+  },
+  {
+   "id": "school:pickens",
+   "name": "Pickens County School District",
+   "county": "pickens",
+   "counties": [
+    "pickens"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7"
+   }
+  },
+  {
+   "id": "school:richland:1",
+   "name": "Richland School District 1",
+   "county": "richland",
+   "counties": [
+    "richland"
+   ],
+   "number": 1,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4"
+   }
+  },
+  {
+   "id": "school:richland:2",
+   "name": "Richland School District 2",
+   "county": "richland",
+   "counties": [
+    "richland"
+   ],
+   "number": 2,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:saluda",
+   "name": "Saluda County School District",
+   "county": "saluda",
+   "counties": [
+    "saluda"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7"
+   }
+  },
+  {
+   "id": "school:spartanburg:1",
+   "name": "Spartanburg School District 1",
+   "county": "spartanburg",
+   "counties": [
+    "spartanburg"
+   ],
+   "number": 1,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:spartanburg:2",
+   "name": "Spartanburg School District 2",
+   "county": "spartanburg",
+   "counties": [
+    "spartanburg"
+   ],
+   "number": 2,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:spartanburg:3",
+   "name": "Spartanburg School District 3",
+   "county": "spartanburg",
+   "counties": [
+    "spartanburg"
+   ],
+   "number": 3,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:spartanburg:4",
+   "name": "Spartanburg School District 4",
+   "county": "spartanburg",
+   "counties": [
+    "spartanburg"
+   ],
+   "number": 4,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:spartanburg:5",
+   "name": "Spartanburg School District 5",
+   "county": "spartanburg",
+   "counties": [
+    "spartanburg"
+   ],
+   "number": 5,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3"
+   }
+  },
+  {
+   "id": "school:spartanburg:6",
+   "name": "Spartanburg School District 6",
+   "county": "spartanburg",
+   "counties": [
+    "spartanburg"
+   ],
+   "number": 6,
+   "names": [],
+   "seats": {}
+  },
+  {
+   "id": "school:spartanburg:7",
+   "name": "Spartanburg School District 7",
+   "county": "spartanburg",
+   "counties": [
+    "spartanburg"
+   ],
+   "number": 7,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5"
+   }
+  },
+  {
+   "id": "school:sumter",
+   "name": "Sumter County Consolidated School District",
+   "county": "sumter",
+   "counties": [
+    "sumter"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7",
+    "8": "Area 8",
+    "9": "Area 9"
+   }
+  },
+  {
+   "id": "school:union",
+   "name": "Union County School District",
+   "county": "union",
+   "counties": [
+    "union"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5",
+    "6": "Area 6",
+    "7": "Area 7",
+    "8": "Area 8",
+    "9": "Area 9"
+   }
+  },
+  {
+   "id": "school:williamsburg",
+   "name": "Williamsburg County School District",
+   "county": "williamsburg",
+   "counties": [
+    "williamsburg"
+   ],
+   "number": null,
+   "names": [],
+   "seats": {
+    "1": "District 1",
+    "2": "District 2",
+    "3": "District 3",
+    "4": "District 4",
+    "5": "District 5",
+    "6": "District 6",
+    "7": "District 7"
+   }
+  },
+  {
+   "id": "school:york:1",
+   "name": "York School District 1",
+   "county": "york",
+   "counties": [
+    "york"
+   ],
+   "number": 1,
+   "names": [
+    "York"
+   ],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5"
+   }
+  },
+  {
+   "id": "school:york:2",
+   "name": "York School District 2",
+   "county": "york",
+   "counties": [
+    "york"
+   ],
+   "number": 2,
+   "names": [
+    "Clover"
+   ],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5"
+   }
+  },
+  {
+   "id": "school:york:3",
+   "name": "York School District 3",
+   "county": "york",
+   "counties": [
+    "york"
+   ],
+   "number": 3,
+   "names": [
+    "Rock Hill"
+   ],
+   "seats": {
+    "1": "Area 1",
+    "2": "Area 2",
+    "3": "Area 3",
+    "4": "Area 4",
+    "5": "Area 5"
+   }
+  },
+  {
+   "id": "school:york:4",
+   "name": "York School District 4",
+   "county": "york",
+   "counties": [
+    "york"
+   ],
+   "number": 4,
+   "names": [
+    "Fort Mill"
+   ],
+   "seats": {}
+  }
+ ]
+}

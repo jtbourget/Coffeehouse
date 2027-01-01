@@ -15,6 +15,14 @@ public static class LocalAreas
     /// <summary>Returns true if the area is in a state, given by its two-letter code.</summary>
     public static bool IsIn(string areaId, string state) => IsLocal(areaId) && areaId.StartsWith(state, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Returns true for a state legislative district in a state, such as "ocd-division/country:us/state:sc/sldu:10". A state's
+    /// own list can have special elections for the legislature before Google publishes them.
+    /// </summary>
+    public static bool IsLegislativeDistrict(string areaId, string state) =>
+        areaId.StartsWith(StateHelper.DivisionId(state) + "/sld", StringComparison.OrdinalIgnoreCase)
+        && (areaId.Contains("/sldu:", StringComparison.OrdinalIgnoreCase) || areaId.Contains("/sldl:", StringComparison.OrdinalIgnoreCase));
+
     /// <param name="number">The state's four-digit district number.</param>
     public static string WisconsinSchool(string number) => $"wi:school:{number}";
 
@@ -43,6 +51,7 @@ public static class LocalAreas
         "HI" => HawaiiAreas.ForAddress(result),
         "MN" => MinnesotaAreas.ForAddress(result),
         "NC" => NorthCarolinaAreas.ForAddress(result),
+        "SC" => SouthCarolinaAreas.ForAddress(result),
         "VA" => VirginiaAreas.ForAddress(result),
         "WA" => WashingtonAreas.ForAddress(result),
         "WV" => WestVirginiaAreas.ForAddress(result),
